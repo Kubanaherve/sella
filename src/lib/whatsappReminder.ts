@@ -93,10 +93,43 @@ export async function prepareDebtReminder(opts: {
 
   try {
     const itemsParen = formatItemsParen(opts.invoice.lines);
+    const paidAmount =
+      typeof opts.invoice.paid === "number"
+        ? opts.invoice.paid
+        : Math.max(0, (opts.invoice.total || 0) - opts.remaining);
+    const dueDate =
+      opts.invoice.dueDate ||
+      opts.invoice.createdAt ||
+      null;
+    let dueLabel: string | null = null;
+    if (dueDate) {
+      try {
+        const raw = /^\d{4}-\d{2}-\d{2}$/.test(dueDate)
+          ? `${dueDate}T12:00:00`
+          : dueDate;
+        dueLabel = new Date(raw).toLocaleDateString(
+          opts.invoice.language === "rw" ? "rw-RW" : "en-GB",
+          {
+            weekday: "long",
+            day: "numeric",
+            month: "short",
+            year: "numeric",
+          }
+        );
+      } catch {
+        dueLabel = String(dueDate).slice(0, 10);
+      }
+    }
     const message = buildDebtWhatsAppMessage({
       itemsParen,
       shopName: opts.invoice.shopName,
       payPhone: opts.invoice.payPhone,
+      customerName: opts.invoice.customerName,
+      amount: opts.remaining,
+      paidAmount: paidAmount > 0 ? paidAmount : null,
+      dueDate: dueLabel,
+      currency: "RWF",
+      language: opts.invoice.language,
     });
     const blob = await invoicePdfBlob(opts.invoice);
     if (!blob || blob.size < 50) {

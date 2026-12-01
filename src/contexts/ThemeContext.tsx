@@ -7,8 +7,8 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { Capacitor } from "@capacitor/core";
 import { BRAND } from "@/lib/brand";
+import { applyNativeChrome } from "@/lib/nativeChrome";
 
 export type AppAppearance = "light" | "dark";
 
@@ -35,7 +35,7 @@ export function applyAppearanceToDom(appearance: AppAppearance) {
   root.style.colorScheme = appearance;
   root.dataset.appearance = appearance;
   const meta = document.querySelector('meta[name="theme-color"]');
-  if (meta) {
+  if (meta && !root.classList.contains("sella-native-boot")) {
     meta.setAttribute(
       "content",
       appearance === "dark" ? BRAND.colors.ink : BRAND.colors.blue
@@ -48,19 +48,8 @@ export function bootstrapAppearance() {
   applyAppearanceToDom(readStoredAppearance());
 }
 
-async function syncNativeChrome(appearance: AppAppearance) {
-  if (!Capacitor.isNativePlatform()) return;
-  try {
-    const { StatusBar, Style } = await import("@capacitor/status-bar");
-    await StatusBar.setStyle({
-      style: appearance === "dark" ? Style.Dark : Style.Light,
-    });
-    await StatusBar.setBackgroundColor({
-      color: appearance === "dark" ? BRAND.colors.ink : BRAND.colors.blueDeep,
-    });
-  } catch {
-    /* optional */
-  }
+function syncNativeChrome(appearance: AppAppearance) {
+  void applyNativeChrome(appearance);
 }
 
 export function ThemeProvider({ children }: { children: ReactNode }) {

@@ -59,3 +59,6 @@ verify_jwt = false
 
 [functions.owner-reset-cashier-pin]
 verify_jwt = true
+
+[functions.subscription-expiry-reminders]
+verify_jwt = false

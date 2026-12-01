@@ -11,7 +11,8 @@ import { ThermalReceipt } from "@/components/sale/ThermalReceipt";
 import { phoneToWhatsAppDigits } from "@/lib/phone";
 import { printPdfBlob, sharePdfBlob } from "@/lib/sharePdf";
 import { GlassDocPreviewModal } from "@/components/GlassDocPreviewModal";
-import { toast } from "sonner";
+import { notify } from "@/lib/notify";
+import { ui } from "@/lib/uiLang";
 import {
   CheckCircle2,
   FileText,
@@ -52,7 +53,7 @@ export function SaleComplete({ data, onClose }: Props) {
 
   const openPdfPreview = async () => {
     if (!prefs.enabled || !prefs.allowPdf) {
-      toast.message("Resi zirahagaritswe mu igenamiterere");
+      notify.message("Resi zirahagaritswe mu igenamiterere");
       return;
     }
     setPdfPreviewOpen(true);
@@ -63,7 +64,7 @@ export function SaleComplete({ data, onClose }: Props) {
       setPreviewBlob(blob);
       setPreviewUrl(URL.createObjectURL(blob));
     } catch {
-      toast.error("Ntibashoboye gutegura preview");
+      notify.error("Ntibashoboye gutegura preview");
       setPdfPreviewOpen(false);
     } finally {
       setPreviewLoading(false);
@@ -76,7 +77,7 @@ export function SaleComplete({ data, onClose }: Props) {
 
   const generateWithAnim = () => {
     if (!prefs.enabled || !prefs.allowPdf) {
-      toast.message("Resi zirahagaritswe mu igenamiterere");
+      notify.message("Resi zirahagaritswe mu igenamiterere");
       return;
     }
     if (prefs.showAnimation) {
@@ -95,7 +96,7 @@ export function SaleComplete({ data, onClose }: Props) {
 
   const shareWhatsApp = () => {
     if (!prefs.allowWhatsApp) {
-      toast.message("Kohereza kuri WhatsApp birahagaritswe");
+      notify.message("Kohereza kuri WhatsApp birahagaritswe");
       return;
     }
     const msg = buildWhatsAppReceiptMessage(data);
@@ -110,7 +111,7 @@ export function SaleComplete({ data, onClose }: Props) {
 
   const shareSms = () => {
     if (!prefs.allowSms) {
-      toast.message("Kohereza kuri SMS birahagaritswe");
+      notify.message("Kohereza kuri SMS birahagaritswe");
       return;
     }
     const msg = buildWhatsAppReceiptMessage(data);
@@ -131,11 +132,13 @@ export function SaleComplete({ data, onClose }: Props) {
     } else if (prefs.autoSendSms && prefs.allowSms) {
       shareSms();
     }
+    // Send once when the receipt opens. Re-running when prefs change would text the customer again.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const printReceipt = () => {
     if (!prefs.allowPrint) {
-      toast.message("Printinga irahagaritswe");
+      notify.message("Printinga irahagaritswe");
       return;
     }
     // Check if running inside Sella Desktop Shell with native IPC print
@@ -160,10 +163,12 @@ export function SaleComplete({ data, onClose }: Props) {
         title: "Sella Receipt",
         text: buildWhatsAppReceiptMessage(data),
       });
-      if (result === "shared") toast.success("Resi yoherejwe");
-      else if (result === "downloaded") toast.success("PDF yamanitswe");
+      notify.shareResult(result, {
+        shared: ui("Resi yoherejwe", "Receipt shared"),
+        downloaded: ui("PDF yamanitswe", "PDF downloaded"),
+      });
     } catch {
-      toast.error("Kohereza byanze");
+      notify.error(ui("Kohereza byanze", "Sharing failed"));
     } finally {
       setBusy(false);
     }
@@ -175,7 +180,7 @@ export function SaleComplete({ data, onClose }: Props) {
     try {
       await printPdfBlob(previewBlob);
     } catch {
-      toast.error("Printinga byanze");
+      notify.error("Printinga byanze");
     } finally {
       setBusy(false);
     }

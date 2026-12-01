@@ -11,8 +11,13 @@ import { createClient } from "@supabase/supabase-js";
 import { readFileSync, writeFileSync, mkdirSync } from "fs";
 import { resolve } from "path";
 
-function loadEnv() {
-  const raw = readFileSync(resolve(process.cwd(), ".env"), "utf8");
+function loadEnv(file) {
+  let raw = "";
+  try {
+    raw = readFileSync(resolve(process.cwd(), file), "utf8");
+  } catch {
+    return {};
+  }
   const env = {};
   for (const line of raw.split("\n")) {
     if (!line || line.trim().startsWith("#") || !line.includes("=")) continue;
@@ -22,13 +27,49 @@ function loadEnv() {
   return env;
 }
 
-const env = loadEnv();
+// This script signs in, seeds rows and changes subscriptions with the
+// service-role key, so it runs against STAGING only. It reads .env.staging
+// (or SELLA_ENV_FILE) and stops if that points at the production project.
+const ENV_FILE = process.env.SELLA_ENV_FILE || ".env.staging";
+const env = loadEnv(ENV_FILE);
 const URL = env.VITE_SUPABASE_URL || env.SUPABASE_URL;
 const ANON = env.VITE_SUPABASE_ANON_KEY || env.SUPABASE_ANON_KEY;
 const SERVICE = env.SUPABASE_SERVICE_ROLE_KEY;
 
 if (!URL || !ANON || !SERVICE) {
-  console.error("Missing Supabase env in .env");
+  console.error(`Missing Supabase settings in ${ENV_FILE}`);
+  process.exit(1);
+}
+
+function hostOf(url) {
+  try {
+    return new globalThis.URL(url).host.toLowerCase();
+  } catch {
+    return "";
+  }
+}
+
+function productionHosts() {
+  const hosts = new Set();
+  const prod = loadEnv(".env");
+  for (const value of [prod.VITE_SUPABASE_URL, prod.SUPABASE_URL]) {
+    const host = hostOf(value || "");
+    if (host) hosts.add(host);
+  }
+  try {
+    const ref = readFileSync(resolve(process.cwd(), "supabase/.temp/project-ref"), "utf8").trim();
+    if (ref) hosts.add(`${ref}.supabase.co`);
+  } catch {
+    // CLI not linked
+  }
+  return hosts;
+}
+
+if (ENV_FILE === ".env" || productionHosts().has(hostOf(URL))) {
+  console.error(
+    "Refusing to run: the selected environment is the production Supabase project. " +
+      "Point .env.staging (or SELLA_ENV_FILE) at a staging project."
+  );
   process.exit(1);
 }
 
@@ -57,14 +98,19 @@ function record(id, title, expected, passed, detail = "") {
   );
 }
 
+// Signs in the same way the app does: the pin-login function checks the PIN
+// on the server. No password is derived or known on this side.
 async function loginDemo(email, pin, phoneE164) {
-  const digits = phoneE164.replace(/\D/g, "");
-  const password = `sella_${pin}_${digits.slice(-4)}`;
-  const { data, error } = await admin.auth.signInWithPassword({ email, password });
-  if (error || !data.session) {
-    throw new Error(`Login ${email}: ${error?.message || "no session"}`);
+  const anon = createClient(URL, ANON, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+  const { data, error } = await anon.functions.invoke("pin-login", {
+    body: { phone: phoneE164, pin },
+  });
+  if (error || !data?.access_token) {
+    throw new Error(`Login ${email}: ${error?.message || data?.error || "no session"}`);
   }
-  return data.session.access_token;
+  return data.access_token;
 }
 
 async function ensureSeed(uc, userId, tag) {

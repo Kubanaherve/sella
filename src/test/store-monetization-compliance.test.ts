@@ -106,9 +106,9 @@ describe("Store Monetization & App Store Compliance (Apple & Google Play)", () =
     expect(hasWriteAccess(expiredTrial)).toBe(false);
   });
 
-  it("accountHost provides the acmeworkspace.com domain or standard fallback", () => {
+  it("accountHost falls back to the public site host", () => {
     const host = accountHost();
-    expect(host).toBe("acmeworkspace.com");
+    expect(host).toBe("sella.app");
   });
 
   it("verifies store compliance copy structure for non-Pro prompts", () => {
@@ -116,7 +116,7 @@ describe("Store Monetization & App Store Compliance (Apple & Google Play)", () =
     const copy = `This feature requires an active Pro account. Membership changes are managed via your browser at ${host}.`;
     expect(copy).toContain("requires an active Pro account");
     expect(copy).toContain("Membership changes are managed via your browser at");
-    expect(copy).toContain("acmeworkspace.com");
+    expect(copy).toContain("sella.app");
     // Verify no prohibited payment action terms or links
     expect(copy).not.toContain("https://");
     expect(copy).not.toContain("Pay Now");

@@ -83,7 +83,9 @@ function createWindow() {
     title: "Sella",
     titleBarStyle: process.platform === "darwin" ? "hiddenInset" : "default",
     trafficLightPosition: process.platform === "darwin" ? { x: 16, y: 16 } : undefined,
-    backgroundColor: "#F7F8FB",
+    // Match shared launch field; show only after first paint to avoid a light flash.
+    backgroundColor: "#000000",
+    show: false,
     icon: fs.existsSync(ICON) ? ICON : undefined,
     webPreferences: {
       preload: path.join(__dirname, "preload.cjs"),

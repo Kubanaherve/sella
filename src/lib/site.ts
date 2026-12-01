@@ -41,7 +41,7 @@ export function accountHost(): string {
       return fromEnv;
     }
   }
-  return "acmeworkspace.com";
+  return "sella.app";
 }
 
 export function canonicalUrl(path: string): string {

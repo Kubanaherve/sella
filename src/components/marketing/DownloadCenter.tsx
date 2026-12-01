@@ -16,10 +16,14 @@ import {
 import { t, type CatalogueId } from "@/i18n";
 import { useAppLanguage } from "@/i18n/useAppLanguage";
 import { GooglePlayBadge, AppStoreBadge, WindowsBadge, MacBadge } from "@/components/marketing/StoreBadges";
+import { platformEnvFromImportMeta, resolvePlatformCatalog } from "@/lib/platforms";
 
 export function DownloadCenter() {
   useAppLanguage();
   const [copiedLink, setCopiedLink] = useState(false);
+  const offers = resolvePlatformCatalog(platformEnvFromImportMeta(import.meta.env), "web");
+  const hrefFor = (id: "ios" | "android" | "macos" | "windows") =>
+    offers.find((offer) => offer.id === id)?.href || undefined;
 
   const handleCopyLink = () => {
     if (typeof navigator !== "undefined" && navigator.clipboard) {
@@ -68,7 +72,7 @@ export function DownloadCenter() {
           </div>
 
           <div className="pt-5 border-t border-slate-100 mt-5">
-            <AppStoreBadge size="full" />
+            <AppStoreBadge size="full" href={hrefFor("ios")} />
           </div>
         </div>
 
@@ -110,7 +114,7 @@ export function DownloadCenter() {
           </div>
 
           <div className="pt-5 border-t border-slate-100 mt-5">
-            <GooglePlayBadge size="full" />
+            <GooglePlayBadge size="full" href={hrefFor("android")} />
           </div>
         </div>
 
@@ -149,7 +153,7 @@ export function DownloadCenter() {
           </div>
 
           <div className="pt-5 border-t border-slate-100 mt-5">
-            <WindowsBadge size="full" />
+            <WindowsBadge size="full" href={hrefFor("windows")} />
           </div>
         </div>
 
@@ -185,7 +189,7 @@ export function DownloadCenter() {
           </div>
 
           <div className="pt-5 border-t border-slate-100 mt-5">
-            <MacBadge size="full" />
+            <MacBadge size="full" href={hrefFor("macos")} />
           </div>
         </div>
 

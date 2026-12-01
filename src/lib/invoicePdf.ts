@@ -145,6 +145,12 @@ export function buildDebtWhatsAppMessage(opts: {
   itemsParen: string;
   shopName: string;
   payPhone: string;
+  customerName?: string | null;
+  amount?: number | null;
+  paidAmount?: number | null;
+  dueDate?: string | null;
+  currency?: string;
+  language?: import("@/lib/appLanguage").AppLanguage;
 }): string {
   return debtWhatsAppMessage(opts);
 }

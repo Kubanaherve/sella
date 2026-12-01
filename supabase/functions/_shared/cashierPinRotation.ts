@@ -68,9 +68,10 @@ export type RotationPorts = {
   }): Promise<boolean>;
   findAuthUserById(id: string): Promise<{ id: string; email: string | null } | null>;
   findAuthUserByEmail(email: string): Promise<{ id: string; email: string | null } | null>;
-  setPassword(userId: string, password: string): Promise<void>;
-  createAuthUser(email: string, password: string): Promise<{ id: string }>;
-  deleteSessions(input: { userId: string; email: string; password: string }): Promise<void>;
+  /** Store PIN via sella_set_pin and rotate Auth password off the client-visible formula. */
+  setPinCredential(userId: string, pin: string): Promise<void>;
+  createAuthUserWithPin(email: string, pin: string): Promise<{ id: string }>;
+  deleteSessionsForUser(userId: string, email: string): Promise<void>;
 };
 
 function fail(status: number, error: string, credentialRotated = false): PinRotationResult {
@@ -117,7 +118,6 @@ export async function applyCashierPinRotation(
   if (!input.phoneE164) return fail(400, "Nimero ya telefone ntiyemewe mu Rwanda");
 
   const loginEmail = staffLoginEmail(ownerShop, input.phoneE164);
-  const password = staffLoginPassword(pin, input.phoneE164);
 
   let authUser = staff.auth_user_id
     ? await ports.findAuthUserById(staff.auth_user_id)
@@ -138,9 +138,9 @@ export async function applyCashierPinRotation(
   let authUserId = authUser?.id || "";
   try {
     if (authUserId) {
-      await ports.setPassword(authUserId, password);
+      await ports.setPinCredential(authUserId, pin);
     } else {
-      const created = await ports.createAuthUser(loginEmail, password);
+      const created = await ports.createAuthUserWithPin(loginEmail, pin);
       authUserId = created.id;
     }
   } catch {
@@ -164,7 +164,7 @@ export async function applyCashierPinRotation(
   }
 
   try {
-    await ports.deleteSessions({ userId: authUserId, email: loginEmail, password });
+    await ports.deleteSessionsForUser(authUserId, loginEmail);
   } catch {
     return fail(503, "PIN yahinduwe, ariko session ntiyasheshwe. Ongera ugerageze.", true);
   }

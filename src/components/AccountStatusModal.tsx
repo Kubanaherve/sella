@@ -11,7 +11,9 @@ import { Button } from "@/components/ui/button";
 import { useAuth } from "@/contexts/AuthContext";
 import { accessLabel } from "@/lib/entitlements";
 import { accountHost } from "@/lib/site";
-import { toast } from "sonner";
+import { useAppLanguage } from "@/i18n/useAppLanguage";
+import { notify } from "@/lib/notify";
+import { ui } from "@/lib/uiLang";
 import { hapticLight } from "@/lib/haptics";
 
 export interface AccountStatusModalProps {
@@ -34,9 +36,10 @@ export interface AccountStatusModalProps {
 export function AccountStatusModal({
   open,
   onClose,
-  featureName,
 }: AccountStatusModalProps) {
   const { subscription, refreshSubscription, profile } = useAuth();
+  const lang = useAppLanguage();
+  const rw = lang === "rw";
   const [isRefreshing, setIsRefreshing] = useState(false);
   const host = accountHost();
   const statusText = accessLabel(subscription);
@@ -51,9 +54,9 @@ export function AccountStatusModal({
     void hapticLight();
     try {
       await refreshSubscription();
-      toast.success("Account status updated");
+      notify.success(ui("Imiterere ya konti yavuguruwe", "Account status updated"));
     } catch {
-      toast.error("Unable to reach authentication server");
+      notify.error(ui("Ntibashoboye kugera kuri seriveri y'iyanama", "Unable to reach authentication server"));
     } finally {
       setIsRefreshing(false);
     }
@@ -70,7 +73,7 @@ export function AccountStatusModal({
             </div>
             <div className="min-w-0 flex-1">
               <DialogTitle className="text-base font-semibold tracking-tight text-[#111827]">
-                Pro plan
+                {rw ? "Kwishyura Sella" : "Sella plan"}
               </DialogTitle>
               <DialogDescription className="text-xs text-neutral-500 dark:text-neutral-400 mt-0.5 truncate">
                 {shopName || "Shop account"}
@@ -83,17 +86,22 @@ export function AccountStatusModal({
         <div className="p-6 pt-4 space-y-4 text-left">
           {/* Status Badge Block */}
           <div className="p-3.5 rounded-xl border border-neutral-200/80 dark:border-neutral-800 bg-neutral-50/70 dark:bg-neutral-800/40 flex items-center justify-between gap-3">
-            <span className="text-xs font-medium text-[#6B7280]">Account status</span>
+            <span className="text-xs font-medium text-[#6B7280]">{rw ? "Uko konti ihagaze" : "Account status"}</span>
             <span className="text-[11px] font-semibold px-2.5 py-1 rounded-full border border-[#E5E7EB] text-[#111827]">
               {statusText}
             </span>
           </div>
 
           {/* Compliant Microcopy (Plain text, no external checkout links, no in-app pricing) */}
-          <div className="space-y-2 text-sm leading-relaxed text-[#6B7280]">
+          <div className="space-y-2 text-sm leading-relaxed text-[#3F3F46]">
             <p>
-              {featureName ? `${featureName} requires an active Pro account.` : "This feature requires an active Pro account."}{" "}
-              Membership changes are managed via your browser at <span className="font-medium text-[#111827]">{host}</span>.
+              {rw
+                ? "Iyi porogaramu ntishyura na Visa cyangwa Mastercard. Ishyura na MTN MoMo cyangwa Airtel Money mu browser kuri "
+                : "This app does not take Visa or Mastercard. Pay with MTN MoMo or Airtel Money in the browser at "}
+              <span className="font-semibold text-[#111827]">{host}</span>
+              {rw
+                ? ". Nyuma yo kwishyura, kanda hepfo urebe niba konti yafunguwe."
+                : ". After you pay, tap below to see if the shop is unlocked."}
             </p>
           </div>
         </div>
@@ -111,7 +119,7 @@ export function AccountStatusModal({
             <RefreshCw
               className={`w-3.5 h-3.5 ${isRefreshing ? "animate-spin" : ""}`}
             />
-            {isRefreshing ? "Checking…" : "Check status"}
+            {isRefreshing ? (rw ? "Tegereza…" : "Checking…") : rw ? "Reba niba byishyuwe" : "Check if paid"}
           </Button>
 
           <Button
@@ -120,7 +128,7 @@ export function AccountStatusModal({
             onClick={onClose}
             className="text-xs min-h-11 px-4 font-semibold"
           >
-            Done
+            {rw ? "Funga" : "Done"}
           </Button>
         </div>
       </DialogContent>

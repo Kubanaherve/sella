@@ -148,7 +148,14 @@ function sellaStaffApiPlugin() {
           try {
             const data = JSON.parse(body || "{}");
             const { handlePaymentWebhook } = await import("./src/server/paymentsApi.ts");
-            const result = await handlePaymentWebhook(data);
+            const result = await handlePaymentWebhook(data, {
+              rawBody: body,
+              headers: {
+                "x-paypack-signature": req.headers["x-paypack-signature"],
+                "x-webhook-secret": req.headers["x-webhook-secret"],
+                authorization: req.headers.authorization,
+              },
+            });
             res.statusCode = result.status;
             res.setHeader("Content-Type", "application/json");
             res.end(JSON.stringify(result.body));
@@ -190,6 +197,9 @@ export default defineConfig(({ mode }) => ({
       includeAssets: [
         "favicon.png",
         "favicon.ico",
+        "apple-touch-icon.png",
+        "pwa-192x192.png",
+        "pwa-512x512.png",
         "brand/sella-icon.png",
         "brand/sella-logo.png",
       ],
@@ -198,7 +208,7 @@ export default defineConfig(({ mode }) => ({
         short_name: "Sella",
         description: "Gukurikirana amadeni, igurisha n'ibicuruzwa bya business yawe",
         theme_color: "#1A6FFF",
-        background_color: "#040816",
+        background_color: "#000000",
         display: "standalone",
         orientation: "portrait",
         scope: "/",
@@ -229,7 +239,12 @@ export default defineConfig(({ mode }) => ({
         ],
       },
       workbox: {
-        globPatterns: ["**/*.{js,css,html,ico,svg,woff2}", "brand/sella-icon.png", "pwa-*.png"],
+        globPatterns: [
+          "**/*.{js,css,html,ico,svg,woff2}",
+          "apple-touch-icon.png",
+          "brand/sella-icon.png",
+          "pwa-*.png",
+        ],
         globIgnores: [
           "**/brand/*.pdf",
           "**/brand/*specimen*",

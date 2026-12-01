@@ -9,7 +9,7 @@ const REMINDER_DAYS = [7, 3, 2, 1, 0];
 
 Deno.serve(async (req) => {
   const cronSecret = Deno.env.get("CRON_SECRET");
-  if (cronSecret && req.headers.get("x-cron-secret") !== cronSecret) {
+  if (!cronSecret || req.headers.get("x-cron-secret") !== cronSecret) {
     return new Response("unauthorized", { status: 401 });
   }
 

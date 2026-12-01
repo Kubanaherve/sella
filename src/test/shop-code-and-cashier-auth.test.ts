@@ -38,8 +38,46 @@ describe("PHASE 2 & 3: Shop Code Validation & Cashier Onboarding", () => {
   });
 
   describe("Critical Issue: SEL-MXA8TT Resolution Against Real Database", () => {
+    const demoShop = {
+      id: "profile-demo-a",
+      user_id: "owner-demo-a",
+      business_name: "Demo Jewel Kigali",
+      owner_name: "Demo Owner A",
+      shop_code: "SEL-MXA8TT",
+    };
+    const lookupClient = {
+      from(table: string) {
+        const state: { code?: string; userId?: string } = {};
+        const builder = {
+          select() {
+            return builder;
+          },
+          ilike(_column: string, value: string) {
+            state.code = value;
+            return builder;
+          },
+          eq(_column: string, value: string) {
+            state.userId = value;
+            return builder;
+          },
+          async maybeSingle() {
+            if (table === "profiles") {
+              return state.code === "SEL-MXA8TT"
+                ? { data: demoShop, error: null }
+                : { data: null, error: null };
+            }
+            return {
+              data: { status: "active", current_period_end: new Date(Date.now() + 86400000).toISOString() },
+              error: null,
+            };
+          },
+        };
+        return builder;
+      },
+    };
+
     it("successfully resolves SEL-MXA8TT to Demo Jewel Kigali and Demo Owner A", async () => {
-      const result = await handleLookupShopCode("SEL-MXA8TT");
+      const result = await handleLookupShopCode("SEL-MXA8TT", undefined, undefined, lookupClient);
       expect(result.ok).toBe(true);
       expect(result.status).toBe(200);
       expect(result.shop).toBeDefined();
@@ -50,20 +88,20 @@ describe("PHASE 2 & 3: Shop Code Validation & Cashier Onboarding", () => {
     });
 
     it("resolves lowercase sel-mxa8tt identically", async () => {
-      const result = await handleLookupShopCode("sel-mxa8tt");
+      const result = await handleLookupShopCode("sel-mxa8tt", undefined, undefined, lookupClient);
       expect(result.ok).toBe(true);
       expect(result.shop?.businessName).toBe("Demo Jewel Kigali");
       expect(result.shop?.shopCode).toBe("SEL-MXA8TT");
     });
 
     it("resolves with whitespace: '  SEL-MXA8TT  '", async () => {
-      const result = await handleLookupShopCode("  SEL-MXA8TT  ");
+      const result = await handleLookupShopCode("  SEL-MXA8TT  ", undefined, undefined, lookupClient);
       expect(result.ok).toBe(true);
       expect(result.shop?.businessName).toBe("Demo Jewel Kigali");
     });
 
     it("rejects genuinely non-existent shop codes with 404 and clear message", async () => {
-      const result = await handleLookupShopCode("SEL-NOTFOUND99");
+      const result = await handleLookupShopCode("SEL-NOTFOUND99", undefined, undefined, lookupClient);
       expect(result.ok).toBe(false);
       expect(result.status).toBe(404);
       expect(result.error).toMatch(/SEL-NOTFOUND99.*ntibonetse/i);

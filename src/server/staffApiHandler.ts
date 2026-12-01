@@ -7,12 +7,17 @@ import {
 } from "../../supabase/functions/_shared/cashierJoinGuard";
 import {
   applyCashierPinRotation,
-  deleteAuthUserSessions,
   staffLoginEmail,
-  staffLoginPassword,
   type RotationPorts,
   type RotationStaff,
 } from "../../supabase/functions/_shared/cashierPinRotation";
+import {
+  randomAuthBootstrapPassword,
+  sellaCheckPin,
+  sellaIssueLoginPassword,
+  sellaSetPin,
+  signInAfterPinCheck,
+} from "./pinAuth";
 
 export interface ShopLookupResult {
   ok: boolean;
@@ -22,7 +27,6 @@ export interface ShopLookupResult {
     businessName: string;
     ownerName: string;
     shopCode: string;
-    ownerId: string;
     hasWriteAccess: boolean;
   };
 }
@@ -74,12 +78,12 @@ export function normalizePhone(raw: string): string | null {
 }
 
 function getAdminClient(envUrl?: string, envKey?: string) {
-  const url =
-    envUrl ||
-    process.env.VITE_SUPABASE_URL ||
-    process.env.SUPABASE_URL ||
-    "https://ixihbqubatyfulnurpco.supabase.co";
+  // No built-in project URL: a missing setting must fail, never reach a real backend.
+  const url = envUrl || process.env.VITE_SUPABASE_URL || process.env.SUPABASE_URL || "";
   const key = envKey || process.env.SUPABASE_SERVICE_ROLE_KEY || "";
+  if (!url) {
+    throw new Error("SUPABASE_URL is not configured");
+  }
   if (!key) {
     throw new Error("SUPABASE_SERVICE_ROLE_KEY is not configured");
   }
@@ -88,12 +92,38 @@ function getAdminClient(envUrl?: string, envKey?: string) {
   });
 }
 
+function getAnonClient(envUrl?: string) {
+  const url = envUrl || process.env.VITE_SUPABASE_URL || process.env.SUPABASE_URL || "";
+  const key = process.env.SUPABASE_ANON_KEY || process.env.VITE_SUPABASE_ANON_KEY || "";
+  if (!url || !key) {
+    throw new Error("SUPABASE anon client is not configured");
+  }
+  return createClient(url, key, {
+    auth: { autoRefreshToken: false, persistSession: false },
+  });
+}
+
 const lookupCache = new Map<string, { result: ShopLookupResult; expires: number }>();
+
+async function resolveOwnerIdForShopCode(
+  admin: ReturnType<typeof getAdminClient>,
+  shopCode: string
+): Promise<string | null> {
+  const clean = normalizeShopCode(shopCode);
+  const { data, error } = await admin
+    .from("profiles")
+    .select("user_id")
+    .ilike("shop_code", clean)
+    .maybeSingle();
+  if (error || !data?.user_id) return null;
+  return data.user_id;
+}
 
 export async function handleLookupShopCode(
   rawCode: string,
   envUrl?: string,
-  envKey?: string
+  envKey?: string,
+  injected?: { from: (table: string) => any }
 ): Promise<ShopLookupResult> {
   const clean = normalizeShopCode(rawCode);
   if (!/^SEL-[A-Z0-9]{4,10}$/.test(clean)) {
@@ -104,13 +134,15 @@ export async function handleLookupShopCode(
     };
   }
 
-  const cached = lookupCache.get(clean);
-  if (cached && cached.expires > Date.now()) {
-    return cached.result;
+  if (!injected) {
+    const cached = lookupCache.get(clean);
+    if (cached && cached.expires > Date.now()) {
+      return cached.result;
+    }
   }
 
   try {
-    const admin = getAdminClient(envUrl, envKey);
+    const admin = injected || getAdminClient(envUrl, envKey);
     const { data: profile, error: profErr } = await admin
       .from("profiles")
       .select("id, user_id, business_name, owner_name, shop_code")
@@ -119,6 +151,14 @@ export async function handleLookupShopCode(
 
     if (profErr) {
       console.error("handleLookupShopCode profErr:", profErr);
+      const detail = `${profErr.message || ""} ${profErr.details || ""}`;
+      if (/fetch failed|ENOTFOUND|ECONNREFUSED|network|timeout/i.test(detail)) {
+        return {
+          ok: false,
+          status: 503,
+          error: "Seriveri y'iduka ntiboneka. Ongera ugerageze.",
+        };
+      }
       return { ok: false, status: 500, error: "Habaye ikibazo cya seriveri mu gushaka iduka" };
     }
 
@@ -128,7 +168,7 @@ export async function handleLookupShopCode(
         status: 404,
         error: `Shop Code "${clean}" ntibonetse. Baza nyiri ubucuruzi code nyayo y'iduka.`,
       };
-      lookupCache.set(clean, { result: notFoundRes, expires: Date.now() + 30000 });
+      if (!injected) lookupCache.set(clean, { result: notFoundRes, expires: Date.now() + 30000 });
       return notFoundRes;
     }
 
@@ -162,19 +202,18 @@ export async function handleLookupShopCode(
         businessName: profile.business_name || "Iduka",
         ownerName: profile.owner_name || "Nyir'ubucuruzi",
         shopCode: profile.shop_code || clean,
-        ownerId: profile.user_id,
         hasWriteAccess: true,
       },
     };
-    lookupCache.set(clean, { result: successRes, expires: Date.now() + 120000 });
+    if (!injected) lookupCache.set(clean, { result: successRes, expires: Date.now() + 120000 });
     return successRes;
   } catch (err) {
     console.error("handleLookupShopCode catch:", err);
-    return {
-      ok: false,
-      status: 500,
-      error: err instanceof Error ? err.message : "Habaye ikibazo cya seriveri",
-    };
+    const message = err instanceof Error ? err.message : "Habaye ikibazo cya seriveri";
+    if (/fetch failed|ENOTFOUND|ECONNREFUSED|network|not configured/i.test(message)) {
+      return { ok: false, status: 503, error: "Seriveri y'iduka ntiboneka. Ongera ugerageze." };
+    }
+    return { ok: false, status: 500, error: message };
   }
 }
 
@@ -216,6 +255,14 @@ export async function handleCashierJoinAndSetPin(
 
   try {
     const admin = getAdminClient(envUrl, envKey);
+    const ownerId = await resolveOwnerIdForShopCode(admin, shop.shopCode);
+    if (!ownerId) {
+      return {
+        success: false,
+        status: 404,
+        error: lookup.error || "Shop Code ntibonetse",
+      };
+    }
 
     const { data: roster, error: rosterErr } = await admin
       .from("shop_staff")
@@ -230,13 +277,12 @@ export async function handleCashierJoinAndSetPin(
         error: "Kwinjira byahagaritswe gato. Ongera ugerageze.",
       };
     }
-    const decision = assertCashierMaySetPin(roster as StaffRosterRow | null, shop.ownerId);
+    const decision = assertCashierMaySetPin(roster as StaffRosterRow | null, ownerId);
     if (decision.ok === false) {
       return { success: false, status: decision.status, error: decision.error };
     }
 
     const staffEmail = staffLoginEmail(shop.shopCode, phone);
-    const staffPassword = staffLoginPassword(cleanPin, phone);
 
     const { data: userList } = await admin.auth.admin.listUsers();
     const existing = (userList?.users || []).find(
@@ -248,12 +294,11 @@ export async function handleCashierJoinAndSetPin(
     if (existing) {
       staffAuthUserId = existing.id;
       const { error: updErr } = await admin.auth.admin.updateUserById(staffAuthUserId, {
-        password: staffPassword,
         app_metadata: { role: "cashier" },
         user_metadata: {
           role: "cashier",
           shop_code: shop.shopCode,
-          owner_id: shop.ownerId,
+          owner_id: ownerId,
           full_name: cleanName,
           phone,
           phone_normalized: phone,
@@ -264,13 +309,13 @@ export async function handleCashierJoinAndSetPin(
     } else {
       const { data: created, error: crtErr } = await admin.auth.admin.createUser({
         email: staffEmail,
-        password: staffPassword,
+        password: randomAuthBootstrapPassword(),
         email_confirm: true,
         app_metadata: { role: "cashier" },
         user_metadata: {
           role: "cashier",
           shop_code: shop.shopCode,
-          owner_id: shop.ownerId,
+          owner_id: ownerId,
           full_name: cleanName,
           phone,
           phone_normalized: phone,
@@ -283,13 +328,16 @@ export async function handleCashierJoinAndSetPin(
       staffAuthUserId = created.user.id;
     }
 
-    const { data: sessionData, error: signErr } = await admin.auth.signInWithPassword({
-      email: staffEmail,
-      password: staffPassword,
-    });
-
-    if (signErr || !sessionData.session?.access_token) {
-      throw signErr || new Error("Session ntiyabonetse");
+    await sellaSetPin(admin, staffAuthUserId, cleanPin);
+    const anon = getAnonClient(envUrl);
+    const sessionData = await signInAfterPinCheck(
+      admin,
+      anon,
+      staffAuthUserId,
+      staffEmail
+    );
+    if (!sessionData.session?.access_token) {
+      throw new Error("Session ntiyabonetse");
     }
 
     const sessionId = sessionIdFromAccessToken(sessionData.session.access_token);
@@ -314,7 +362,7 @@ export async function handleCashierJoinAndSetPin(
       })
       .eq("id", roster!.id)
       .eq("status", "active")
-      .eq("owner_id", shop.ownerId)
+      .eq("owner_id", ownerId)
       .is("auth_user_id", null)
       .select("id")
       .maybeSingle();
@@ -341,13 +389,13 @@ export async function handleCashierJoinAndSetPin(
         role: "cashier",
         status: "active",
         shop_code: shop.shopCode,
-        owner_id: shop.ownerId,
+        owner_id: ownerId,
       },
       shop: {
         businessName: shop.businessName,
         ownerName: shop.ownerName,
         shopCode: shop.shopCode,
-        ownerId: shop.ownerId,
+        ownerId,
       },
     };
   } catch (err) {
@@ -397,6 +445,14 @@ export async function handleCashierPinLogin(
 
   try {
     const admin = getAdminClient(envUrl, envKey);
+    const ownerId = await resolveOwnerIdForShopCode(admin, shop.shopCode);
+    if (!ownerId) {
+      return {
+        success: false,
+        status: 404,
+        error: lookup.error || "Shop Code ntibonetse",
+      };
+    }
 
     // Rate limiting: 8 attempts / 15 minutes lockout
     const bucket = `cashier_pin:${shop.shopCode}:${phone}`;
@@ -433,33 +489,21 @@ export async function handleCashierPinLogin(
         error: "Kwinjira byahagaritswe gato. Ongera ugerageze.",
       };
     }
-    const decision = assertCashierMayLogin(roster as StaffRosterRow | null, shop.ownerId);
+    const decision = assertCashierMayLogin(roster as StaffRosterRow | null, ownerId);
     if (decision.ok === false) {
       return { success: false, status: decision.status, error: decision.error };
     }
 
     const staffEmail = staffLoginEmail(shop.shopCode, phone);
-    const staffPassword = staffLoginPassword(cleanPin, phone);
-
-    if (roster?.auth_user_id) {
-      const { error: metaErr } = await admin.auth.admin.updateUserById(roster.auth_user_id, {
-        app_metadata: { role: "cashier" },
-      });
-      if (metaErr) {
-        return {
-          success: false,
-          status: 503,
-          error: "Kwinjira byahagaritswe gato. Ongera ugerageze.",
-        };
-      }
+    let authUserId = roster?.auth_user_id || null;
+    if (!authUserId) {
+      const { data: userList } = await admin.auth.admin.listUsers({ page: 1, perPage: 200 });
+      const match = (userList?.users || []).find(
+        (u) => u.email?.toLowerCase() === staffEmail.toLowerCase()
+      );
+      authUserId = match?.id || null;
     }
-
-    let { data: sessionData, error: signErr } = await admin.auth.signInWithPassword({
-      email: staffEmail,
-      password: staffPassword,
-    });
-
-    if (signErr || !sessionData.session?.access_token || !sessionData.user) {
+    if (!authUserId) {
       return {
         success: false,
         status: 401,
@@ -467,32 +511,43 @@ export async function handleCashierPinLogin(
       };
     }
 
-    if (!roster?.auth_user_id) {
-      const { error: metaErr } = await admin.auth.admin.updateUserById(sessionData.user.id, {
-        app_metadata: { role: "cashier" },
-      });
-      if (metaErr) {
-        await admin.auth.admin.signOut(sessionData.session.access_token, "global");
-        return {
-          success: false,
-          status: 503,
-          error: "Kwinjira byahagaritswe gato. Ongera ugerageze.",
-        };
-      }
-      await admin.auth.admin.signOut(sessionData.session.access_token, "global");
-      const again = await admin.auth.signInWithPassword({
-        email: staffEmail,
-        password: staffPassword,
-      });
-      sessionData = again.data;
-      signErr = again.error;
-      if (signErr || !sessionData.session?.access_token || !sessionData.user) {
-        return {
-          success: false,
-          status: 503,
-          error: "Kwinjira byahagaritswe gato. Ongera ugerageze.",
-        };
-      }
+    const pinResult = await sellaCheckPin(admin, authUserId, cleanPin);
+    if (pinResult !== "ok") {
+      return {
+        success: false,
+        status: 401,
+        error: "PIN ntabwo ariyo! Ongera ugerageze.",
+      };
+    }
+
+    const { error: metaErr } = await admin.auth.admin.updateUserById(authUserId, {
+      app_metadata: { role: "cashier" },
+    });
+    if (metaErr) {
+      return {
+        success: false,
+        status: 503,
+        error: "Kwinjira byahagaritswe gato. Ongera ugerageze.",
+      };
+    }
+
+    const anon = getAnonClient(envUrl);
+    let sessionData;
+    try {
+      sessionData = await signInAfterPinCheck(admin, anon, authUserId, staffEmail);
+    } catch {
+      return {
+        success: false,
+        status: 401,
+        error: "PIN ntabwo ariyo! Ongera ugerageze.",
+      };
+    }
+    if (!sessionData.session?.access_token || !sessionData.user) {
+      return {
+        success: false,
+        status: 503,
+        error: "Kwinjira byahagaritswe gato. Ongera ugerageze.",
+      };
     }
 
     const sessionId = sessionIdFromAccessToken(sessionData.session.access_token);
@@ -516,7 +571,7 @@ export async function handleCashierPinLogin(
       })
       .eq("id", roster!.id)
       .eq("status", "active")
-      .eq("owner_id", shop.ownerId);
+      .eq("owner_id", ownerId);
     if (bindErr) {
       await admin.auth.admin.signOut(sessionData.session.access_token, "global");
       return {
@@ -542,13 +597,13 @@ export async function handleCashierPinLogin(
         role: "cashier",
         status: "active",
         shop_code: shop.shopCode,
-        owner_id: shop.ownerId,
+        owner_id: ownerId,
       },
       shop: {
         businessName: shop.businessName,
         ownerName: shop.ownerName,
         shopCode: shop.shopCode,
-        ownerId: shop.ownerId,
+        ownerId,
       },
     };
   } catch (err) {
@@ -694,13 +749,9 @@ async function buildOwnerResetIO(
   let url = "";
   let key = "";
   try {
-    url =
-      envUrl ||
-      process.env.VITE_SUPABASE_URL ||
-      process.env.SUPABASE_URL ||
-      "https://ixihbqubatyfulnurpco.supabase.co";
+    url = envUrl || process.env.VITE_SUPABASE_URL || process.env.SUPABASE_URL || "";
     key = envKey || process.env.SUPABASE_SERVICE_ROLE_KEY || "";
-    if (!key) return null;
+    if (!url || !key) return null;
     admin = getAdminClient(envUrl, envKey);
   } catch {
     return null;
@@ -766,25 +817,34 @@ async function buildOwnerResetIO(
       }
       return null;
     },
-    async setPassword(userId, password) {
+    async setPinCredential(userId, pin) {
+      await sellaSetPin(admin, userId, pin);
       const { error } = await admin.auth.admin.updateUserById(userId, {
-        password,
         app_metadata: { role: "cashier" },
       });
       if (error) throw new Error("password update failed");
     },
-    async createAuthUser(email, password) {
+    async createAuthUserWithPin(email, pin) {
       const { data, error } = await admin.auth.admin.createUser({
         email,
-        password,
+        password: randomAuthBootstrapPassword(),
         email_confirm: true,
         app_metadata: { role: "cashier" },
       });
       if (error || !data.user) throw new Error("create user failed");
+      await sellaSetPin(admin, data.user.id, pin);
       return { id: data.user.id };
     },
-    deleteSessions({ email, password }) {
-      return deleteAuthUserSessions(url, key, email, password);
+    async deleteSessionsForUser(userId, email) {
+      const anon = getAnonClient(envUrl);
+      const secret = await sellaIssueLoginPassword(admin, userId);
+      const { data, error } = await anon.auth.signInWithPassword({ email, password: secret });
+      if (error || !data.session?.access_token) throw new Error("session revoke failed");
+      const logout = await fetch(`${url.replace(/\/$/, "")}/auth/v1/logout?scope=global`, {
+        method: "POST",
+        headers: { apikey: key, Authorization: `Bearer ${data.session.access_token}` },
+      });
+      if (!(logout.ok || logout.status === 204)) throw new Error("session revoke failed");
     },
   };
 

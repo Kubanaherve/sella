@@ -29,6 +29,28 @@ Deno.serve(async (req) => {
 
     const sb = adminClient();
 
+    const bucket = `lookup-shop:${cleanCode}`;
+    const { data: rateRows, error: rateErr } = await sb.rpc("check_auth_rate_limit", {
+      p_bucket: bucket,
+      p_max_attempts: 30,
+      p_window_seconds: 900,
+      p_lock_seconds: 300,
+    });
+    if (rateErr) {
+      return json({ ok: false, error: "Habaye ikibazo cya seriveri mu gushaka iduka" }, 503);
+    }
+    const rate = Array.isArray(rateRows) ? rateRows[0] : rateRows;
+    if (rate && rate.allowed === false) {
+      return json(
+        {
+          ok: false,
+          error: "Mwarengeje inshuro. Mwihangane gato.",
+          retry_after_seconds: rate.retry_after_seconds || 300,
+        },
+        429
+      );
+    }
+
     // 1. Find profile by shop_code
     const { data: profile, error: profErr } = await sb
       .from("profiles")
@@ -97,7 +119,6 @@ Deno.serve(async (req) => {
         businessName: profile.business_name || "Iduka",
         ownerName: profile.owner_name || "Nyir'ubucuruzi",
         shopCode: profile.shop_code || cleanCode,
-        ownerId: profile.user_id,
         hasWriteAccess: true,
       },
     });

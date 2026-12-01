@@ -1,0 +1,154 @@
+-- Shared fixtures for the SQL security tests. Included with \ir from each
+-- test file, inside that file's transaction, which is rolled back at the end.
+
+CREATE SCHEMA t;
+GRANT USAGE ON SCHEMA t TO anon, authenticated, service_role;
+
+-- Act as a signed-in user, the way PostgREST does for a request with a JWT.
+CREATE FUNCTION t.as_user(p_uid UUID, p_app_role TEXT DEFAULT NULL, p_session UUID DEFAULT NULL)
+RETURNS VOID LANGUAGE plpgsql AS $$
+BEGIN
+  RESET ROLE;
+  PERFORM set_config(
+    'request.jwt.claims',
+    jsonb_build_object(
+      'sub', p_uid,
+      'role', 'authenticated',
+      'session_id', p_session,
+      'app_metadata', jsonb_build_object('role', p_app_role)
+    )::text,
+    true
+  );
+  SET LOCAL ROLE authenticated;
+END $$;
+
+CREATE FUNCTION t.as_anon() RETURNS VOID LANGUAGE plpgsql AS $$
+BEGIN
+  RESET ROLE;
+  PERFORM set_config('request.jwt.claims', '{"role":"anon"}', true);
+  SET LOCAL ROLE anon;
+END $$;
+
+CREATE FUNCTION t.as_service() RETURNS VOID LANGUAGE plpgsql AS $$
+BEGIN
+  RESET ROLE;
+  PERFORM set_config('request.jwt.claims', '{"role":"service_role"}', true);
+  SET LOCAL ROLE service_role;
+END $$;
+
+CREATE FUNCTION t.as_admin() RETURNS VOID LANGUAGE plpgsql AS $$
+BEGIN
+  RESET ROLE;
+  PERFORM set_config('request.jwt.claims', '', true);
+END $$;
+
+-- Runs a statement and reports whether the database refused it.
+CREATE FUNCTION t.refused(p_sql TEXT) RETURNS BOOLEAN LANGUAGE plpgsql AS $$
+DECLARE
+  v_rows BIGINT;
+BEGIN
+  EXECUTE p_sql;
+  GET DIAGNOSTICS v_rows = ROW_COUNT;
+  -- An UPDATE or DELETE that RLS hides from the caller touches no rows.
+  RETURN v_rows = 0 AND p_sql ~* '^\s*(update|delete)';
+EXCEPTION WHEN insufficient_privilege OR check_violation OR raise_exception THEN
+  RETURN true;
+END $$;
+
+CREATE FUNCTION t.count_of(p_sql TEXT) RETURNS BIGINT LANGUAGE plpgsql AS $$
+DECLARE
+  v_count BIGINT;
+BEGIN
+  EXECUTE 'SELECT count(*) FROM (' || p_sql || ') q' INTO v_count;
+  RETURN v_count;
+EXCEPTION WHEN insufficient_privilege THEN
+  RETURN 0;
+END $$;
+
+CREATE FUNCTION t.ok(p_condition BOOLEAN, p_label TEXT) RETURNS VOID LANGUAGE plpgsql AS $$
+BEGIN
+  IF p_condition IS NOT TRUE THEN
+    RAISE EXCEPTION 'FAILED: %', p_label;
+  END IF;
+END $$;
+
+GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA t TO anon, authenticated, service_role;
+
+-- Two shops and one cashier. PINs: shop A 1234, shop B 5678, cashier 4321.
+-- Passwords use the OLD derived format on purpose, to test the conversion.
+CREATE TABLE t.ids (name TEXT PRIMARY KEY, id UUID NOT NULL);
+GRANT SELECT ON t.ids TO anon, authenticated, service_role;
+INSERT INTO t.ids VALUES
+  ('owner_a', '00000000-0000-4000-8000-00000000000a'),
+  ('owner_b', '00000000-0000-4000-8000-00000000000b'),
+  ('cashier_a', '00000000-0000-4000-8000-0000000000c1'),
+  ('cashier_session', '00000000-0000-4000-8000-0000000000d1'),
+  ('item_a', '00000000-0000-4000-8000-0000000000e1'),
+  ('item_b', '00000000-0000-4000-8000-0000000000e2'),
+  ('client_a', '00000000-0000-4000-8000-0000000000f1'),
+  ('debt_a', '00000000-0000-4000-8000-0000000000f2');
+
+CREATE FUNCTION t.id(p_name TEXT) RETURNS UUID LANGUAGE sql STABLE AS $$
+  SELECT id FROM t.ids WHERE name = p_name;
+$$;
+GRANT EXECUTE ON FUNCTION t.id(TEXT) TO anon, authenticated, service_role;
+
+-- The sign-up trigger on auth.users creates the profile and a trial.
+INSERT INTO auth.users (id, email, encrypted_password, raw_user_meta_data) VALUES
+  (t.id('owner_a'), 'owner.a@example.test',
+   extensions.crypt('sella_1234_0001', extensions.gen_salt('bf', 4)),
+   '{"business_name": "Shop A"}'),
+  (t.id('owner_b'), 'owner.b@example.test',
+   extensions.crypt('sella_5678_0002', extensions.gen_salt('bf', 4)),
+   '{"business_name": "Shop B"}'),
+  (t.id('cashier_a'), 'staff.250780000009.selaaaa01@staff.sella.app',
+   extensions.crypt('sella_staff_4321_0009', extensions.gen_salt('bf', 4)),
+   '{}');
+
+INSERT INTO public.profiles (user_id, business_name, owner_name, phone, phone_normalized, shop_code, email)
+VALUES
+  (t.id('owner_a'), 'Shop A', 'Owner A', '0780000001', '+250780000001', 'SEL-AAAA01', 'owner.a@example.test'),
+  (t.id('owner_b'), 'Shop B', 'Owner B', '0780000002', '+250780000002', 'SEL-BBBB02', 'owner.b@example.test')
+ON CONFLICT (user_id) DO UPDATE
+  SET business_name = EXCLUDED.business_name,
+      owner_name = EXCLUDED.owner_name,
+      phone = EXCLUDED.phone,
+      phone_normalized = EXCLUDED.phone_normalized,
+      shop_code = EXCLUDED.shop_code,
+      email = EXCLUDED.email;
+
+INSERT INTO public.user_subscriptions (user_id, status, plan_tier, trial_ends_at)
+VALUES
+  (t.id('owner_a'), 'trialing', 'trial', now() + interval '10 days'),
+  (t.id('owner_b'), 'trialing', 'trial', now() + interval '10 days')
+ON CONFLICT (user_id) DO UPDATE
+  SET status = 'trialing', trial_ends_at = now() + interval '10 days';
+
+INSERT INTO public.shop_staff
+  (shop_code, owner_id, name, phone, phone_normalized, status, auth_user_id, current_session_id)
+VALUES
+  ('SEL-AAAA01', t.id('owner_a'), 'Cashier A', '0780000009', '+250780000009', 'active',
+   t.id('cashier_a'), t.id('cashier_session'));
+
+-- Business rows are written as the shop owner: the write-access trigger on
+-- these tables rejects writes that carry no signed-in user.
+SELECT t.as_user(t.id('owner_a'));
+
+INSERT INTO public.inventory_items (id, user_id, item_name, quantity, cost_price, selling_price)
+VALUES (t.id('item_a'), t.id('owner_a'), 'Item A', 10, 500, 800);
+
+INSERT INTO public.clients (id, user_id, name, phone)
+VALUES (t.id('client_a'), t.id('owner_a'), 'Client A', '0788000000');
+
+INSERT INTO public.debts (id, user_id, client_id, total_amount, remaining_balance, status)
+VALUES (t.id('debt_a'), t.id('owner_a'), t.id('client_a'), 1600, 1600, 'active');
+
+INSERT INTO public.debt_items (user_id, debt_id, inventory_item_id, item_name, quantity, unit_price)
+VALUES (t.id('owner_a'), t.id('debt_a'), t.id('item_a'), 'Item A', 2, 800);
+
+SELECT t.as_user(t.id('owner_b'));
+
+INSERT INTO public.inventory_items (id, user_id, item_name, quantity, cost_price, selling_price)
+VALUES (t.id('item_b'), t.id('owner_b'), 'Item B', 10, 500, 800);
+
+SELECT t.as_admin();

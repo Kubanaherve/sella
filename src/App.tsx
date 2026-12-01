@@ -1,18 +1,18 @@
 import { lazy, Suspense, useCallback, useEffect, useState, type ReactNode } from "react";
-import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { AuthProvider, useAuth } from "./contexts/AuthContext";
 import { AccountStatusProvider } from "./contexts/AccountStatusContext";
-import { ThemeProvider, useTheme } from "./contexts/ThemeContext";
+import { ThemeProvider } from "./contexts/ThemeContext";
 import { CartProvider } from "./contexts/CartContext";
 import { SubscriptionGuard } from "./components/SubscriptionGuard";
 import { ProFeatureGate } from "./components/ProFeatureGate";
 import { AppShell } from "./components/AppShell";
 import { DesktopLayoutProvider } from "./hooks/useDesktopLayout";
 import { SellaSplash } from "./components/SellaSplash";
+import { NativeLaunch } from "./components/NativeLaunch";
 import { DesktopSplash } from "./components/DesktopSplash";
 import { isDesktopApp, isNativeApp } from "./lib/platform";
 import { ErrorBoundary } from "./components/ErrorBoundary";
@@ -80,11 +80,10 @@ function PageFallback() {
 
 const queryClient = new QueryClient();
 
-const SPLASH_KEY = "sella_splash_seen_v9_capital_Sella";
+const SPLASH_KEY = "sella_splash_seen_v10_launch";
 
 function ThemedToasts() {
-  const { appearance } = useTheme();
-  return <Sonner position="top-center" richColors theme={appearance} />;
+  return <Sonner richColors />;
 }
 
 function DesktopBoot({ children }: { children: ReactNode }) {
@@ -98,7 +97,7 @@ function DesktopBoot({ children }: { children: ReactNode }) {
     if (!desktop) return;
     setMinElapsed(false);
     setGaveUp(false);
-    const min = window.setTimeout(() => setMinElapsed(true), 700);
+    const min = window.setTimeout(() => setMinElapsed(true), 400);
     const max = window.setTimeout(() => setGaveUp(true), 8000);
     return () => {
       window.clearTimeout(min);
@@ -126,7 +125,9 @@ function DesktopBoot({ children }: { children: ReactNode }) {
 
 const App = () => {
   const [showSplash, setShowSplash] = useState(() => {
-    // Play splash on initial session load (both web & native), skipped once seen per session
+    // Android uses the native Android 12 splash, then the language gate.
+    // The long in-app splash would cover that handoff and flash a blue screen.
+    if (Capacitor.getPlatform() === "android") return false;
     try {
       return sessionStorage.getItem(SPLASH_KEY) !== "1";
     } catch {
@@ -151,9 +152,9 @@ const App = () => {
       <ConfigGate>
       <AuthProvider>
         {showSplash && <SellaSplash onDone={finishSplash} />}
-        <Toaster />
         <ThemedToasts />
         <DesktopBoot>
+        <NativeLaunch>
         <DesktopLayoutProvider>
         <CartProvider>
         <AccountStatusProvider>
@@ -231,6 +232,7 @@ const App = () => {
         </AccountStatusProvider>
         </CartProvider>
         </DesktopLayoutProvider>
+        </NativeLaunch>
         </DesktopBoot>
       </AuthProvider>
       </ConfigGate>

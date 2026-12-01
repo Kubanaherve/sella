@@ -25,7 +25,7 @@ const STATUS_COPY: Record<
     detail: "Hitamo WhatsApp hanyuma kanda Send.",
   },
   fallback: {
-    title: "Share PDF and Message",
+    title: "Ohereza PDF kuri WhatsApp",
     detail:
       "WhatsApp ntishoboye gufunguka ku buryo buziguye. Kanda hasi wohereze PDF n'ubutumwa.",
   },
@@ -115,7 +115,7 @@ export function WhatsAppReminderOverlay({
                   className="w-full min-h-[56px] rounded-2xl bg-[#25D366] text-white text-[16px] font-extrabold flex items-center justify-center gap-2 shadow-[0_10px_24px_rgba(37,211,102,0.28)] border border-white/25 active:scale-[0.98]"
                 >
                   <Share2 size={20} />
-                  Share PDF and Message
+                  Ohereza PDF kuri WhatsApp
                 </button>
               )}
               {onOpenPdf && (

@@ -7,10 +7,13 @@ import { accessLabel } from "@/lib/entitlements";
 import { BrandMark } from "@/components/BrandMark";
 import { Link } from "react-router-dom";
 import { ArrowLeft } from "lucide-react";
+import { useAppLanguage } from "@/i18n/useAppLanguage";
 
 export default function SubscribePage() {
   const navigate = useNavigate();
   const { subscription } = useAuth();
+  const lang = useAppLanguage();
+  const rw = lang === "rw";
 
   if (isNativeApp()) {
     return (
@@ -24,26 +27,25 @@ export default function SubscribePage() {
   }
 
   return (
-    <div className="min-h-screen bg-[#071126] text-white font-sans selection:bg-amber-400/30 relative overflow-x-hidden">
-      {/* Top Header */}
-      <header className="border-b border-white/10 bg-[#091630]/80 backdrop-blur-md sticky top-0 z-30">
-        <div className="max-w-4xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+    <div className="min-h-screen bg-[#F4F1EA] text-[#1A1A1A] font-sans">
+      <header className="border-b border-black/5 bg-white sticky top-0 z-30">
+        <div className="max-w-lg mx-auto px-4 h-14 flex items-center justify-between">
           <Link
             to="/dashboard"
-            className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-300 hover:text-white transition-colors"
+            className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#1A1A1A]"
           >
-            <ArrowLeft size={16} />
-            <span>Dashboard</span>
+            <ArrowLeft size={18} />
+            <span>{rw ? "Subira" : "Back"}</span>
           </Link>
 
           <Link to="/" className="flex items-center gap-2">
             <BrandMark variant="icon" size="xs" framed={false} />
-            <span className="font-bold text-sm text-white">Sella</span>
+            <span className="font-bold text-sm">Sella</span>
           </Link>
         </div>
       </header>
 
-      <main className="max-w-4xl mx-auto px-4 sm:px-6 py-6 sm:py-10">
+      <main className="max-w-lg mx-auto">
         <WebMomoCheckout />
       </main>
     </div>

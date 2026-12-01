@@ -1,5 +1,10 @@
 import { corsHeaders, json } from "../_shared/cors.ts";
-import { isReviewerPhone, normalizePhoneE164, phoneDigitsOnly } from "../_shared/phone.ts";
+import {
+  randomAuthBootstrapPassword,
+  sellaSetPin,
+  signInAfterPinCheck,
+} from "../_shared/pinAuth.ts";
+import { isReviewerPhone, normalizePhoneE164 } from "../_shared/phone.ts";
 import { adminClient } from "../_shared/supabaseAdmin.ts";
 
 function normalizeEmail(email: string): string | null {
@@ -153,12 +158,11 @@ Deno.serve(async (req) => {
       return json({ error: "This phone is already registered. Sign in with phone + PIN." }, 409);
     }
 
-    const digits = phoneDigitsOnly(phone);
-    const password = `sella_${pin}_${digits.slice(-4)}`;
+    const bootstrapPassword = randomAuthBootstrapPassword();
 
     const { data: created, error: createErr } = await sb.auth.admin.createUser({
       email,
-      password,
+      password: bootstrapPassword,
       email_confirm: true,
       phone,
       phone_confirm: true,
@@ -223,6 +227,8 @@ Deno.serve(async (req) => {
       { onConflict: "user_id", ignoreDuplicates: true }
     );
 
+    await sellaSetPin(sb, user.id, pin);
+
     const emailSent = await sendWelcomeEmail({
       to: email,
       ownerName,
@@ -231,11 +237,7 @@ Deno.serve(async (req) => {
       shopCode: profile.shop_code || shopCode,
     });
 
-    const { data: sessionData, error: signErr } = await sb.auth.signInWithPassword({
-      email,
-      password,
-    });
-    if (signErr) throw signErr;
+    const sessionData = await signInAfterPinCheck(sb, user.id, email);
 
     return json({
       success: true,

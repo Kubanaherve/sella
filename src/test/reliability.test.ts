@@ -23,6 +23,31 @@ describe("reported sales after a discount", () => {
     expect(net).toBe(90000);
   });
 
+  it("removes a return from sales volume and only the cash portion from money received", () => {
+    const at = "2026-05-02T10:00:00.000Z";
+    const sales = [{ sale_price: 14000, quantity: 2, created_at: at }];
+    const debts = [
+      {
+        discount_amount: 0,
+        total_amount: 28000,
+        remaining_balance: 18000,
+        status: "active",
+        created_at: at,
+      },
+    ];
+    const refunds = [{ amount: 14000, cash_reversed: 4000, created_at: at }];
+    expect(netSalesVolume(sales, debts, () => true, refunds)).toBe(14000);
+    const reports = buildLedgerDailyReports({
+      sales,
+      payments: [{ amount: 10000, created_at: at }],
+      debts,
+      refunds,
+    });
+    expect(reports[0].accrualNewBusiness).toBe(14000);
+    expect(reports[0].receivedTotal).toBe(6000);
+    expect(reports[0].debtsCollected).toBe(10000);
+  });
+
   it("attributes a late-evening UTC sale to the Kigali business day", () => {
     const reports = buildLedgerDailyReports({
       sales: [

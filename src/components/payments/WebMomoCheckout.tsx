@@ -1,27 +1,17 @@
 import React, { useState, useMemo, useEffect, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
-  ShieldCheck,
-  Sparkles,
   Smartphone,
   CheckCircle2,
-  Users,
   Copy,
   Check,
-  ArrowRight,
-  Lock,
-  Wifi,
   AlertCircle,
   Loader2,
-  RefreshCw,
-  ExternalLink,
-  ChevronRight,
-  Store,
-  CreditCard,
   X,
 } from "lucide-react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { getSupabase } from "@/integrations/supabase/client";
+import { getPaymentStatus, startPaypackCashin } from "@/services/billing";
 import { getAnnualPriceRwf, getMonthlyPriceRwf } from "@/lib/entitlements";
 import { formatRwf } from "@/lib/plans";
 import { isNativeApp } from "@/lib/platform";
@@ -118,11 +108,11 @@ export const WebMomoCheckout: React.FC<WebMomoCheckoutProps> = ({
     "idle" | "prompt_sent" | "polling" | "confirmed" | "failed"
   >("idle");
   const [referenceId, setReferenceId] = useState("");
+  const paypackPoll = useRef(false);
+  const onSuccessRef = useRef(onSuccess);
+  onSuccessRef.current = onSuccess;
   const [errorMessage, setErrorMessage] = useState("");
-  const [statusCheckCount, setStatusCheckCount] = useState(0);
-
-  // 3D Pointer-Tracking Tilt & Specular Reflection State
-  const [cardTilt, setCardTilt] = useState({ rotateX: 0, rotateY: 0, glareX: 50, glareY: 50 });
+  const [, setStatusCheckCount] = useState(0);
 
   const activeStatus = propPaymentStatus || internalStatus;
 
@@ -188,23 +178,6 @@ export const WebMomoCheckout: React.FC<WebMomoCheckoutProps> = ({
     setTimeout(() => setCopiedUssd(false), 2000);
   };
 
-  // Card Mouse Move for 3D Tilt & Specular Glare
-  const handleCardMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
-    const rect = e.currentTarget.getBoundingClientRect();
-    const x = (e.clientX - rect.left) / rect.width;
-    const y = (e.clientY - rect.top) / rect.height;
-    setCardTilt({
-      rotateX: (0.5 - y) * 12,
-      rotateY: (x - 0.5) * 12,
-      glareX: Math.round(x * 100),
-      glareY: Math.round(y * 100),
-    });
-  };
-
-  const handleCardMouseLeave = () => {
-    setCardTilt({ rotateX: 0, rotateY: 0, glareX: 50, glareY: 50 });
-  };
-
   // Initiate Payment Handler
   const handleStartPayment = async () => {
     setErrorMessage("");
@@ -220,6 +193,7 @@ export const WebMomoCheckout: React.FC<WebMomoCheckoutProps> = ({
 
     try {
       if (onInitiatePayment) {
+        paypackPoll.current = false;
         setInternalStatus("prompt_sent");
         const res = await onInitiatePayment({
           plan,
@@ -261,33 +235,22 @@ export const WebMomoCheckout: React.FC<WebMomoCheckoutProps> = ({
         return;
       }
 
-      const normalizedE164 = `+250${cleanLocal.replace(/^0/, "")}`;
-      const response = await fetch("/api/payments/initiate", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify({
-          phone: normalizedE164,
-          product: plan,
-          interval: interval === "yearly" ? "annual" : "monthly",
-          shopName: (profile && "business_name" in profile && profile.business_name) || "Shop",
-        }),
+      const started = await startPaypackCashin({
+        phone: cleanLocal,
+        plan: interval === "yearly" ? "annual" : "monthly",
+        product: plan,
+        network: operator?.carrier === "airtel" ? "airtel" : "mtn",
       });
-
-      const result = await response.json().catch(() => ({}));
-
-      if (!response.ok) {
+      if (!started.payment_id) {
         throw new Error(
-          result.error ||
+          started.message ||
             (rw
               ? "Gusaba kwishyura ntibikunze. Ongera ugerageze."
               : "Could not initiate payment. Please try again.")
         );
       }
-
-      setReferenceId(result.referenceId || result.paymentId || "tx-ref");
+      paypackPoll.current = true;
+      setReferenceId(started.payment_id);
       setInternalStatus("polling");
       setStatusCheckCount(0);
     } catch (err: unknown) {
@@ -298,9 +261,9 @@ export const WebMomoCheckout: React.FC<WebMomoCheckoutProps> = ({
     }
   };
 
-  // Real polling against /api/payments/status/:id
+  // Paypack writes the plan from a verified webhook. Poll only reads that row.
   useEffect(() => {
-    if (activeStatus !== "polling" || !referenceId) return;
+    if (activeStatus !== "polling" || !referenceId || referenceId.startsWith("MTN-SANDBOX-")) return;
 
     let cancelled = false;
 
@@ -310,24 +273,30 @@ export const WebMomoCheckout: React.FC<WebMomoCheckoutProps> = ({
         const token = data.session?.access_token;
         if (!token) return;
 
-        const res = await fetch(`/api/payments/status/${referenceId}`, {
-          headers: { Authorization: `Bearer ${token}` },
-        });
+        const body = paypackPoll.current
+          ? await getPaymentStatus({ payment_id: referenceId })
+          : await fetch(`/api/payments/status/${referenceId}`, {
+              headers: { Authorization: `Bearer ${token}` },
+            }).then((res) => res.json().catch(() => ({})));
 
         if (cancelled) return;
-        const body = await res.json().catch(() => ({}));
         setStatusCheckCount((c) => c + 1);
 
-        if (body.status === "SUCCESSFUL") {
+        const confirmed = paypackPoll.current
+          ? Boolean(body.confirmed)
+          : body.status === "SUCCESSFUL";
+        const failed = paypackPoll.current ? Boolean(body.failed) : body.status === "FAILED";
+
+        if (confirmed) {
           setInternalStatus("confirmed");
           await refreshSubscription();
-          if (onSuccess) onSuccess();
+          onSuccessRef.current?.();
           toast.success(
             rw
               ? "Ubwishyu bwemejwe neza! Pro yafunguwe."
               : "Payment confirmed! Sella Pro is now active."
           );
-        } else if (body.status === "FAILED") {
+        } else if (failed) {
           setInternalStatus("failed");
           setErrorMessage(
             body.error ||
@@ -354,331 +323,150 @@ export const WebMomoCheckout: React.FC<WebMomoCheckoutProps> = ({
     return <ProMembershipNotice onDismiss={() => navigate("/dashboard")} />;
   }
 
+  const priceFor = (id: "normal" | "pro") => {
+    const base = id === "pro" ? 48500 : 27000;
+    return interval === "yearly" ? base * 10 : base;
+  };
+  const airtel = operator?.carrier === "airtel";
+  const payLabel = airtel
+    ? rw
+      ? "Ishyura na Airtel Money"
+      : "Pay with Airtel Money"
+    : tc("pay_now_btn");
+
   return (
-    <div className="relative w-full flex items-center justify-center p-2 sm:p-4 selection:bg-amber-400/30 font-sans">
-      {/* ── Ambient Golden Gate + Cyan Aurora Orbs ── */}
-      <div className="pointer-events-none absolute -top-32 -left-32 w-[480px] h-[480px] rounded-full bg-cyan-500/20 blur-[130px] animate-pulse" />
-      <div className="pointer-events-none absolute -bottom-36 -right-24 w-[520px] h-[520px] rounded-full bg-amber-500/20 blur-[140px]" />
+    <div className="w-full px-4 pb-8 pt-5 text-[#1A1A1A]">
+      <div className="mx-auto w-full max-w-md">
+        <p className="text-[13px] font-semibold uppercase tracking-wide text-[#6B6256]">
+          {companyName}
+        </p>
+        <h2 className="mt-1 text-[28px] font-bold leading-tight tracking-tight">
+          {tc("pay_title")}
+        </h2>
+        <p className="mt-2 text-[15px] leading-snug text-[#4A433A]">{tc("pin_hint")}</p>
 
-      {/* ── macOS Tahoe Liquid Glass Floating Sheet ── */}
-      <motion.div
-        initial={{ opacity: 0, y: 28, scale: 0.95 }}
-        animate={{ opacity: 1, y: 0, scale: 1 }}
-        transition={{ type: "spring", stiffness: 260, damping: 24 }}
-        className="relative w-full max-w-2xl rounded-[32px] p-[1px] bg-gradient-to-br from-white/35 via-amber-300/35 to-cyan-400/20 shadow-[0_32px_90px_-15px_rgba(0,0,0,0.85)]"
-      >
-        <div className="relative rounded-[31px] bg-[#091630]/85 backdrop-blur-2xl p-6 sm:p-8 text-white overflow-hidden">
-          {/* Specular Top Glass Reflection */}
-          <div className="pointer-events-none absolute inset-x-0 top-0 h-32 bg-gradient-to-b from-white/[0.12] via-white/[0.04] to-transparent" />
-
-          {/* Close button if modal has onClose */}
-          {onClose && (
+        <div className="mt-5 grid grid-cols-2 gap-2 rounded-2xl bg-white p-1 shadow-sm">
+          {(["monthly", "yearly"] as const).map((item) => (
             <button
+              key={item}
               type="button"
-              onClick={onClose}
-              className="absolute top-5 right-5 z-20 w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 border border-white/15 flex items-center justify-center text-slate-300 hover:text-white transition"
-              aria-label="Close"
+              onClick={() => setInterval(item)}
+              className={`min-h-11 rounded-xl text-sm font-semibold transition-colors ${
+                interval === item ? "bg-[#1A1A1A] text-white" : "text-[#4A433A]"
+              }`}
             >
-              <X size={16} />
+              {item === "monthly" ? tc("monthly") : tc("yearly_tag")}
             </button>
-          )}
-
-          {/* ── Header Bar ── */}
-          <div className="relative flex flex-wrap items-center justify-between gap-3 mb-6">
-            <div>
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-400/10 border border-amber-300/30 text-amber-200 text-xs font-medium mb-2 shadow-2xs">
-                <Sparkles className="w-3.5 h-3.5 text-amber-300" />
-                <span>{tc("express_tag")}</span>
-              </div>
-              <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight bg-gradient-to-r from-white via-amber-100 to-cyan-200 bg-clip-text text-transparent">
-                {tc("pay_title")}
-              </h2>
-            </div>
-
-            {/* Monthly / Yearly Liquid Pill Toggle */}
-            <div className="flex items-center p-1 rounded-2xl bg-white/[0.06] border border-white/10 backdrop-blur-md">
-              {(["monthly", "yearly"] as const).map((item) => (
-                <button
-                  key={item}
-                  onClick={() => setInterval(item)}
-                  type="button"
-                  className={`relative px-3.5 py-1.5 text-xs font-semibold rounded-xl transition-colors ${
-                    interval === item ? "text-slate-950 font-bold" : "text-slate-300 hover:text-white"
-                  }`}
-                >
-                  {interval === item && (
-                    <motion.div
-                      layoutId="billingPill"
-                      transition={{ type: "spring", stiffness: 380, damping: 30 }}
-                      className="absolute inset-0 rounded-xl bg-gradient-to-r from-amber-300 via-amber-400 to-yellow-500 shadow-md"
-                    />
-                  )}
-                  <span className="relative z-10">
-                    {item === "monthly" ? tc("monthly") : tc("yearly_tag")}
-                  </span>
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {/* ── Golden Gate Interactive 3D Tilt Merchant Card ── */}
-          <motion.div
-            style={{
-              transform: `perspective(1000px) rotateX(${cardTilt.rotateX}deg) rotateY(${cardTilt.rotateY}deg)`,
-              transition: "transform 0.15s ease-out",
-            }}
-            onMouseMove={handleCardMouseMove}
-            onMouseLeave={handleCardMouseLeave}
-            className="relative mb-6 rounded-2xl p-5 sm:p-6 bg-gradient-to-br from-amber-500/20 via-[#0d1f42]/90 to-cyan-500/15 border border-amber-300/30 shadow-[inset_0_1px_1px_rgba(255,255,255,0.25),0_15px_35px_rgba(0,0,0,0.5)] overflow-hidden cursor-default"
-          >
-            {/* Dynamic Specular Glare following mouse */}
-            <div
-              className="pointer-events-none absolute inset-0 transition-opacity duration-300"
-              style={{
-                background: `radial-gradient(circle at ${cardTilt.glareX}% ${cardTilt.glareY}%, rgba(255,255,255,0.18) 0%, transparent 65%)`,
-              }}
-            />
-
-            {/* Diagonal Golden Shimmer Glow */}
-            <div className="pointer-events-none absolute -right-12 -top-12 w-48 h-48 rounded-full bg-amber-400/20 blur-2xl" />
-
-            <div className="relative z-10 flex flex-wrap items-center justify-between gap-4">
-              <div>
-                <div className="flex items-center gap-2">
-                  <p className="text-[11px] uppercase tracking-widest text-amber-300/90 font-bold">
-                    {tc("official_merchant")}
-                  </p>
-                  <span className="px-2 py-0.5 rounded-full text-[10px] font-mono bg-amber-400/20 text-amber-200 border border-amber-300/30">
-                    {tc("verified_rw")}
-                  </span>
-                </div>
-
-                <div className="flex flex-wrap items-center gap-2 mt-1.5">
-                  <span className="text-xl sm:text-2xl font-mono font-extrabold tracking-wider text-white">
-                    {merchantCode}
-                  </span>
-                  <span className="text-xs font-mono text-amber-200/80 bg-black/40 px-2 py-0.5 rounded-md border border-amber-300/25">
-                    *182*8*1*{merchantCode}#
-                  </span>
-                  <button
-                    type="button"
-                    onClick={handleCopyMerchant}
-                    className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-white/10 hover:bg-white/20 border border-white/15 text-xs text-amber-200 hover:text-white transition shadow-2xs"
-                  >
-                    {copiedCode ? (
-                      <>
-                        <Check className="w-3.5 h-3.5 text-emerald-400" />
-                        <span>{tc("copied")}</span>
-                      </>
-                    ) : (
-                      <>
-                        <Copy className="w-3.5 h-3.5" />
-                        <span>{tc("copy")}</span>
-                      </>
-                    )}
-                  </button>
-                </div>
-
-                <p className="text-xs text-slate-300/90 mt-1 font-medium">{companyName}</p>
-              </div>
-
-              <div className="text-right sm:border-l sm:border-white/10 sm:pl-5">
-                <span className="text-xs text-slate-300/90 block font-medium">
-                  {tc("total_price")}
-                </span>
-                <motion.div
-                  key={`${plan}-${interval}`}
-                  initial={{ opacity: 0, y: -8 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  className="text-2xl sm:text-3xl font-extrabold bg-gradient-to-r from-amber-200 via-yellow-300 to-amber-400 bg-clip-text text-transparent font-mono tracking-tight"
-                >
-                  {amount.toLocaleString()} RWF
-                </motion.div>
-                <span className="text-[11px] font-semibold text-cyan-300 block mt-0.5">
-                  {plan === "pro"
-                    ? tc("pro_desc")
-                    : tc("normal_desc")}
-                </span>
-              </div>
-            </div>
-          </motion.div>
-
-          {/* ── Interactive Plan Selector Cards ── */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 mb-6">
-            {[
-              {
-                id: "normal" as const,
-                title: "Sella Normal",
-                price: interval === "yearly" ? "270,000 RWF" : "27,000 RWF",
-                period: interval === "yearly" ? tc("per_year") : tc("per_month"),
-                desc: tc("normal_desc"),
-                badge: null,
-              },
-              {
-                id: "pro" as const,
-                title: "Sella Pro (Golden)",
-                price: interval === "yearly" ? "485,000 RWF" : "48,500 RWF",
-                period: interval === "yearly" ? tc("per_year") : tc("per_month"),
-                desc: tc("pro_desc"),
-                badge: "Pro Team • Multi-Branch",
-              },
-            ].map((item) => {
-              const active = plan === item.id;
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => setPlan(item.id)}
-                  className={`relative text-left p-4 rounded-2xl border transition-all duration-200 ${
-                    active
-                      ? "bg-white/[0.11] border-amber-300/70 shadow-[0_0_25px_-5px_rgba(251,191,36,0.35)]"
-                      : "bg-white/[0.04] border-white/10 hover:bg-white/[0.07]"
-                  }`}
-                >
-                  <div className="flex items-center justify-between mb-1.5">
-                    <span className="font-bold text-sm text-white">{item.title}</span>
-                    {item.badge && (
-                      <span className="px-2 py-0.5 text-[10px] font-bold uppercase rounded-full bg-gradient-to-r from-amber-400 to-yellow-500 text-slate-950">
-                        {item.badge}
-                      </span>
-                    )}
-                  </div>
-                  <div className="flex items-baseline gap-1.5">
-                    <span className="text-base sm:text-lg font-extrabold text-amber-300 font-mono">
-                      {item.price}
-                    </span>
-                    <span className="text-xs text-slate-400">{item.period}</span>
-                  </div>
-                  <p className="text-xs text-slate-300/90 mt-1.5 leading-relaxed">{item.desc}</p>
-                </button>
-              );
-            })}
-          </div>
-
-          {/* ── Phone Number Input + Floating Operator Detection Pop-up ── */}
-          <div className="mb-6">
-            <div className="flex items-center justify-between mb-2">
-              <label className="block text-xs font-semibold text-slate-300">
-                {tc("phone_input_label")}
-              </label>
-              <span className="text-[11px] text-slate-400">
-                {tc("direct_stk_handshake")}
-              </span>
-            </div>
-
-            <div className="relative flex items-center rounded-2xl border border-white/15 bg-white/[0.06] backdrop-blur-md focus-within:border-amber-300/80 focus-within:ring-2 focus-within:ring-amber-300/20 transition-all">
-              <div className="pl-4 pr-2 text-sm font-semibold text-amber-300 flex items-center gap-1.5 select-none">
-                <span>🇷🇼</span>
-                <span className="font-mono text-xs text-slate-300">+250</span>
-              </div>
-              <input
-                type="tel"
-                value={phone}
-                onChange={handlePhoneChange}
-                placeholder="078X XXX XXX"
-                className="w-full bg-transparent py-3.5 pr-4 text-white placeholder-slate-400 font-mono text-base focus:outline-hidden"
-              />
-
-              {operator && (
-                <motion.div
-                  initial={{ opacity: 0, scale: 0.85, x: 10 }}
-                  animate={{ opacity: 1, scale: 1, x: 0 }}
-                  exit={{ opacity: 0, scale: 0.85 }}
-                  className={`mr-3 px-3 py-1 rounded-xl border text-xs font-semibold whitespace-nowrap ${operator.badgeBg}`}
-                >
-                  {operator.name}
-                </motion.div>
-              )}
-            </div>
-
-            {/* ── Dynamic USSD / MomoPay Helper Pop-up Pill ── */}
-            <AnimatePresence>
-              {operator && (
-                <motion.div
-                  initial={{ opacity: 0, height: 0, y: -6 }}
-                  animate={{ opacity: 1, height: "auto", y: 0 }}
-                  exit={{ opacity: 0, height: 0 }}
-                  className="mt-2.5 flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl bg-cyan-500/10 border border-cyan-400/25 text-xs text-cyan-200"
-                >
-                  <div className="flex items-center gap-2">
-                    <Smartphone className="w-4 h-4 text-cyan-300 shrink-0" />
-                    <span>{tc("ussd_prompt_instruction")}</span>
-                    <code className="font-mono font-bold text-white bg-black/30 px-2 py-0.5 rounded border border-cyan-400/30">
-                      {operator.ussd}
-                    </code>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={handleCopyUssd}
-                    className="inline-flex items-center gap-1 text-[11px] font-semibold text-cyan-300 hover:text-white underline underline-offset-2 ml-auto"
-                  >
-                    {copiedUssd ? <Check size={12} className="text-emerald-400" /> : <Copy size={12} />}
-                    <span>{copiedUssd ? tc("copied") : tc("copy_ussd")}</span>
-                  </button>
-                </motion.div>
-              )}
-            </AnimatePresence>
-
-            {errorMessage && (
-              <div className="mt-2 text-xs text-rose-300 bg-rose-500/10 border border-rose-500/20 rounded-xl p-2.5 flex items-center gap-2">
-                <AlertCircle size={14} className="shrink-0" />
-                <span>{errorMessage}</span>
-              </div>
-            )}
-          </div>
-
-          {/* ── Staff Pro Inheritance Micro-Banner ── */}
-          <AnimatePresence>
-            {plan === "pro" && (
-              <motion.div
-                initial={{ opacity: 0, y: 6 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -6 }}
-                className="mb-6 flex items-start gap-3 p-3.5 rounded-2xl bg-emerald-500/10 border border-emerald-400/25 text-xs text-emerald-100"
-              >
-                <Users className="w-4 h-4 text-emerald-300 shrink-0 mt-0.5" />
-                <div>
-                  <strong className="font-bold text-emerald-200 block">
-                    {tc("all_cashiers_unlocked")}
-                  </strong>
-                  <span className="text-emerald-100/90 leading-relaxed">
-                    {tc("instant_access_devices")}
-                  </span>
-                </div>
-              </motion.div>
-            )}
-          </AnimatePresence>
-
-          {/* ── Golden Gate CTA Button ── */}
-          <motion.button
-            whileHover={{ scale: 1.015 }}
-            whileTap={{ scale: 0.985 }}
-            type="button"
-            onClick={handleStartPayment}
-            className="w-full py-4 px-6 rounded-2xl font-bold text-base text-slate-950 bg-gradient-to-r from-amber-300 via-yellow-400 to-amber-500 shadow-[0_12px_35px_-6px_rgba(245,158,11,0.55)] hover:shadow-[0_16px_42px_-4px_rgba(245,158,11,0.75)] flex items-center justify-center gap-2.5 transition active:scale-[0.99] cursor-pointer"
-          >
-            <span>
-              {tc("pay_now_btn")} ({amount.toLocaleString()} RWF)
-            </span>
-            <ArrowRight size={18} />
-          </motion.button>
-
-          {/* Security & Sync Footer */}
-          <div className="mt-4 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-[11px] text-slate-400 text-center">
-            <span className="flex items-center gap-1">
-              <Lock size={12} className="text-emerald-400" />
-              <span>{tc("encrypted_security")}</span>
-            </span>
-            <span>•</span>
-            <span className="flex items-center gap-1">
-              <Wifi size={12} className="text-cyan-400" />
-              <span>{tc("auto_syncs")}</span>
-            </span>
-          </div>
+          ))}
         </div>
-      </motion.div>
 
-      {/* ── Live STK Radar & Celebration Pop-up Modal ── */}
+        <div className="mt-3 space-y-2">
+          {(
+            [
+              { id: "normal" as const, title: "Normal", desc: tc("normal_desc") },
+              { id: "pro" as const, title: "Pro", desc: tc("pro_desc") },
+            ]
+          ).map((item) => {
+            const active = plan === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => setPlan(item.id)}
+                className={`flex w-full items-center justify-between gap-3 rounded-2xl border px-4 py-3.5 text-left transition-colors ${
+                  active
+                    ? "border-[#1A1A1A] bg-white"
+                    : "border-transparent bg-white/70"
+                }`}
+              >
+                <span>
+                  <span className="block text-base font-bold">{item.title}</span>
+                  <span className="mt-0.5 block text-[13px] leading-snug text-[#6B6256]">
+                    {item.desc}
+                  </span>
+                </span>
+                <span className="shrink-0 text-right text-[15px] font-bold tabular-nums">
+                  {formatRwf(priceFor(item.id))}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+
+        <label className="mt-5 block text-sm font-semibold" htmlFor="momo-phone">
+          {tc("phone_input_label")}
+        </label>
+        <div className="mt-2 flex min-h-14 items-center rounded-2xl border border-black/10 bg-white px-3 focus-within:border-[#1A1A1A]">
+          <span className="pr-2 text-sm font-semibold text-[#6B6256]">+250</span>
+          <input
+            id="momo-phone"
+            type="tel"
+            inputMode="numeric"
+            autoComplete="tel"
+            value={phone}
+            onChange={handlePhoneChange}
+            placeholder="078 000 0000"
+            className="h-14 w-full bg-transparent text-[18px] font-semibold tracking-wide outline-none placeholder:font-normal placeholder:text-[#B7AFA4]"
+          />
+          {operator ? (
+            <span
+              className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] font-bold ${
+                airtel ? "bg-[#ED1C24] text-white" : "bg-[#FFCC00] text-[#1A1A1A]"
+              }`}
+            >
+              {airtel ? "Airtel" : "MTN"}
+            </span>
+          ) : null}
+        </div>
+
+        {errorMessage ? (
+          <div className="mt-3 flex items-start gap-2 rounded-2xl bg-[#FEF2F2] px-3 py-2.5 text-sm text-[#9F1239]">
+            <AlertCircle size={16} className="mt-0.5 shrink-0" />
+            <span>{errorMessage}</span>
+          </div>
+        ) : null}
+
+        <button
+          type="button"
+          onClick={handleStartPayment}
+          className={`mt-5 flex min-h-14 w-full items-center justify-center rounded-2xl text-[17px] font-bold transition-transform duration-150 ease-out active:scale-[0.98] ${
+            airtel ? "bg-[#ED1C24] text-white" : "bg-[#FFCC00] text-[#1A1A1A]"
+          }`}
+        >
+          {payLabel} · {formatRwf(amount)}
+        </button>
+
+        <p className="mt-3 text-center text-[13px] leading-snug text-[#6B6256]">
+          {rw
+            ? "Ubutumwa buzaza ako kanya. Injiza PIN. Nta karita."
+            : "The message arrives right away. Enter your PIN. No card."}
+        </p>
+
+        {operator ? (
+          <button
+            type="button"
+            onClick={handleCopyUssd}
+            className="mx-auto mt-3 flex items-center gap-1.5 text-[13px] font-semibold text-[#1A1A1A]"
+          >
+            {copiedUssd ? <Check size={14} /> : <Copy size={14} />}
+            <span>
+              {copiedUssd ? tc("copied") : rw ? "Koporora kode" : "Copy pay code"} {operator.ussd}
+            </span>
+          </button>
+        ) : (
+          <button
+            type="button"
+            onClick={handleCopyMerchant}
+            className="mx-auto mt-3 flex items-center gap-1.5 text-[13px] font-semibold text-[#1A1A1A]"
+          >
+            {copiedCode ? <Check size={14} /> : <Copy size={14} />}
+            <span>
+              {copiedCode ? tc("copied") : rw ? "Kode ya MoMo" : "MoMo code"} {merchantCode}
+            </span>
+          </button>
+        )}
+      </div>
+
       <AnimatePresence>
         {(activeStatus === "prompt_sent" ||
           activeStatus === "polling" ||
@@ -688,172 +476,105 @@ export const WebMomoCheckout: React.FC<WebMomoCheckoutProps> = ({
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-xl"
+            className="fixed inset-0 z-50 flex items-end justify-center bg-black/45 p-3 sm:items-center"
           >
             <motion.div
-              initial={{ scale: 0.88, y: 24, opacity: 0 }}
-              animate={{ scale: 1, y: 0, opacity: 1 }}
-              exit={{ scale: 0.9, opacity: 0 }}
-              transition={{ type: "spring", stiffness: 320, damping: 24 }}
-              className="relative w-full max-w-md rounded-[32px] p-[1px] bg-gradient-to-b from-amber-300/60 via-cyan-400/40 to-white/10 shadow-2xl"
+              initial={{ y: 24, opacity: 0 }}
+              animate={{ y: 0, opacity: 1 }}
+              exit={{ y: 16, opacity: 0 }}
+              transition={{ type: "spring", stiffness: 320, damping: 28 }}
+              className="relative w-full max-w-md rounded-3xl bg-white p-6 text-[#1A1A1A] shadow-2xl"
             >
-              <div className="rounded-[31px] bg-[#091630] p-6 sm:p-8 text-white text-center space-y-5 overflow-hidden relative">
-                {/* Close modal button */}
-                <button
-                  type="button"
-                  onClick={() => {
-                    setInternalStatus("idle");
-                    if (activeStatus === "confirmed") {
+              <button
+                type="button"
+                onClick={() => {
+                  setInternalStatus("idle");
+                  if (activeStatus === "confirmed") {
+                    if (onSuccess) onSuccess();
+                    else navigate("/dashboard");
+                  }
+                }}
+                className="absolute right-4 top-4 flex h-11 w-11 items-center justify-center rounded-full bg-[#F4F1EA]"
+                aria-label={rw ? "Funga" : "Close"}
+              >
+                <X size={18} />
+              </button>
+
+              {activeStatus === "confirmed" ? (
+                <div className="pt-2 text-center">
+                  <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-[#E8F8EF] text-[#067647]">
+                    <CheckCircle2 size={34} />
+                  </div>
+                  <h3 className="mt-4 text-2xl font-bold">{tc("success_title")}</h3>
+                  <p className="mt-2 text-sm leading-relaxed text-[#4A433A]">{tc("success_desc")}</p>
+                  <p className="mt-3 text-sm font-semibold tabular-nums">{formatRwf(amount)}</p>
+                  <button
+                    type="button"
+                    onClick={() => {
                       if (onSuccess) onSuccess();
                       else navigate("/dashboard");
-                    }
-                  }}
-                  className="absolute top-4 right-4 text-slate-400 hover:text-white p-1 rounded-full bg-white/5 hover:bg-white/10"
-                >
-                  <X size={16} />
-                </button>
-
-                {activeStatus === "confirmed" ? (
-                  /* ── CONFIRMED CELEBRATION STATE ── */
-                  <motion.div
-                    initial={{ scale: 0.8, opacity: 0 }}
-                    animate={{ scale: 1, opacity: 1 }}
-                    transition={{ type: "spring", stiffness: 350, damping: 20 }}
-                    className="space-y-4 py-2"
+                    }}
+                    className="mt-5 flex min-h-14 w-full items-center justify-center rounded-2xl bg-[#1A1A1A] text-base font-bold text-white active:scale-[0.98]"
                   >
-                    <div className="w-16 h-16 rounded-full bg-emerald-500/20 border-2 border-emerald-400 flex items-center justify-center mx-auto text-emerald-400 shadow-[0_0_40px_rgba(16,185,129,0.45)]">
-                      <CheckCircle2 size={36} />
-                    </div>
-
-                    <div>
-                      <h3 className="text-2xl font-extrabold text-white">
-                        {rw ? "Byakunze! Murakoze 🎉" : "Payment Successful! 🎉"}
-                      </h3>
-                      <p className="text-xs sm:text-sm text-slate-300 mt-2 leading-relaxed">
-                        {tc("success_desc")}
-                      </p>
-                    </div>
-
-                    <div className="p-3.5 rounded-xl bg-white/5 border border-white/10 text-xs text-left space-y-1.5 font-mono">
-                      <div className="flex justify-between text-slate-400">
-                        <span>Reference:</span>
-                        <span className="text-amber-300">{referenceId}</span>
-                      </div>
-                      <div className="flex justify-between text-slate-400">
-                        <span>Plan:</span>
-                        <span className="text-white">
-                          Sella {plan === "pro" ? "Pro" : "Normal"} ({interval})
-                        </span>
-                      </div>
-                      <div className="flex justify-between text-slate-400">
-                        <span>Amount:</span>
-                        <span className="text-emerald-400 font-bold">{amount.toLocaleString()} RWF</span>
-                      </div>
-                    </div>
-
-                    <button
-                      type="button"
-                      onClick={() => {
-                        if (onSuccess) onSuccess();
-                        else navigate("/dashboard");
-                      }}
-                      className="w-full py-3.5 px-5 rounded-xl font-bold text-sm bg-gradient-to-r from-emerald-400 to-teal-500 text-slate-950 shadow-lg hover:shadow-emerald-500/30 transition flex items-center justify-center gap-2"
-                    >
-                      <span>{tc("proceed_dashboard")}</span>
-                      <ArrowRight size={16} />
-                    </button>
-                  </motion.div>
-                ) : activeStatus === "failed" ? (
-                  /* ── FAILED STATE ── */
-                  <div className="space-y-4 py-2">
-                    <div className="w-16 h-16 rounded-full bg-rose-500/20 border-2 border-rose-400 flex items-center justify-center mx-auto text-rose-400 shadow-[0_0_40px_rgba(244,63,94,0.45)]">
-                      <AlertCircle size={36} />
-                    </div>
-
-                    <div>
-                      <h3 className="text-xl font-bold text-white">
-                        {tc("failed_title")}
-                      </h3>
-                      <p className="text-xs text-rose-200 mt-2 leading-relaxed">
-                        {errorMessage || tc("failed_desc")}
-                      </p>
-                    </div>
-
-                    <div className="flex gap-3 pt-2">
-                      <button
-                        type="button"
-                        onClick={() => setInternalStatus("idle")}
-                        className="flex-1 py-3 px-4 rounded-xl border border-white/15 bg-white/5 hover:bg-white/10 text-xs font-semibold text-white transition"
-                      >
-                        {tc("change_phone")}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={handleStartPayment}
-                        className="flex-1 py-3 px-4 rounded-xl font-bold text-xs bg-amber-400 hover:bg-amber-300 text-slate-950 transition shadow-md"
-                      >
-                        {tc("try_again")}
-                      </button>
-                    </div>
+                    {tc("proceed_dashboard")}
+                  </button>
+                </div>
+              ) : activeStatus === "failed" ? (
+                <div className="pt-2 text-center">
+                  <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-[#FEF2F2] text-[#BE123C]">
+                    <AlertCircle size={34} />
                   </div>
-                ) : (
-                  /* ── RADAR PULSE / POLLING STK STATE ── */
-                  <div className="space-y-5 py-2">
-                    {/* Concentric Golden-Cyan Radar Rings */}
-                    <div className="relative w-32 h-32 mx-auto flex items-center justify-center">
-                      <div className="absolute inset-0 rounded-full border border-amber-400/40 animate-radar-ring-1" />
-                      <div className="absolute inset-0 rounded-full border border-cyan-400/35 animate-radar-ring-2" />
-                      <div className="absolute inset-0 rounded-full border border-amber-300/30 animate-radar-ring-3" />
-
-                      {/* Phone icon in center */}
-                      <div className="relative z-10 w-16 h-16 rounded-2xl bg-gradient-to-br from-amber-400/20 via-[#0d1f42] to-cyan-500/20 border border-amber-300/50 flex items-center justify-center text-amber-300 shadow-xl">
-                        <Smartphone size={30} className="animate-bounce" />
-                      </div>
-                    </div>
-
-                    <div>
-                      <h3 className="text-xl sm:text-2xl font-bold text-white">
-                        {tc("check_phone_title")}
-                      </h3>
-                      <p className="text-xs text-slate-300 mt-1.5 leading-relaxed max-w-xs mx-auto">
-                        {tc("prompt_sent_text", {
-                          code: merchantCode,
-                          phone: maskPhone(phone),
-                        })}
-                      </p>
-                    </div>
-
-                    {/* Fallback USSD Card */}
-                    <div className="p-3 rounded-xl bg-white/5 border border-white/10 text-xs text-left space-y-1">
-                      <div className="text-[11px] text-slate-400">
-                        {tc("if_prompt_missing")}
-                      </div>
-                      <div className="flex items-center justify-between font-mono text-amber-300 font-bold">
-                        <span>{operator ? operator.pushPrompt : "*182*7*1#"}</span>
-                        <span className="text-[10px] text-slate-400 font-sans">
-                          *182*7*1#
-                        </span>
-                      </div>
-                    </div>
-
-                    {/* Live polling indicator */}
-                    <div className="flex items-center justify-center gap-2 text-xs text-slate-400">
-                      <Loader2 size={14} className="animate-spin text-amber-300" />
-                      <span>
-                        {statusCheckCount > 0 ? `(${statusCheckCount})` : ""}
-                      </span>
-                    </div>
-
+                  <h3 className="mt-4 text-xl font-bold">{tc("failed_title")}</h3>
+                  <p className="mt-2 text-sm leading-relaxed text-[#9F1239]">
+                    {errorMessage || tc("failed_desc")}
+                  </p>
+                  <div className="mt-5 grid grid-cols-2 gap-2">
                     <button
                       type="button"
                       onClick={() => setInternalStatus("idle")}
-                      className="text-xs text-slate-400 hover:text-white underline underline-offset-4"
+                      className="min-h-12 rounded-2xl border border-black/10 text-sm font-semibold"
                     >
-                      {tc("cancel_modal")}
+                      {tc("change_phone")}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleStartPayment}
+                      className="min-h-12 rounded-2xl bg-[#FFCC00] text-sm font-bold text-[#1A1A1A]"
+                    >
+                      {tc("try_again")}
                     </button>
                   </div>
-                )}
-              </div>
+                </div>
+              ) : (
+                <div className="pt-2 text-center">
+                  <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-[#FFCC00] text-[#1A1A1A]">
+                    <Smartphone size={30} />
+                  </div>
+                  <h3 className="mt-4 text-2xl font-bold">{tc("check_phone_title")}</h3>
+                  <p className="mt-2 text-[15px] font-semibold">{tc("enter_pin")}</p>
+                  <p className="mt-2 text-sm leading-relaxed text-[#4A433A]">
+                    {tc("prompt_sent_text", {
+                      code: merchantCode,
+                      phone: maskPhone(phone),
+                    })}
+                  </p>
+                  <p className="mt-4 rounded-2xl bg-[#F4F1EA] px-3 py-3 text-sm">
+                    {tc("if_prompt_missing")}{" "}
+                    <span className="font-bold">{operator ? operator.pushPrompt : "*182*7*1#"}</span>
+                  </p>
+                  <div className="mt-4 flex items-center justify-center gap-2 text-sm text-[#6B6256]">
+                    <Loader2 size={16} className="animate-spin" />
+                    <span>{rw ? "Tegereza PIN…" : "Waiting for the PIN…"}</span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setInternalStatus("idle")}
+                    className="mt-4 min-h-11 text-sm font-semibold"
+                  >
+                    {tc("cancel_modal")}
+                  </button>
+                </div>
+              )}
             </motion.div>
           </motion.div>
         )}

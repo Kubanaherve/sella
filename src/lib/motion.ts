@@ -12,8 +12,9 @@ export const MOTION = {
   nav: 220,
   card: 240,
   modal: 200,
-  splashMax: 2800,
-  splashExit: 360,
+  /** Full launch entrance budget (see LAUNCH_TIMING / launchBrand) */
+  splashMax: 920,
+  splashExit: 280,
 } as const;
 
 export const MOTION_CSS = {
@@ -31,17 +32,16 @@ export function prefersReducedMotion(): boolean {
 }
 
 /**
- * Splash sequence (ms from mount):
- * write sella → bar → fade word → logo in → bar fade → out
+ * Shared launch entrance (ms from mount):
+ * black field → logo opacity/scale in → settle → fade out.
  */
-export const SPLASH_TIMING = {
-  writeStart: 180,
-  writeEnd: 1350,
-  barDone: 1700,
-  wordOut: 1550,
-  logoIn: 1680,
-  barFade: 2100,
-  tagline: 2200,
-  exitStart: 2450,
-  done: 2780,
+export const LAUNCH_TIMING = {
+  revealStart: 40,
+  revealEnd: 560,
+  exitStart: 680,
+  done: 920,
+  reducedDone: 280,
 } as const;
+
+/** @deprecated Use LAUNCH_TIMING — kept for any stray imports during migration */
+export const SPLASH_TIMING = LAUNCH_TIMING;

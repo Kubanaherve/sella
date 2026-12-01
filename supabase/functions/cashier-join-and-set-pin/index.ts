@@ -4,9 +4,14 @@ import {
   sessionIdFromAccessToken,
   type StaffRosterRow,
 } from "../_shared/cashierJoinGuard.ts";
-import { staffLoginEmail, staffLoginPassword } from "../_shared/cashierPinRotation.ts";
+import { staffLoginEmail } from "../_shared/cashierPinRotation.ts";
+import {
+  randomAuthBootstrapPassword,
+  sellaSetPin,
+  signInAfterPinCheck,
+} from "../_shared/pinAuth.ts";
 import { normalizePhoneE164 } from "../_shared/phone.ts";
-import { adminClient, sessionClient } from "../_shared/supabaseAdmin.ts";
+import { adminClient } from "../_shared/supabaseAdmin.ts";
 
 function normalizeShopCode(raw: string): string {
   let clean = (raw || "").trim().toUpperCase().replace(/[^A-Z0-9-]/g, "");
@@ -87,7 +92,6 @@ Deno.serve(async (req) => {
 
     // 3. Derive synthetic staff auth identity
     const staffEmail = staffLoginEmail(cleanCode, phone);
-    const staffPassword = staffLoginPassword(pin, phone);
 
     // 4. Create or update auth.users account for this staff
     const { data: userList } = await sb.auth.admin.listUsers();
@@ -100,7 +104,6 @@ Deno.serve(async (req) => {
     if (existingAuthUser) {
       staffAuthUserId = existingAuthUser.id;
       const { error: updateErr } = await sb.auth.admin.updateUserById(staffAuthUserId, {
-        password: staffPassword,
         app_metadata: { role: "cashier" },
         user_metadata: {
           role: "cashier",
@@ -118,7 +121,7 @@ Deno.serve(async (req) => {
     } else {
       const { data: created, error: createErr } = await sb.auth.admin.createUser({
         email: staffEmail,
-        password: staffPassword,
+        password: randomAuthBootstrapPassword(),
         email_confirm: true,
         app_metadata: { role: "cashier" },
         user_metadata: {
@@ -137,14 +140,16 @@ Deno.serve(async (req) => {
       staffAuthUserId = created.user.id;
     }
 
-    // 5. Sign in to issue verifiable Supabase session tokens
-    const { data: sessionData, error: signErr } = await sessionClient().auth.signInWithPassword({
-      email: staffEmail,
-      password: staffPassword,
-    });
+    await sellaSetPin(sb, staffAuthUserId, pin);
 
-    if (signErr || !sessionData.session?.access_token) {
-      console.error("signInWithPassword for cashier failed:", signErr);
+    let sessionData;
+    try {
+      sessionData = await signInAfterPinCheck(sb, staffAuthUserId, staffEmail);
+    } catch (e) {
+      console.error("cashier join session failed:", e);
+      return json({ ok: false, error: "Kwinjira byahagaritswe gato. Ongera ugerageze." }, 503);
+    }
+    if (!sessionData.session?.access_token) {
       return json({ ok: false, error: "Kwinjira byahagaritswe gato. Ongera ugerageze." }, 503);
     }
 

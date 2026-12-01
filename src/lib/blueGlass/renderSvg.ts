@@ -105,6 +105,49 @@ function icon(x: number, y: number, w: number, iconHref: string, clipId: string)
   return `<svg x="${x}" y="${y}" width="${w}" height="${w}" viewBox="0 0 100 100"><defs><clipPath id="${clipId}"><rect width="100" height="100" rx="21"/></clipPath></defs><g clip-path="url(#${clipId})"><image href="${iconHref}" xlink:href="${iconHref}" x="-8.4" y="-6.9" width="116.5" height="116.5"/></g><rect x=".5" y=".5" width="99" height="99" rx="21" fill="none" stroke="#fbfaff"/></svg>`;
 }
 
+function statusTone(badge: BlueGlassBadge): {
+  fill: string;
+  stroke: string;
+  color: string;
+  width: number;
+  x: number;
+} {
+  if (badge === "Paid" || badge === "Received") {
+    return {
+      fill: "url(#status)",
+      stroke: "#f5faff",
+      color: "#31953c",
+      width: 93,
+      x: 414,
+    };
+  }
+  if (badge === "Partial") {
+    return {
+      fill: "url(#statusAmber)",
+      stroke: "#fef3c7",
+      color: "#b45309",
+      width: 102,
+      x: 405,
+    };
+  }
+  if (badge === "Unpaid" || badge === "Open debt") {
+    return {
+      fill: "url(#statusRed)",
+      stroke: "#fecaca",
+      color: "#b91c1c",
+      width: 102,
+      x: 405,
+    };
+  }
+  return {
+    fill: "url(#status)",
+    stroke: "#f5faff",
+    color: "#0b3fcc",
+    width: 93,
+    x: 414,
+  };
+}
+
 function top(
   meta: string[],
   recipientLabel: string,
@@ -116,6 +159,12 @@ function top(
 ): string {
   const [first, ...rest] = details;
   const paidish = badge === "Paid" || badge === "Received";
+  const tone = statusTone(badge);
+  const labelX = paidish
+    ? badge === "Paid"
+      ? 461
+      : 453
+    : tone.x + 34;
   return (
     icon(48, 47, 81, iconHref, `${clipPrefix}topIcon`) +
     mark(142, 58, 118, wordmarkHref) +
@@ -125,20 +174,19 @@ function top(
     text(LEFT, 175, recipientLabel, 11.6, { color: "#4c5794" }) +
     text(LEFT, 195, first, 15.1, { bold: true, color: "#0a1f6c" }) +
     rest.map((s, i) => text(LEFT, 212 + i * 15.5, s, 12, { color: "#1d327b" })).join("") +
-    `<rect x="414" y="171" width="93" height="42" rx="21" fill="url(#status)" stroke="#f5faff"/>` +
+    `<rect x="${tone.x}" y="171" width="${tone.width}" height="42" rx="21" fill="${tone.fill}" stroke="${tone.stroke}"/>` +
     (paidish
       ? `<circle cx="441" cy="192" r="8.3" fill="url(#green)"/><path d="m437.1 192.1 2.8 2.8 5-5.6" fill="none" stroke="white" stroke-width="1.5"/>`
-      : "") +
-    text(
-      badge === "Paid" ? 461 : badge === "Received" ? 453 : 460,
-      197,
-      badge,
-      badge === "Paid" ? 15 : 11,
-      {
-        color: paidish ? "#31953c" : "#0b3fcc",
-        align: paidish ? "start" : "middle",
-      }
-    )
+      : badge === "Unpaid" || badge === "Open debt"
+        ? `<circle cx="${tone.x + 18}" cy="192" r="8.3" fill="#dc2626"/><path d="M${tone.x + 15} 192h6" fill="none" stroke="white" stroke-width="1.6" stroke-linecap="round"/>`
+        : badge === "Partial"
+          ? `<circle cx="${tone.x + 18}" cy="192" r="8.3" fill="#d97706"/><path d="M${tone.x + 18} 187.5v5.5l3.2 2" fill="none" stroke="white" stroke-width="1.5" stroke-linecap="round"/>`
+          : "") +
+    text(labelX, 197, badge, badge === "Paid" ? 15 : 11, {
+      color: tone.color,
+      align: "start",
+      bold: true,
+    })
   );
 }
 
@@ -171,20 +219,43 @@ function totals(
   y: number,
   rows: [string, string][],
   label: string,
-  value: string
+  value: string,
+  tone: "default" | "unpaid" | "partial" | "paid" = "default"
 ): string {
   let out = "";
   let yy = y;
   for (const [name, v] of rows) {
-    out += text(327, yy, name, 12) + text(506, yy, v, 12, { align: "end" });
+    const accent =
+      name === "Still owed" || name === "Remaining"
+        ? { color: "#b91c1c", bold: true as const }
+        : name === "Paid so far" || name === "Already paid"
+          ? { color: "#b45309", bold: true as const }
+          : {};
+    out +=
+      text(327, yy, name, 12, accent) +
+      text(506, yy, v, 12, { align: "end", ...accent });
     yy += 21;
   }
   const boxY = yy - 12;
+  const fill =
+    tone === "unpaid"
+      ? "url(#pillRed)"
+      : tone === "partial"
+        ? "url(#pillAmber)"
+        : "url(#pill)";
+  const stroke =
+    tone === "unpaid" ? "#fecaca" : tone === "partial" ? "#fde68a" : "#fafaff";
+  const labelColor =
+    tone === "unpaid" ? "#7f1d1d" : tone === "partial" ? "#78350f" : "#10156c";
   return (
     out +
-    `<rect x="313.5" y="${boxY}" width="207" height="39" rx="11" fill="url(#pill)" stroke="#fafaff"/>` +
-    text(328, boxY + 25, label, 16, { bold: true }) +
-    text(506, boxY + 25, value, 16, { bold: true, align: "end" })
+    `<rect x="313.5" y="${boxY}" width="207" height="39" rx="11" fill="${fill}" stroke="${stroke}"/>` +
+    text(328, boxY + 25, label, 16, { bold: true, color: labelColor }) +
+    text(506, boxY + 25, value, 16, {
+      bold: true,
+      align: "end",
+      color: labelColor,
+    })
   );
 }
 
@@ -200,6 +271,31 @@ function note(label: string, lines: string[], y = 510): string {
 const globe = `<g stroke="#4169e9" fill="none" stroke-width=".9"><circle r="5"/><ellipse rx="2.5" ry="5"/><path d="M-4.6 -2H4.6M-4.6 2H4.6M-5 0H5"/></g>`;
 const mail = `<g stroke="#4169e9" fill="none" stroke-width="1"><rect x="-5" y="-3.5" width="10" height="7" rx=".4"/><path d="m-5 -3.4 5 3.9 5-3.9"/></g>`;
 
+function glyphWidth(ch: string, size: number): number {
+  if (ch === " " || ".,:;|".includes(ch)) return size * 0.28;
+  if ("iljtfI1".includes(ch)) return size * 0.34;
+  if ("mwMW@%".includes(ch)) return size * 0.84;
+  if (ch === "+") return size * 0.62;
+  return size * 0.56;
+}
+
+function textWidth(value: string, size: number): number {
+  let width = 0;
+  for (const ch of value) width += glyphWidth(ch, size);
+  return width;
+}
+
+function fitLabel(value: string, size: number, max: number): string {
+  if (textWidth(value, size) <= max) return value;
+  const ellipsis = "…";
+  let out = "";
+  for (const ch of value) {
+    if (textWidth(out + ch + ellipsis, size) > max) break;
+    out += ch;
+  }
+  return `${out || value.slice(0, 1)}${ellipsis}`;
+}
+
 function foot(
   contacts: string[],
   iconHref: string,
@@ -209,13 +305,40 @@ function foot(
 ): string {
   let out = line(47, 581.5, 519, 581.5, "#3b6fe8", 0.95);
   if (invoice) {
-    out +=
-      `<g transform="translate(56 620)">${globe}</g><g transform="translate(162 620)">${mail}</g>` +
-      text(68, 624, contacts[0] || "", 8.4, { color: "#0b3fcc" }) +
-      line(141.5, 612, 141.5, 628, "#1a6fff", 0.9) +
-      text(175, 624, contacts[1] || "", 8.4, { color: "#0b3fcc" }) +
-      line(264, 612, 264, 628, "#1a6fff", 0.9) +
-      text(278, 624, contacts[2] || "", 8.4, { color: "#0b3fcc" });
+    const size = 8.4;
+    const logoLeft = 408;
+    const site = contacts[0] || "";
+    const email = contacts[1] || "";
+    const phone = contacts[2] || "";
+    const phoneWidth = textWidth(phone, size);
+    const siteWidth = textWidth(site, size);
+    const reserved =
+      56 + 12 + siteWidth + 22 + 12 + 22 + phoneWidth;
+    const emailRoom = Math.max(36, logoLeft - reserved - 8);
+    const emailLabel = fitLabel(email, size, emailRoom);
+    let cursor = 56;
+    const chunks: string[] = [];
+    const addIcon = (svg: string) => {
+      chunks.push(`<g transform="translate(${cursor} 620)">${svg}</g>`);
+      cursor += 12;
+    };
+    const addLabel = (value: string) => {
+      chunks.push(text(cursor, 624, value, size, { color: "#0b3fcc" }));
+      cursor += textWidth(value, size);
+    };
+    const addDivider = () => {
+      cursor += 10;
+      chunks.push(line(cursor, 612, cursor, 628, "#1a6fff", 0.9));
+      cursor += 12;
+    };
+    addIcon(globe);
+    addLabel(site);
+    addDivider();
+    addIcon(mail);
+    addLabel(emailLabel);
+    addDivider();
+    addLabel(phone);
+    out += chunks.join("");
   } else {
     out += text(48, 624, contacts.filter(Boolean).join("   ·   "), 9, {
       color: "#0b3fcc",
@@ -258,6 +381,17 @@ export function renderInvoiceSvgPages(
     [`Tax (${d.taxRate || 0}%)`, amt(d.taxAmount || 0)],
   ];
   const badge = invoiceBadge(d);
+  const remaining = Math.max(0, due - d.paid);
+  const moneyRows: [string, string][] = [...sum];
+  if (badge === "Partial" || badge === "Unpaid") {
+    moneyRows.push(["Already paid", amt(d.paid)]);
+    moneyRows.push(["Still owed", amt(remaining)]);
+  }
+  const balanceTone =
+    badge === "Unpaid" ? "unpaid" : badge === "Partial" ? "partial" : "paid";
+  const balanceLabel =
+    badge === "Paid" ? "Total" : badge === "Partial" ? "Still owed" : "Unpaid";
+  const balanceValue = badge === "Paid" ? amt(due) : amt(remaining);
   const sections: string[] = [];
   const items = d.items.length ? d.items : [{ description: "—", qty: 0, unit: 0 }];
   for (let i = 0; i < items.length; i += 3) {
@@ -280,8 +414,9 @@ export function renderInvoiceSvgPages(
       ["start", "middle", "middle", "end"]
     );
     if (last) {
-      body += totals(421, sum, "Total", amt(due));
-      body += note("Note", d.note, 510 + 21 * (sum.length - 2));
+      const totalsStart = Math.max(360, 421 - Math.max(0, moneyRows.length - 3) * 21);
+      body += totals(totalsStart, moneyRows, balanceLabel, balanceValue, balanceTone);
+      body += note("Note", d.note, Math.min(545, 510 + 21 * (moneyRows.length - 2)));
     } else {
       body += note("Continued", ["Additional items appear on the next page."]);
     }

@@ -1,19 +1,40 @@
 import { Toaster as Sonner, toast } from "sonner";
+import { useThemeOptional } from "@/contexts/ThemeContext";
+import { isDesktopApp } from "@/lib/platform";
 
 type ToasterProps = React.ComponentProps<typeof Sonner>;
 
+/**
+ * Global glass-inspired notification stack.
+ * Positioned above the mobile tab bar and clear of desktop chrome.
+ */
 const Toaster = ({ ...props }: ToasterProps) => {
+  const { appearance } = useThemeOptional();
+  const theme = (appearance === "dark" ? "dark" : "light") as ToasterProps["theme"];
+  const desktop = typeof window !== "undefined" && isDesktopApp();
+
   return (
     <Sonner
-      theme="light"
-      className="toaster group"
+      theme={theme}
+      className="toaster group sella-toaster"
+      position={desktop ? "top-right" : "top-center"}
+      gap={10}
+      visibleToasts={4}
+      closeButton
       toastOptions={{
         classNames: {
           toast:
-            "group toast group-[.toaster]:bg-background group-[.toaster]:text-foreground group-[.toaster]:border-border group-[.toaster]:shadow-lg",
-          description: "group-[.toast]:text-muted-foreground",
-          actionButton: "group-[.toast]:bg-primary group-[.toast]:text-primary-foreground",
+            "group toast sella-glass-toast group-[.toaster]:pointer-events-auto",
+          title: "sella-glass-toast__title",
+          description: "sella-glass-toast__desc group-[.toast]:text-muted-foreground",
+          actionButton:
+            "group-[.toast]:bg-primary group-[.toast]:text-primary-foreground",
           cancelButton: "group-[.toast]:bg-muted group-[.toast]:text-muted-foreground",
+          closeButton: "sella-glass-toast__close",
+          success: "sella-glass-toast--success",
+          error: "sella-glass-toast--error",
+          warning: "sella-glass-toast--warning",
+          info: "sella-glass-toast--info",
         },
       }}
       {...props}

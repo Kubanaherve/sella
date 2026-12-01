@@ -30,6 +30,16 @@ function getCookie(name: string): string | null {
   return match ? decodeURIComponent(match[3]) : null;
 }
 
+/** True once the shopper has picked a language (or a previous session stored one). */
+export function hasChosenAppLanguage(): boolean {
+  try {
+    const raw = localStorage.getItem(KEY);
+    return Boolean(raw && (ALL_APP_LANGUAGES as string[]).includes(raw));
+  } catch {
+    return true;
+  }
+}
+
 export function getAppLanguage(): AppLanguage {
   try {
     const raw = localStorage.getItem(KEY);

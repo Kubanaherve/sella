@@ -3,8 +3,10 @@ import { Lock, RefreshCw, ShieldCheck } from "lucide-react";
 import { accountHost } from "@/lib/site";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/contexts/AuthContext";
+import { useAppLanguage } from "@/i18n/useAppLanguage";
 import { accessLabel, hasWriteAccess } from "@/lib/entitlements";
-import { toast } from "sonner";
+import { notify } from "@/lib/notify";
+import { ui } from "@/lib/uiLang";
 import { hapticLight } from "@/lib/haptics";
 
 type NoticeProps = {
@@ -18,6 +20,8 @@ type NoticeProps = {
  */
 export function ProMembershipNotice({ status, onDismiss }: NoticeProps) {
   const { subscription, refreshSubscription, canWrite } = useAuth();
+  const lang = useAppLanguage();
+  const rw = lang === "rw";
   const [isRefreshing, setIsRefreshing] = useState(false);
   const host = accountHost();
   const currentStatus = status || accessLabel(subscription);
@@ -28,9 +32,9 @@ export function ProMembershipNotice({ status, onDismiss }: NoticeProps) {
     void hapticLight();
     try {
       await refreshSubscription();
-      toast.success("Account status updated");
+      notify.success(ui("Imiterere ya konti yavuguruwe", "Account status updated"));
     } catch {
-      toast.error("Unable to reach authentication server");
+      notify.error(ui("Ntibashoboye kugera kuri seriveri y'iyanama", "Unable to reach authentication server"));
     } finally {
       setIsRefreshing(false);
     }
@@ -54,7 +58,13 @@ export function ProMembershipNotice({ status, onDismiss }: NoticeProps) {
         </div>
         <div className="min-w-0 flex-1">
           <h2 className="text-base font-semibold tracking-tight text-neutral-900 dark:text-neutral-100">
-            {isEntitled ? "Pro Account Active" : "Pro Plan Required"}
+            {isEntitled
+              ? rw
+                ? "Konti irakora"
+                : "Plan active"
+              : rw
+                ? "Konti ntirishyurwa"
+                : "Plan not paid"}
           </h2>
           <p className="text-xs text-neutral-500 dark:text-neutral-400">
             Retail Workspace
@@ -64,7 +74,7 @@ export function ProMembershipNotice({ status, onDismiss }: NoticeProps) {
 
       <div className="p-3.5 rounded-xl border border-neutral-200/80 dark:border-neutral-800 bg-neutral-50/70 dark:bg-neutral-800/40 flex items-center justify-between gap-3">
         <span className="text-xs font-medium text-neutral-600 dark:text-neutral-400">
-          Account Status
+          {rw ? "Uko konti ihagaze" : "Account status"}
         </span>
         <span
           className={`text-[11px] font-semibold px-2.5 py-1 rounded-full border ${
@@ -77,13 +87,17 @@ export function ProMembershipNotice({ status, onDismiss }: NoticeProps) {
         </span>
       </div>
 
-      <div className="space-y-2 text-xs leading-relaxed text-neutral-600 dark:text-neutral-300">
+      <div className="space-y-2 text-sm leading-relaxed text-neutral-700 dark:text-neutral-300">
         <p>
-          This feature requires an active Pro account. Membership changes are managed via your browser at{" "}
+          {rw
+            ? "Iyi porogaramu ntishyura na Visa cyangwa Mastercard. Ishyura na MTN MoMo cyangwa Airtel Money mu browser kuri "
+            : "This app does not take Visa or Mastercard. Pay with MTN MoMo or Airtel Money in the browser at "}
           <strong className="font-semibold text-neutral-900 dark:text-neutral-100 font-mono tracking-tight select-all">
             {host}
           </strong>
-          .
+          {rw
+            ? ". Nyuma yo kwishyura, kanda hepfo urebe niba konti yafunguwe."
+            : ". After you pay, tap below to see if the shop is unlocked."}
         </p>
       </div>
 
@@ -99,7 +113,7 @@ export function ProMembershipNotice({ status, onDismiss }: NoticeProps) {
           <RefreshCw
             className={`w-3.5 h-3.5 ${isRefreshing ? "animate-spin" : ""}`}
           />
-          {isRefreshing ? "Checking…" : "Check status"}
+            {isRefreshing ? (rw ? "Tegereza…" : "Checking…") : rw ? "Reba niba byishyuwe" : "Check if paid"}
         </Button>
 
         {onDismiss ? (
@@ -109,7 +123,7 @@ export function ProMembershipNotice({ status, onDismiss }: NoticeProps) {
             onClick={onDismiss}
             className="text-xs h-9 min-h-[36px] px-4 font-semibold"
           >
-            Done
+            {rw ? "Subira inyuma" : "Back"}
           </Button>
         ) : null}
       </div>

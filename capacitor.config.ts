@@ -14,18 +14,22 @@ const config: CapacitorConfig = {
   },
   plugins: {
     SplashScreen: {
-      launchShowDuration: 0,
+      // Must be > 0 or Capacitor skips SplashScreen.installSplashScreen()
+      // and the Android 12 splash cannot fade out.
+      launchShowDuration: 500,
       launchAutoHide: false,
-      // Match React blue splash skin — avoids flash before stage 2
-      backgroundColor: "#B9D4FF",
+      launchFadeOutDuration: 480,
+      backgroundColor: "#000000",
       showSpinner: false,
-      androidScaleType: "CENTER_CROP",
-      splashFullScreen: true,
-      splashImmersive: true,
+      androidScaleType: "CENTER",
+      splashFullScreen: false,
+      splashImmersive: false,
     },
     StatusBar: {
+      // Light icons on the black launch surface. The app switches this
+      // once the light UI is actually on screen.
       style: "DARK",
-      backgroundColor: "#0B3FCC",
+      backgroundColor: "#000000",
       overlaysWebView: true,
     },
     Keyboard: {

@@ -87,7 +87,7 @@ export class MomoProvider implements PaymentProvider {
     const isTestNumber = this.isSandboxTestNumber(input.phone);
     const isSandboxEnv = this.config.targetEnv === "sandbox" || this.config.baseUrl.includes("sandbox");
 
-    if (isTestNumber || (isSandboxEnv && (!this.config.apiUser || !this.config.apiKey))) {
+    if (isTestNumber && isSandboxEnv) {
       sandboxSimulations.set(input.referenceId, {
         createdAt: Date.now(),
         phone: input.phone,
@@ -121,15 +121,7 @@ export class MomoProvider implements PaymentProvider {
       }
       return { referenceId: input.referenceId, status: "PENDING" };
     } catch (err) {
-      if (isSandboxEnv) {
-        // Fallback to simulated approval for developer sandbox flow
-        sandboxSimulations.set(input.referenceId, {
-          createdAt: Date.now(),
-          phone: input.phone,
-        });
-        return { referenceId: input.referenceId, status: "PENDING" };
-      }
-      throw err;
+      throw err instanceof Error ? err : new Error("MTN MoMo request to pay was not accepted");
     }
   }
 

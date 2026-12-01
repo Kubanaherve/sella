@@ -1,9 +1,10 @@
 /**
  * Forgot-PIN reset: email OTP must already be verified in otp_verifications,
- * then set a new 4-digit PIN (Auth password = sella_${pin}_${last4}).
+ * then store a new 4-digit PIN server-side (pin_credentials).
  */
 import { corsHeaders, json } from "../_shared/cors.ts";
-import { normalizePhoneE164, phoneDigitsOnly } from "../_shared/phone.ts";
+import { sellaIssueLoginPassword, sellaSetPin } from "../_shared/pinAuth.ts";
+import { normalizePhoneE164 } from "../_shared/phone.ts";
 import { adminClient } from "../_shared/supabaseAdmin.ts";
 
 function normalizeEmail(email: string): string | null {
@@ -82,12 +83,8 @@ Deno.serve(async (req) => {
       return json({ error: "Email does not match this phone's shop account." }, 403);
     }
 
-    const digits = phoneDigitsOnly(phone);
-    const newPassword = `sella_${newPin}_${digits.slice(-4)}`;
-    const { error: updErr } = await sb.auth.admin.updateUserById(profile.user_id, {
-      password: newPassword,
-    });
-    if (updErr) throw updErr;
+    await sellaSetPin(sb, profile.user_id, newPin);
+    await sellaIssueLoginPassword(sb, profile.user_id);
 
     // Invalidate the OTP so it cannot be reused
     await sb

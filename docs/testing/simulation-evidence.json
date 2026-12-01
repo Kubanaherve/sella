@@ -1,0 +1,560 @@
+{
+  "project_ref": "nyfwfdpmuwlhzjachdyh",
+  "shop": "SELLA DEMO HARDWARE & GENERAL STORE",
+  "shop_code": "SEL-4A9CAY",
+  "owner_email": "sella.demo.hardware@sella.test",
+  "generated_at": "2026-11-27T11:29:11.591Z",
+  "counts": {
+    "products": 52,
+    "customers": 30,
+    "sale_lines": 62,
+    "debts": 51,
+    "payments": 50,
+    "refunds": 2,
+    "staff": 5,
+    "suppliers": 5,
+    "low_stock": 3
+  },
+  "money": {
+    "gross_line_sales_rwf": 427500,
+    "discounts_rwf": 3000,
+    "returns_rwf": 1500,
+    "net_sales_rwf": 423000,
+    "cash_collected_rwf": 375900,
+    "outstanding_credit_rwf": 47100,
+    "cogs_rwf": 311850,
+    "gross_profit_rwf": 111150
+  },
+  "checks": [
+    {
+      "id": "AUTH-01",
+      "title": "Demo owner and isolation shop can sign in",
+      "result": "PASS",
+      "detail": ""
+    },
+    {
+      "id": "AUTH-02",
+      "title": "Demo shop profile is the hardware store",
+      "result": "PASS",
+      "detail": "SEL-4A9CAY"
+    },
+    {
+      "id": "AUTH-03",
+      "title": "Trial subscription was created with the shop",
+      "result": "PASS",
+      "detail": ""
+    },
+    {
+      "id": "INV-01",
+      "title": "Catalog has at least 50 distinct demo products",
+      "result": "PASS",
+      "detail": "inserted 0, total 52"
+    },
+    {
+      "id": "INV-02",
+      "title": "Products are tied to five synthetic suppliers",
+      "result": "PASS",
+      "detail": "5"
+    },
+    {
+      "id": "STAFF-01",
+      "title": "Roster has two managers and three cashiers",
+      "result": "PASS",
+      "detail": ""
+    },
+    {
+      "id": "STAFF-02",
+      "title": "Staff can join or sign in with a PIN",
+      "result": "PASS",
+      "detail": "Uwimana Diane, Habimana Eric, Ingabire Claudine, Ndayisaba Patrick, Uwase Chantal"
+    },
+    {
+      "id": "SALE-001",
+      "title": "cash sale sella-demo-sale-001",
+      "result": "PASS",
+      "detail": "total 19000 paid 19000 left 0"
+    },
+    {
+      "id": "SALE-002",
+      "title": "cash sale sella-demo-sale-002",
+      "result": "PASS",
+      "detail": "total 4500 paid 4500 left 0"
+    },
+    {
+      "id": "SALE-003",
+      "title": "cash sale sella-demo-sale-003",
+      "result": "PASS",
+      "detail": "total 2400 paid 2400 left 0"
+    },
+    {
+      "id": "SALE-004",
+      "title": "cash sale sella-demo-sale-004",
+      "result": "PASS",
+      "detail": "total 65000 paid 65000 left 0"
+    },
+    {
+      "id": "SALE-005",
+      "title": "cash sale sella-demo-sale-005",
+      "result": "PASS",
+      "detail": "total 25000 paid 25000 left 0"
+    },
+    {
+      "id": "SALE-006",
+      "title": "cash sale sella-demo-sale-006",
+      "result": "PASS",
+      "detail": "total 1800 paid 1800 left 0"
+    },
+    {
+      "id": "SALE-007",
+      "title": "cash sale sella-demo-sale-007",
+      "result": "PASS",
+      "detail": "total 6900 paid 6900 left 0"
+    },
+    {
+      "id": "SALE-008",
+      "title": "cash sale sella-demo-sale-008",
+      "result": "PASS",
+      "detail": "total 1000 paid 1000 left 0"
+    },
+    {
+      "id": "SALE-009",
+      "title": "cash sale sella-demo-sale-009",
+      "result": "PASS",
+      "detail": "total 15000 paid 15000 left 0"
+    },
+    {
+      "id": "SALE-010",
+      "title": "cash sale sella-demo-sale-010",
+      "result": "PASS",
+      "detail": "total 5000 paid 5000 left 0"
+    },
+    {
+      "id": "SALE-011",
+      "title": "cash sale sella-demo-sale-011",
+      "result": "PASS",
+      "detail": "total 1000 paid 1000 left 0"
+    },
+    {
+      "id": "SALE-012",
+      "title": "cash sale sella-demo-sale-012",
+      "result": "PASS",
+      "detail": "total 2500 paid 2500 left 0"
+    },
+    {
+      "id": "SALE-013",
+      "title": "cash sale sella-demo-sale-013",
+      "result": "PASS",
+      "detail": "total 6000 paid 6000 left 0"
+    },
+    {
+      "id": "SALE-014",
+      "title": "cash sale sella-demo-sale-014",
+      "result": "PASS",
+      "detail": "total 5900 paid 5900 left 0"
+    },
+    {
+      "id": "SALE-015",
+      "title": "cash sale sella-demo-sale-015",
+      "result": "PASS",
+      "detail": "total 13000 paid 13000 left 0"
+    },
+    {
+      "id": "SALE-016",
+      "title": "momo sale sella-demo-sale-016",
+      "result": "PASS",
+      "detail": "total 8500 paid 8500 left 0"
+    },
+    {
+      "id": "SALE-017",
+      "title": "momo sale sella-demo-sale-017",
+      "result": "PASS",
+      "detail": "total 13000 paid 13000 left 0"
+    },
+    {
+      "id": "SALE-018",
+      "title": "momo sale sella-demo-sale-018",
+      "result": "PASS",
+      "detail": "total 1600 paid 1600 left 0"
+    },
+    {
+      "id": "SALE-019",
+      "title": "momo sale sella-demo-sale-019",
+      "result": "PASS",
+      "detail": "total 1400 paid 1400 left 0"
+    },
+    {
+      "id": "SALE-020",
+      "title": "momo sale sella-demo-sale-020",
+      "result": "PASS",
+      "detail": "total 1200 paid 1200 left 0"
+    },
+    {
+      "id": "SALE-021",
+      "title": "momo sale sella-demo-sale-021",
+      "result": "PASS",
+      "detail": "total 3600 paid 3600 left 0"
+    },
+    {
+      "id": "SALE-022",
+      "title": "momo sale sella-demo-sale-022",
+      "result": "PASS",
+      "detail": "total 800 paid 800 left 0"
+    },
+    {
+      "id": "SALE-023",
+      "title": "momo sale sella-demo-sale-023",
+      "result": "PASS",
+      "detail": "total 2000 paid 2000 left 0"
+    },
+    {
+      "id": "SALE-024",
+      "title": "momo sale sella-demo-sale-024",
+      "result": "PASS",
+      "detail": "total 1500 paid 1500 left 0"
+    },
+    {
+      "id": "SALE-025",
+      "title": "momo sale sella-demo-sale-025",
+      "result": "PASS",
+      "detail": "total 4000 paid 4000 left 0"
+    },
+    {
+      "id": "SALE-026",
+      "title": "credit sale sella-demo-sale-026",
+      "result": "PASS",
+      "detail": "total 80000 paid 0 left 80000"
+    },
+    {
+      "id": "SALE-027",
+      "title": "credit sale sella-demo-sale-027",
+      "result": "PASS",
+      "detail": "total 8000 paid 0 left 8000"
+    },
+    {
+      "id": "SALE-028",
+      "title": "credit sale sella-demo-sale-028",
+      "result": "PASS",
+      "detail": "total 10500 paid 0 left 10500"
+    },
+    {
+      "id": "SALE-029",
+      "title": "credit sale sella-demo-sale-029",
+      "result": "PASS",
+      "detail": "total 5000 paid 0 left 5000"
+    },
+    {
+      "id": "SALE-030",
+      "title": "credit sale sella-demo-sale-030",
+      "result": "PASS",
+      "detail": "total 400 paid 0 left 400"
+    },
+    {
+      "id": "SALE-031",
+      "title": "credit sale sella-demo-sale-031",
+      "result": "PASS",
+      "detail": "total 400 paid 0 left 400"
+    },
+    {
+      "id": "SALE-032",
+      "title": "credit sale sella-demo-sale-032",
+      "result": "PASS",
+      "detail": "total 1000 paid 0 left 1000"
+    },
+    {
+      "id": "SALE-033",
+      "title": "credit sale sella-demo-sale-033",
+      "result": "PASS",
+      "detail": "total 11000 paid 0 left 11000"
+    },
+    {
+      "id": "SALE-034",
+      "title": "credit sale sella-demo-sale-034",
+      "result": "PASS",
+      "detail": "total 800 paid 0 left 800"
+    },
+    {
+      "id": "SALE-035",
+      "title": "credit sale sella-demo-sale-035",
+      "result": "PASS",
+      "detail": "total 12000 paid 0 left 12000"
+    },
+    {
+      "id": "SALE-036",
+      "title": "mixed sale sella-demo-sale-036",
+      "result": "PASS",
+      "detail": "total 3000 paid 3000 left 0"
+    },
+    {
+      "id": "SALE-037",
+      "title": "mixed sale sella-demo-sale-037",
+      "result": "PASS",
+      "detail": "total 14000 paid 14000 left 0"
+    },
+    {
+      "id": "SALE-038",
+      "title": "mixed sale sella-demo-sale-038",
+      "result": "PASS",
+      "detail": "total 3500 paid 3500 left 0"
+    },
+    {
+      "id": "SALE-039",
+      "title": "mixed sale sella-demo-sale-039",
+      "result": "PASS",
+      "detail": "total 1200 paid 1200 left 0"
+    },
+    {
+      "id": "SALE-040",
+      "title": "mixed sale sella-demo-sale-040",
+      "result": "PASS",
+      "detail": "total 18500 paid 18500 left 0"
+    },
+    {
+      "id": "SALE-041",
+      "title": "discount sale sella-demo-sale-041",
+      "result": "PASS",
+      "detail": "total 0 paid 0 left 0"
+    },
+    {
+      "id": "SALE-042",
+      "title": "discount sale sella-demo-sale-042",
+      "result": "PASS",
+      "detail": "total 2000 paid 2000 left 0"
+    },
+    {
+      "id": "SALE-043",
+      "title": "discount sale sella-demo-sale-043",
+      "result": "PASS",
+      "detail": "total 2000 paid 2000 left 0"
+    },
+    {
+      "id": "SALE-044",
+      "title": "small sale sella-demo-sale-044",
+      "result": "PASS",
+      "detail": "total 500 paid 500 left 0"
+    },
+    {
+      "id": "SALE-045",
+      "title": "small sale sella-demo-sale-045",
+      "result": "PASS",
+      "detail": "total 500 paid 500 left 0"
+    },
+    {
+      "id": "SALE-046",
+      "title": "cashier sale sella-demo-sale-046",
+      "result": "PASS",
+      "detail": "total 400 paid 400 left 0"
+    },
+    {
+      "id": "SALE-047",
+      "title": "cashier sale sella-demo-sale-047",
+      "result": "PASS",
+      "detail": "total 300 paid 300 left 0"
+    },
+    {
+      "id": "SALE-048",
+      "title": "cashier sale sella-demo-sale-048",
+      "result": "PASS",
+      "detail": "total 14000 paid 14000 left 0"
+    },
+    {
+      "id": "SALE-049",
+      "title": "cashier sale sella-demo-sale-049",
+      "result": "PASS",
+      "detail": "total 14000 paid 14000 left 0"
+    },
+    {
+      "id": "SALE-050",
+      "title": "cashier sale sella-demo-sale-050",
+      "result": "PASS",
+      "detail": "total 9500 paid 9500 left 0"
+    },
+    {
+      "id": "SALE-REPLAY",
+      "title": "Repeating a sale key does not sell the stock twice",
+      "result": "PASS",
+      "detail": "qty 37 -> 37"
+    },
+    {
+      "id": "DEBT-00",
+      "title": "Aline's credit sale is 80,000 RWF",
+      "result": "PASS",
+      "detail": "total 80000"
+    },
+    {
+      "id": "DEBT-ALINE-1",
+      "title": "Aline repayment 20,000 leaves 60,000",
+      "result": "PASS",
+      "detail": "left 60000"
+    },
+    {
+      "id": "DEBT-ALINE-2",
+      "title": "Aline repayment 15,000 leaves 45,000",
+      "result": "PASS",
+      "detail": "left 45000"
+    },
+    {
+      "id": "DEBT-ALINE-3",
+      "title": "Aline repayment 25,000 leaves 20,000",
+      "result": "PASS",
+      "detail": "left 20000"
+    },
+    {
+      "id": "DEBT-ALINE-4",
+      "title": "Aline repayment 20,000 leaves 0",
+      "result": "PASS",
+      "detail": "left 0"
+    },
+    {
+      "id": "DEBT-REPLAY",
+      "title": "Replaying the first Aline repayment does not collect the money again",
+      "result": "PASS",
+      "detail": "cached snapshot left 60000; live left 0; payments 4"
+    },
+    {
+      "id": "DEBT-OVER",
+      "title": "A payment above the balance is rejected",
+      "result": "PASS",
+      "detail": "Amafaranga arenza ideni"
+    },
+    {
+      "id": "DEBT-ZERO",
+      "title": "A zero payment is rejected",
+      "result": "PASS",
+      "detail": "Amafaranga ntayemewe"
+    },
+    {
+      "id": "DEBT-PARTIAL",
+      "title": "A partial repayment reduces only that balance",
+      "result": "PASS",
+      "detail": ""
+    },
+    {
+      "id": "SEC-01",
+      "title": "Another shop cannot pay this shop's debt",
+      "result": "PASS",
+      "detail": "Ideni ntiribonetse"
+    },
+    {
+      "id": "SEC-02",
+      "title": "Another shop cannot sell this shop's stock",
+      "result": "PASS",
+      "detail": "Igicuruzwa ntabwo kibonetse"
+    },
+    {
+      "id": "INV-NEG",
+      "title": "Stock cannot be driven negative",
+      "result": "PASS",
+      "detail": "Stock ntishobora kuba negative"
+    },
+    {
+      "id": "INV-ZERO",
+      "title": "A zero stock adjustment is rejected",
+      "result": "PASS",
+      "detail": "Delta must be non-zero"
+    },
+    {
+      "id": "INV-RECEIVE",
+      "title": "Cement receipt was already posted",
+      "result": "PASS",
+      "detail": "skipped on rerun"
+    },
+    {
+      "id": "SEC-03",
+      "title": "A cashier cannot adjust stock",
+      "result": "PASS",
+      "detail": "Only the shop owner can do this"
+    },
+    {
+      "id": "SEC-04",
+      "title": "A cashier cannot read the owner's profile",
+      "result": "PASS",
+      "detail": "rows 0"
+    },
+    {
+      "id": "RET-01",
+      "title": "Full return is already on the ledger",
+      "result": "PASS",
+      "detail": "cash reversed 500"
+    },
+    {
+      "id": "RET-02",
+      "title": "The same return cannot be posted again",
+      "result": "PASS",
+      "detail": "already rejected on the first run"
+    },
+    {
+      "id": "RET-03",
+      "title": "Partial credit return is already on the ledger",
+      "result": "PASS",
+      "detail": "skipped on rerun"
+    },
+    {
+      "id": "SALE-051",
+      "title": "Thirtieth customer Manzi Kevin has a completed sale",
+      "result": "PASS",
+      "detail": "Umutoni Aisha"
+    },
+    {
+      "id": "REC-01",
+      "title": "No debt balance is negative or above its total",
+      "result": "PASS",
+      "detail": ""
+    },
+    {
+      "id": "REC-02",
+      "title": "Aline's 80,000 RWF credit is fully settled",
+      "result": "PASS",
+      "detail": ""
+    },
+    {
+      "id": "REC-03",
+      "title": "Collected cash plus outstanding credit ties to net sales",
+      "result": "PASS",
+      "detail": "cash 375900 + due 47100 vs net 423000"
+    },
+    {
+      "id": "REC-04",
+      "title": "Gross profit uses cost, not selling price alone",
+      "result": "PASS",
+      "detail": "net 423000 cogs 311850"
+    },
+    {
+      "id": "REC-05",
+      "title": "At least 30 customers, 50 orders, and 5 staff exist",
+      "result": "PASS",
+      "detail": "clients 30 orders 51 lines 62"
+    },
+    {
+      "id": "SEC-05",
+      "title": "The control shop cannot see the demo catalog",
+      "result": "PASS",
+      "detail": "rows 0"
+    },
+    {
+      "id": "SEC-06",
+      "title": "An anonymous reader cannot list sales",
+      "result": "PASS",
+      "detail": "permission denied for function sella_tenant_owner_id"
+    }
+  ],
+  "low_stock": [
+    {
+      "sku": "SDH-006",
+      "name": "Nails",
+      "quantity": 4,
+      "min": 10
+    },
+    {
+      "sku": "SDH-015",
+      "name": "Wheelbarrow",
+      "quantity": 2,
+      "min": 2
+    },
+    {
+      "sku": "SDH-043",
+      "name": "Roofing nails",
+      "quantity": 3,
+      "min": 8
+    }
+  ]
+}

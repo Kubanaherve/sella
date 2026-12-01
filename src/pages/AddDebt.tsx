@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -290,8 +290,22 @@ const NewSalePage: React.FC = () => {
     setConfirmOpen(true);
   };
 
+  const submitLock = useRef(false);
+  const saleKey = useRef<string | null>(null);
+
   const handleSubmit = async () => {
-    if (saving) return; // prevent double-confirm / double-submit
+    if (submitLock.current || saving) return;
+    const oversold = cart.find((line) => {
+      const shelf = inventory.find((item) => item.id === line.id);
+      const available = shelf?.quantity ?? line.stock;
+      return line.quantity > available;
+    });
+    if (oversold) {
+      toast.error(`Stock ya ${oversold.name} ntihagije`);
+      return;
+    }
+    submitLock.current = true;
+    if (!saleKey.current) saleKey.current = crypto.randomUUID();
     setConfirmOpen(false);
     const slices = paySlices
       .map((p) => ({
@@ -307,6 +321,7 @@ const NewSalePage: React.FC = () => {
       const isCashier = isCashierModeActive() || activeAcct?.isStaff || activeAcct?.role === "cashier";
 
       const result = await createSaleOrder({
+        idempotencyKey: saleKey.current,
         clientName: customerName.trim() || undefined,
         phone: customerPhone.trim() || undefined,
         dueDate: remaining > 0 ? dueDate : undefined,
@@ -381,6 +396,7 @@ const NewSalePage: React.FC = () => {
         queuedOffline: Boolean(result.queuedOffline),
       };
 
+      saleKey.current = null;
       setComplete(receipt);
       setCart([]);
       setPaySlices([{ method: "cash", amount: 0 }]);
@@ -395,8 +411,8 @@ const NewSalePage: React.FC = () => {
             const sold = cart
               .filter((line) => line.id === item.id)
               .reduce((sum, line) => sum + line.quantity, 0);
-            if (!sold) return item;
-            return { ...item, quantity: Math.max(0, item.quantity - sold) };
+            if (!sold || item.quantity < sold) return item;
+            return { ...item, quantity: item.quantity - sold };
           })
         );
       } else {
@@ -409,6 +425,7 @@ const NewSalePage: React.FC = () => {
         err instanceof Error ? err.message : labels.saleFailed
       );
     } finally {
+      submitLock.current = false;
       setSaving(false);
     }
   };

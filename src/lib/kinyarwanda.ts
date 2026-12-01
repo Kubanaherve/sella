@@ -283,8 +283,14 @@ export const formatCurrency = (amount: number): string => {
 };
 
 export const formatDate = (date: Date | string): string => {
-  const d = typeof date === "string" ? new Date(date) : date;
+  const d =
+    typeof date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(date)
+      ? new Date(`${date}T12:00:00`)
+      : typeof date === "string"
+        ? new Date(date)
+        : date;
   return d.toLocaleDateString("fr-RW", {
+    weekday: "short",
     day: "2-digit",
     month: "2-digit",
     year: "numeric",

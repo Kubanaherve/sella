@@ -5,7 +5,6 @@ import { handleOwnerResetCashierPin, type OwnerResetIO } from "@/server/staffApi
 import {
   applyCashierPinRotation,
   staffLoginEmail,
-  staffLoginPassword,
   type RotationPorts,
   type RotationStaff,
 } from "../../supabase/functions/_shared/cashierPinRotation";
@@ -14,7 +13,7 @@ const phone = "+250788111222";
 const shop = "SEL-MXA8TT";
 const ownerId = "owner-a";
 
-type AuthUser = { id: string; email: string; password: string; sessions: string[] };
+type AuthUser = { id: string; email: string; pin: string; sessions: string[] };
 
 function world(extra?: Partial<RotationStaff>) {
   const staff: RotationStaff & { current_session_id: string | null; pin_hash: string | null } = {
@@ -34,7 +33,7 @@ function world(extra?: Partial<RotationStaff>) {
     {
       id: "cashier-auth",
       email: staffLoginEmail(shop, phone),
-      password: staffLoginPassword("1111", phone),
+      pin: "1111",
       sessions: ["session-old"],
     },
   ];
@@ -62,18 +61,18 @@ function world(extra?: Partial<RotationStaff>) {
       const user = state.users.find((row) => row.email === email);
       return user ? { id: user.id, email: user.email } : null;
     },
-    async setPassword(id, password) {
+    async setPinCredential(id, pin) {
       if (state.failPassword) throw new Error("password update failed");
       const user = state.users.find((row) => row.id === id);
       if (!user) throw new Error("missing user");
-      user.password = password;
+      user.pin = pin;
     },
-    async createAuthUser(email, password) {
+    async createAuthUserWithPin(email, pin) {
       const id = "created-auth";
-      state.users.push({ id, email, password, sessions: [] });
+      state.users.push({ id, email, pin, sessions: [] });
       return { id };
     },
-    async deleteSessions({ userId }) {
+    async deleteSessionsForUser(userId) {
       if (state.failDelete) throw new Error("session revoke failed");
       const user = state.users.find((row) => row.id === userId);
       if (user) user.sessions = [];
@@ -84,8 +83,7 @@ function world(extra?: Partial<RotationStaff>) {
 
 function canSignIn(users: AuthUser[], pin: string) {
   const email = staffLoginEmail(shop, phone);
-  const password = staffLoginPassword(pin, phone);
-  return users.some((user) => user.email === email && user.password === password);
+  return users.some((user) => user.email === email && user.pin === pin);
 }
 
 const caller = { id: ownerId, email: "owner@shop.rw", appRole: null };
@@ -190,7 +188,7 @@ describe("cashier credential rotation", () => {
   });
 
   it("fails closed on a rate-limit outage and does not touch the password", async () => {
-    let passwordWrites = 0;
+    let pinWrites = 0;
     const { ports } = world();
     const io: OwnerResetIO = {
       rateLimit: async () => "unavailable",
@@ -199,8 +197,8 @@ describe("cashier credential rotation", () => {
       getStaff: async () => world().state.staff,
       ports: {
         ...ports,
-        setPassword: async () => {
-          passwordWrites += 1;
+        setPinCredential: async () => {
+          pinWrites += 1;
         },
       },
     };
@@ -213,7 +211,7 @@ describe("cashier credential rotation", () => {
     );
     expect(unavailable.status).toBe(503);
     expect(unavailable.success).toBe(false);
-    expect(passwordWrites).toBe(0);
+    expect(pinWrites).toBe(0);
 
     io.rateLimit = async () => "locked";
     const locked = await handleOwnerResetCashierPin(
@@ -224,7 +222,7 @@ describe("cashier credential rotation", () => {
       io
     );
     expect(locked.status).toBe(429);
-    expect(passwordWrites).toBe(0);
+    expect(pinWrites).toBe(0);
   });
 
   it("does not keep a service-role key in the server handler", () => {
@@ -235,7 +233,7 @@ describe("cashier credential rotation", () => {
       resolve(process.cwd(), "supabase/functions/owner-reset-cashier-pin/index.ts"),
       "utf8"
     );
-    expect(edge).toContain("deleteAuthUserSessions");
+    expect(edge).toContain("revokeAllAuthSessions");
     expect(edge).toContain("check_auth_rate_limit");
     expect(edge).not.toMatch(/signOut\(/);
   });

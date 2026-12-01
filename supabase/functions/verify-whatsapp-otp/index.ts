@@ -5,6 +5,11 @@ import {
   REVIEWER_OTP,
   isReviewerPhone,
 } from "../_shared/phone.ts";
+import {
+  randomAuthBootstrapPassword,
+  sellaSetPin,
+  signInAfterPinCheck,
+} from "../_shared/pinAuth.ts";
 import { adminClient } from "../_shared/supabaseAdmin.ts";
 
 async function sha256Hex(value: string): Promise<string> {
@@ -142,9 +147,7 @@ Deno.serve(async (req) => {
       .eq("email_normalized", emailNorm)
       .maybeSingle();
 
-    const digits = phoneDigitsOnly(phone);
     const authEmail = emailNorm; // real email — not synthetic
-    const password = `sella_${pin}_${digits.slice(-4)}`;
 
     if (nationalId) {
       const { data: nidClash } = await sb
@@ -186,7 +189,7 @@ Deno.serve(async (req) => {
     if (!user) {
       const { data: created, error: createErr } = await sb.auth.admin.createUser({
         email: authEmail,
-        password,
+        password: randomAuthBootstrapPassword(),
         email_confirm: true,
         phone,
         phone_confirm: true,
@@ -206,7 +209,6 @@ Deno.serve(async (req) => {
     } else {
       await sb.auth.admin.updateUserById(user.id, {
         email: authEmail,
-        password,
         email_confirm: true,
         user_metadata: {
           ...user.user_metadata,
@@ -268,11 +270,8 @@ Deno.serve(async (req) => {
       { onConflict: "user_id", ignoreDuplicates: true }
     );
 
-    const { data: sessionData, error: signErr } = await sb.auth.signInWithPassword({
-      email: authEmail,
-      password,
-    });
-    if (signErr) throw signErr;
+    await sellaSetPin(sb, user.id, pin);
+    const sessionData = await signInAfterPinCheck(sb, user.id, authEmail);
 
     const { data: profile } = await sb
       .from("profiles")

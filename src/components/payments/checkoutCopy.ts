@@ -17,10 +17,10 @@ export const CHECKOUT_COPY: Record<string, CheckoutCopyEntry> = {
     ar: "دفع Sella MomoPay السريع • تفعيل فوري",
   },
   pay_title: {
-    en: "Pay with MomoPay",
-    rw: "Kwishyura na MomoPay",
-    zh: "使用 MomoPay 支付",
-    ar: "الدفع عبر MomoPay",
+    en: "Pay with Mobile Money",
+    rw: "Ishyura na Mobile Money",
+    zh: "使用 Mobile Money 支付",
+    ar: "الدفع عبر Mobile Money",
   },
   monthly: {
     en: "Monthly",
@@ -137,10 +137,22 @@ export const CHECKOUT_COPY: Record<string, CheckoutCopyEntry> = {
     ar: "وصول فوري عبر جميع أجهزتك المسجلة.",
   },
   pay_now_btn: {
-    en: "Pay with MoMo Push Prompt",
-    rw: "Ohereza Ubutumwa bwo Kwishyura",
-    zh: "发送 MoMo 手机确认弹窗",
-    ar: "إرسال طلب الدفع MoMo إلى الهاتف",
+    en: "Pay with MoMo",
+    rw: "Ishyura na MoMo",
+    zh: "使用 MoMo 支付",
+    ar: "ادفع عبر MoMo",
+  },
+  pin_hint: {
+    en: "A message opens on this phone. Enter your MoMo PIN. No card.",
+    rw: "Ubutumwa buzaza kuri iyi telefone. Injiza PIN ya MoMo. Nta karita.",
+    zh: "确认消息会发到这部手机。输入 MoMo PIN。不需要银行卡。",
+    ar: "ستصلك رسالة على هذا الهاتف. أدخل رمز MoMo. بدون بطاقة.",
+  },
+  enter_pin: {
+    en: "Enter your PIN on the phone",
+    rw: "Injiza PIN kuri telefone",
+    zh: "在手机上输入 PIN",
+    ar: "أدخل الرقم السري على الهاتف",
   },
   encrypted_security: {
     en: "256-bit Encrypted • Direct MTN MoMo / Airtel Money Connection",
@@ -195,6 +207,12 @@ export const CHECKOUT_COPY: Record<string, CheckoutCopyEntry> = {
     rw: "Ongera Ugerageze",
     zh: "重新尝试",
     ar: "إعادة المحاولة",
+  },
+  prompt_sent_text: {
+    en: "MoMo sent a request to {phone}. Enter your PIN to pay.",
+    rw: "MoMo yohereje ubutumwa kuri {phone}. Injiza PIN yawe wishyure.",
+    zh: "MoMo 已向 {phone} 发送确认。请输入 PIN 完成支付。",
+    ar: "أرسل MoMo طلباً إلى {phone}. أدخل الرقم السري للدفع.",
   },
   check_phone_title: {
     en: "Check Your Mobile Phone",

@@ -38,6 +38,7 @@ import { useAppLanguage } from "@/i18n/useAppLanguage";
 import { setAppLanguage, type AppLanguage } from "@/lib/appLanguage";
 import { COMPANY } from "@/lib/company";
 import { isNativeApp } from "@/lib/platform";
+import { platformEnvFromImportMeta, resolvePlatformCatalog } from "@/lib/platforms";
 
 const SHOP_QUESTIONS = [
   {
@@ -68,6 +69,7 @@ export default function LandingPage() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [activeScreen, setActiveScreen] = useState<ScreenId>("pos");
   const native = isNativeApp();
+  const storeOffers = resolvePlatformCatalog(platformEnvFromImportMeta(import.meta.env), "web");
 
   return (
     <div
@@ -287,8 +289,14 @@ export default function LandingPage() {
 
                     {/* Official Google Play & App Store Badges */}
                     <div className="flex flex-wrap items-center gap-2.5 pt-1">
-                      <GooglePlayBadge size="sm" />
-                      <AppStoreBadge size="sm" />
+                      <GooglePlayBadge
+                        size="sm"
+                        href={storeOffers.find((offer) => offer.id === "android")?.href || undefined}
+                      />
+                      <AppStoreBadge
+                        size="sm"
+                        href={storeOffers.find((offer) => offer.id === "ios")?.href || undefined}
+                      />
                     </div>
                   </div>
                 )}

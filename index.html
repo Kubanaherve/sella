@@ -10,12 +10,65 @@
     <meta name="author" content="KUBANA Friend TECHNOLOGIES" />
     <link rel="canonical" href="https://sella.app/" />
     
-    <!-- PWA Meta Tags -->
-    <meta name="theme-color" content="#1D4ED8" />
+    <!-- PWA Meta Tags: theme-color is brand blue; launch field is pure black -->
+    <meta name="theme-color" content="#1A6FFF" />
+    <style>
+      /* Kill white flash before JS — shared launch field across web / PWA / native webview */
+      html, body, #root {
+        background-color: #000000;
+        margin: 0;
+      }
+      html.sella-native-boot,
+      html.sella-native-boot body,
+      html.sella-native-boot #root {
+        background-color: #000000 !important;
+      }
+      html.sella-native-boot .sella-launch-enter__stage {
+        opacity: 0;
+        transform: scale(0.96);
+      }
+      html.sella-native-boot.sella-revealed .sella-launch-enter__stage {
+        animation: sella-launch-reveal 520ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      }
+      html.sella-native-boot.sella-revealed .sella-launch-enter__stage.sella-launch-enter__stage--settled {
+        opacity: 1;
+        transform: none;
+        animation: none;
+      }
+      @keyframes sella-launch-reveal {
+        0% { opacity: 0; transform: scale(0.96); }
+        80% { opacity: 1; transform: scale(1); }
+        100% { opacity: 1; transform: none; }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        html.sella-native-boot .sella-launch-enter__stage,
+        html.sella-native-boot.sella-revealed .sella-launch-enter__stage {
+          opacity: 1;
+          transform: none;
+          animation: none;
+        }
+      }
+    </style>
+    <script>
+      (function () {
+        var cap = window.Capacitor;
+        var android =
+          (cap && typeof cap.getPlatform === "function" && cap.getPlatform() === "android") ||
+          (/Android/i.test(navigator.userAgent) && /; wv\)/.test(navigator.userAgent));
+        if (!android) return;
+        var root = document.documentElement;
+        root.classList.add("sella-native-boot", "sella-launch-dark");
+        root.style.backgroundColor = "#000000";
+        root.style.colorScheme = "dark";
+        var meta = document.querySelector('meta[name="theme-color"]');
+        if (meta) meta.setAttribute("content", "#000000");
+      })();
+    </script>
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="Sella" />
-    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+    <link rel="apple-touch-icon" sizes="1024x1024" href="/brand/sella-icon.png" />
     
     <!-- Open Graph -->
     <meta property="og:title" content="Sella — Sales, stock, and credit" />
@@ -27,13 +80,21 @@
     <meta name="twitter:card" content="summary" />
     <meta name="twitter:image" content="/brand/sella-icon.png" />
     
-    <!-- Universal UTF-8 Typography for English, Kinyarwanda, Chinese, and Arabic -->
+    <!-- Defer Google Fonts so they do not block first paint (Inter also via @fontsource) -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
+      rel="preload"
+      as="style"
       href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700&family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Arabic:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;600;700&display=swap"
-      rel="stylesheet"
+      onload="this.onload=null;this.rel='stylesheet'"
     />
+    <noscript>
+      <link
+        href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700&family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Arabic:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;600;700&display=swap"
+        rel="stylesheet"
+      />
+    </noscript>
 
     <link rel="icon" type="image/png" href="/favicon.png" />
     <link rel="manifest" href="/manifest.webmanifest" />

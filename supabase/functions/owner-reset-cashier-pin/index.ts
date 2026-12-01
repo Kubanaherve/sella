@@ -1,10 +1,14 @@
 import { corsHeaders, json } from "../_shared/cors.ts";
 import {
   applyCashierPinRotation,
-  deleteAuthUserSessions,
   type RotationPorts,
   type RotationStaff,
 } from "../_shared/cashierPinRotation.ts";
+import {
+  randomAuthBootstrapPassword,
+  revokeAllAuthSessions,
+  sellaSetPin,
+} from "../_shared/pinAuth.ts";
 import { normalizePhoneE164 } from "../_shared/phone.ts";
 import { adminClient } from "../_shared/supabaseAdmin.ts";
 
@@ -128,25 +132,26 @@ Deno.serve(async (req) => {
         }
         return null;
       },
-      async setPassword(userId, password) {
+      async setPinCredential(userId, pin) {
+        await sellaSetPin(sb, userId, pin);
         const { error } = await sb.auth.admin.updateUserById(userId, {
-          password,
           app_metadata: { role: "cashier" },
         });
         if (error) throw new Error("password update failed");
       },
-      async createAuthUser(email, password) {
+      async createAuthUserWithPin(email, pin) {
         const { data, error } = await sb.auth.admin.createUser({
           email,
-          password,
+          password: randomAuthBootstrapPassword(),
           email_confirm: true,
           app_metadata: { role: "cashier" },
         });
         if (error || !data.user) throw new Error("create user failed");
+        await sellaSetPin(sb, data.user.id, pin);
         return { id: data.user.id };
       },
-      deleteSessions({ email, password }) {
-        return deleteAuthUserSessions(url, key, email, password);
+      deleteSessionsForUser(userId, email) {
+        return revokeAllAuthSessions(sb, userId, email);
       },
     };
 

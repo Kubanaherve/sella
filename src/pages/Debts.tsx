@@ -13,12 +13,14 @@ import { WriteGate } from "@/components/WriteGate";
 import { useCashierMode } from "@/hooks/useCashierMode";
 import { useOwnerPin } from "@/hooks/useOwnerPin";
 import { requestDebtDelete } from "@/lib/debtDeletion";
-import { toast } from "sonner";
+import { notify } from "@/lib/notify";
+import { ui } from "@/lib/uiLang";
+import { debtPaymentAckMessage } from "@/i18n/customerMessages";
+import { getAppLanguage } from "@/lib/appLanguage";
 import PaymentModal from "@/components/PaymentModal";
 import {
   Plus,
   Phone,
-  MessageCircle,
   Check,
   Users,
   Trash2,
@@ -41,7 +43,6 @@ import {
   type InvoiceLine,
 } from "@/lib/invoicePdf";
 import { dateLocale } from "@/i18n";
-import { getAppLanguage } from "@/lib/appLanguage";
 import {
   openPdfBlob,
   runDebtReminderShare,
@@ -89,6 +90,7 @@ const DebtsPage = () => {
 
   const [customers, setCustomers] = useState<Customer[]>([]);
   const [allCustomers, setAllCustomers] = useState<Customer[]>([]);
+  const [ledgerTotal, setLedgerTotal] = useState(0);
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedCustomer, setSelectedCustomer] = useState<Customer | null>(null);
   const [paymentModalOpen, setPaymentModalOpen] = useState(false);
@@ -126,7 +128,7 @@ const DebtsPage = () => {
 
   const canSendSMS = () => {
     if (!isMobileDevice()) {
-      toast.error("SMS ntishobora koherezwa kuri desktop, gerageza kuri telefone.");
+      notify.error(ui("SMS ntishobora koherezwa kuri desktop, gerageza kuri telefone.", "SMS cannot be sent from desktop — try on a phone."));
       return false;
     }
     return true;
@@ -155,10 +157,19 @@ const DebtsPage = () => {
     payment_amounts: debt.payment_amounts ?? null,
   });
 
+  const paidForCustomer = (c: Customer): number => {
+    const total = c.total_amount ?? c.amount ?? 0;
+    const remaining = c.amount ?? 0;
+    if (c.payment_amounts?.length) {
+      return sumRwf(c.payment_amounts);
+    }
+    return Math.max(0, total - remaining);
+  };
+
   const invoiceFromCustomer = (c: Customer): InvoiceData => {
     const total = c.total_amount ?? c.amount ?? 0;
     const remaining = c.amount ?? 0;
-    const paid = Math.max(0, total - remaining);
+    const paid = paidForCustomer(c);
     const lines = c.line_items.length
       ? c.line_items
       : [
@@ -189,7 +200,7 @@ const DebtsPage = () => {
       discount,
       payPhone: String(payPhone),
       kind: "invoice",
-      status: remaining <= 0 ? "paid" : paid > 0 ? "partial" : "credit",
+      status: remaining <= 0 ? "paid" : paid > 0 ? "partial" : "unpaid",
       language: getAppLanguage(),
     };
   };
@@ -201,32 +212,39 @@ const DebtsPage = () => {
         : [{ name: c.items || "Ibintu", quantity: 1, unitPrice: c.amount || 0 }]
     );
 
-  const debtMessageFor = (c: Customer) =>
-    buildDebtWhatsAppMessage({
+  const debtMessageFor = (c: Customer) => {
+    const paid = paidForCustomer(c);
+    return buildDebtWhatsAppMessage({
       itemsParen: itemsParenFor(c),
       shopName: String(shopName),
       payPhone: String(payPhone),
+      customerName: c.name,
+      amount: c.amount,
+      paidAmount: paid > 0 ? paid : null,
+      dueDate: c.due_date ? formatDate(c.due_date) : formatDate(c.created_at),
+      currency: "RWF",
+      language: getAppLanguage(),
     });
+  };
 
   // ── Fetch paginated customers ──────────────────────────────────────────────
   const fetchCustomers = useCallback(async (pageNumber = 1, query = "") => {
     setLoading(true);
     try {
       const debts = await listActiveDebts();
-      let mapped = debts.map(mapDebtToCustomer);
+      const mapped = debts.map(mapDebtToCustomer);
+      setLedgerTotal(mapped.reduce((sum, c) => sum + (c.amount || 0), 0));
+      const visible = query
+        ? mapped.filter((c) => (c.name || "").toLowerCase().includes(query.toLowerCase()))
+        : mapped;
 
-      if (query) {
-        const q = query.toLowerCase();
-        mapped = mapped.filter((c) => (c.name || "").toLowerCase().includes(q));
-      }
-
-      setAllCustomers(mapped);
-      const pageSlice = mapped.slice(0, pageNumber * PAGE_SIZE);
+      setAllCustomers(visible);
+      const pageSlice = visible.slice(0, pageNumber * PAGE_SIZE);
       setCustomers(pageSlice);
-      setHasMore(pageSlice.length < mapped.length);
+      setHasMore(pageSlice.length < visible.length);
     } catch (err) {
       console.error("Fetch error:", err);
-      toast.error("Habaye ikosa mu gufata amakuru");
+      notify.error(ui("Habaye ikosa mu gufata amakuru", "Could not load data"));
     } finally {
       setLoading(false);
     }
@@ -304,7 +322,7 @@ const DebtsPage = () => {
     rows: list.map((c) => {
       const original = Number(c.total_amount ?? c.amount ?? 0);
       const remaining = Number(c.amount || 0);
-      const paid = Math.max(0, original - remaining);
+      const paid = paidForCustomer(c);
       return {
         name: c.name || "—",
         phone: c.phone,
@@ -319,7 +337,7 @@ const DebtsPage = () => {
             ? ("paid" as const)
             : paid > 0
               ? ("partial" as const)
-              : ("credit" as const),
+              : ("unpaid" as const),
         lines: c.line_items.length
           ? c.line_items
           : [
@@ -354,7 +372,7 @@ const DebtsPage = () => {
       setPreviewBlob(blob);
       setPreviewPdfUrl(URL.createObjectURL(blob));
     } catch {
-      toast.error("Habaye ikosa mu gutegura preview");
+      notify.error(ui("Habaye ikosa mu gutegura preview", "Could not prepare preview"));
       setPdfPreview(null);
     } finally {
       setPreviewLoading(false);
@@ -374,7 +392,7 @@ const DebtsPage = () => {
       setPreviewBlob(blob);
       setPreviewPdfUrl(URL.createObjectURL(blob));
     } catch {
-      toast.error("Habaye ikosa mu gutegura preview");
+      notify.error(ui("Habaye ikosa mu gutegura preview", "Could not prepare preview"));
       setClientInvoicePreview(false);
     } finally {
       setPreviewLoading(false);
@@ -392,7 +410,7 @@ const DebtsPage = () => {
   };
 
   const sendPreviewPdf = async () => {
-    if (!previewBlob) return toast.error("PDF ntirateguwe");
+    if (!previewBlob) return notify.error(ui("PDF ntirateguwe", "PDF is not ready"));
     setIsDownloading(true);
     try {
       const result = await sharePdfBlob({
@@ -401,22 +419,24 @@ const DebtsPage = () => {
         title: "Sella PDF",
         text: `${shopName} · ${previewFileName}`,
       });
-      if (result === "shared") toast.success("PDF yoherejwe");
-      else if (result === "downloaded") toast.success("PDF yamanitswe");
+      notify.shareResult(result, {
+        shared: ui("PDF yoherejwe", "PDF shared"),
+        downloaded: ui("PDF yamanitswe", "PDF downloaded"),
+      });
     } catch {
-      toast.error("Kohereza byanze");
+      notify.error(ui("Kohereza byanze", "Sharing failed"));
     } finally {
       setIsDownloading(false);
     }
   };
 
   const printPreviewPdf = async () => {
-    if (!previewBlob) return toast.error("PDF ntirateguwe");
+    if (!previewBlob) return notify.error(ui("PDF ntirateguwe", "PDF is not ready"));
     setIsDownloading(true);
     try {
       await printPdfBlob(previewBlob);
     } catch {
-      toast.error("Printinga byanze");
+      notify.error(ui("Printinga byanze", "Print failed"));
     } finally {
       setIsDownloading(false);
     }
@@ -429,7 +449,7 @@ const DebtsPage = () => {
     today: string;
   }) => {
     setIsDownloading(true);
-    toast.info("Gutegura PDF...");
+    notify.info(ui("Gutegura PDF...", "Preparing PDF..."));
 
     try {
       let list = fromPreview?.list;
@@ -450,11 +470,11 @@ const DebtsPage = () => {
         `ideni-sella-${new Date().toISOString().split("T")[0]}.pdf`
       );
 
-      toast.success(`PDF y'abakiriya ${list.length} yamanitswe!`);
+      notify.success(ui(`PDF y'abakiriya ${list.length} yamanitswe!`, `Customer PDF (${list.length}) downloaded`));
       closeStatementPreview();
     } catch (err) {
       console.error("PDF error:", err);
-      toast.error("Habaye ikosa mu gutegura PDF");
+      notify.error(ui("Habaye ikosa mu gutegura PDF", "Could not prepare the PDF"));
     } finally {
       setIsDownloading(false);
     }
@@ -466,7 +486,7 @@ const DebtsPage = () => {
   };
 
   const handleSMS = (customer: Customer) => {
-    if (!customer.phone) return toast.error("Umukiriya nta numero afite");
+    if (!customer.phone) return notify.error(ui("Umukiriya nta numero afite", "Customer has no phone number"));
     if (!canSendSMS()) return;
     const message = debtMessageFor(customer);
     window.location.href = `sms:${customer.phone.replace(/\s/g, "")}?body=${encodeURIComponent(message)}`;
@@ -529,14 +549,14 @@ const DebtsPage = () => {
         result.share.mode !== "saved_fallback"
       ) {
         setReminderStatus("idle");
-        toast.success("Hitamo WhatsApp, hanyuma kanda Send");
+        notify.success(ui("Hitamo WhatsApp, hanyuma kanda Send", "Choose WhatsApp, then tap Send"));
         return;
       }
 
       if (preparedReminderRef.current) {
         setReminderStatus("fallback");
         setReminderError(
-          "PDF n'ubutumwa biri ready. Kanda « Share PDF and Message »."
+          "PDF n'ubutumwa biri ready. Kanda « Ohereza PDF kuri WhatsApp »."
         );
       }
     } catch (e) {
@@ -544,7 +564,7 @@ const DebtsPage = () => {
       setReminderStatus("error");
       setReminderError(
         preparedReminderRef.current
-          ? "Gusangira byanze. PDF iracyariho — kanda Share cyangwa Fungura PDF."
+          ? "Gusangira byanze. PDF iracyariho — kanda Ohereza cyangwa Fungura PDF."
           : "Ntibashoboye gutegura statement. Ongera ugerageze."
       );
     }
@@ -563,12 +583,12 @@ const DebtsPage = () => {
       const share = await shareDebtReminderNative(prepared);
       if (share.ok && share.mode !== "whatsapp_text" && share.mode !== "saved_fallback") {
         setReminderStatus("idle");
-        toast.success("Hitamo WhatsApp, hanyuma kanda Send");
+        notify.success(ui("Hitamo WhatsApp, hanyuma kanda Send", "Choose WhatsApp, then tap Send"));
         return;
       }
       setReminderStatus("fallback");
       setReminderError(
-        "Kanda « Share PDF and Message » cyangwa fungura PDF."
+        "Kanda « Ohereza PDF kuri WhatsApp » cyangwa fungura PDF."
       );
     } catch (e) {
       console.error(e);
@@ -580,42 +600,15 @@ const DebtsPage = () => {
   const openPreparedReminderPdf = () => {
     const prepared = preparedReminderRef.current;
     if (!prepared) {
-      toast.error("Nta PDF yabitswe");
+      notify.error(ui("Nta PDF yabitswe", "No PDF was saved"));
       return;
     }
     openPdfBlob(prepared.blob, prepared.fileName);
   };
 
-  const downloadClientInvoice = async (customer: Customer) => {
-    setIsDownloading(true);
-    try {
-      if (previewBlob) {
-        await sharePdfBlob({
-          blob: previewBlob,
-          fileName: previewFileName,
-          title: "Sella Invoice",
-        });
-      } else {
-        const blob = await invoicePdfBlob(invoiceFromCustomer(customer));
-        await sharePdfBlob({
-          blob,
-          fileName: `invoice-sella-${customer.id.slice(0, 8)}.pdf`,
-          title: "Sella Invoice",
-        });
-      }
-      toast.success("Invoice PDF yoherejwe / yamanitswe");
-      closeInvoicePreview();
-    } catch (e) {
-      console.error(e);
-      toast.error("Ntibashoboye gutegura PDF");
-    } finally {
-      setIsDownloading(false);
-    }
-  };
-
   const openPayment = (customer: Customer) => {
     if (!customer.phone) {
-      toast.warning("Ntushobora kohereza ubutumwa kuri uyu mukiriya mbere yo kwishyura.");
+      notify.warning(ui("Ntushobora kohereza ubutumwa kuri uyu mukiriya mbere yo kwishyura.", "Add a phone number before messaging this customer."));
     }
     // Close stacked overlays first so Kwishyura isn't trapped under the debt card
     closeInvoicePreview();
@@ -633,7 +626,7 @@ const DebtsPage = () => {
   ) => {
     if (!selectedCustomer || paymentBusy) return;
     if (!canWrite) {
-      toast.error("Subscription yarangiye — jya kuri Billing wishyure to record payments");
+      notify.error(ui("Subscription yarangiye — jya kuri Billing wishyure.", "Subscription expired — open Billing to renew."), { persistent: true });
       return;
     }
 
@@ -651,23 +644,34 @@ const DebtsPage = () => {
         idempotencyKey,
       });
 
-      // WhatsApp only after payment succeeds (avoid false “paid” messages)
+      // Payment is recorded first. WhatsApp opens only if the cashier confirms.
+      const remainingPreview = Math.max(0, (customer.amount || 0) - paymentAmount);
+      const ack =
+        thankYouMessage?.trim() ||
+        debtPaymentAckMessage({
+          customerName: customer.name || "",
+          amountPaid: formatCurrency(paymentAmount).replace(/\s*RWF$/i, "").trim() || String(paymentAmount),
+          balanceRemaining: formatCurrency(remainingPreview).replace(/\s*RWF$/i, "").trim() || String(remainingPreview),
+          language: getAppLanguage(),
+        });
       const cleanPhone = customer.phone ? phoneToWhatsAppDigits(customer.phone) : "";
-      if (cleanPhone) {
-        const remainingPreview = (customer.amount || 0) - paymentAmount;
-        const message =
-          remainingPreview <= 0
-            ? thankYouMessage
-            : `${thankYouMessage}\n\nAmafaranga asigaye: ${formatCurrency(remainingPreview)}`;
-
-        window.open(
-          `https://wa.me/${cleanPhone}?text=${encodeURIComponent(message)}`,
-          "_blank"
-        );
-      }
 
       await hapticSuccess();
-      toast.success("Byashyizweho neza");
+      notify.success(ui("Ubwishyu bwakiriwe", "Payment recorded"));
+      if (cleanPhone) {
+        notify.info(ui("Wahitamo kohereza ubutumwa?", "Send a WhatsApp confirmation?"), {
+          duration: 10000,
+          action: {
+            label: ui("WhatsApp", "WhatsApp"),
+            onClick: () => {
+              window.open(
+                `https://wa.me/${cleanPhone}?text=${encodeURIComponent(ack)}`,
+                "_blank"
+              );
+            },
+          },
+        });
+      }
       setPaymentModalOpen(false);
       setSelectedCustomer(null);
       closeInvoicePreview();
@@ -685,7 +689,7 @@ const DebtsPage = () => {
       );
     } catch (err) {
       console.error("Payment error:", err);
-      toast.error(err instanceof Error ? err.message : "Habaye ikosa mu kwishyura");
+      notify.error(err instanceof Error ? err.message : ui("Habaye ikosa mu kwishyura", "Payment failed"));
       throw err;
     } finally {
       setPaymentBusy(false);
@@ -716,19 +720,19 @@ const DebtsPage = () => {
         remove: deleteDebt,
       });
 
-      toast.success("Byasibwe neza kandi inventory yongerewe");
+      notify.success(ui("Byasibwe neza kandi inventory yongerewe", "Deleted and stock restored"));
       setSelectedCustomer(null);
       fetchCustomers(1, searchQuery);
       setPage(1);
       window.dispatchEvent(new CustomEvent("inventoryUpdated"));
     } catch (err) {
       console.error("Delete error:", err);
-      toast.error(err instanceof Error ? err.message : "Habaye ikosa");
+      notify.error(err instanceof Error ? err.message : ui("Habaye ikosa", "Something went wrong"));
     }
   };
 
   // Full ledger total — not just the currently paginated slice
-  const totalUnpaid = allCustomers.reduce((sum, c) => sum + (c.amount || 0), 0);
+  const totalUnpaid = ledgerTotal;
 
   // ── Render ─────────────────────────────────────────────────────────────────
   return (
@@ -832,11 +836,23 @@ const DebtsPage = () => {
                     )}
                   </div>
                   <div className="text-right shrink-0">
-                    <p className="font-extrabold tabular-nums text-sm text-amber-600 dark:text-amber-400">
+                    <p
+                      className={`font-extrabold tabular-nums text-sm ${
+                        paidForCustomer(customer) > 0
+                          ? "text-amber-600 dark:text-amber-400"
+                          : "text-rose-600 dark:text-rose-400"
+                      }`}
+                    >
                       {formatCurrency(customer.amount)}
                     </p>
-                    <span className="text-[9px] font-bold uppercase text-amber-700 dark:text-amber-300 bg-amber-100 dark:bg-amber-500/20 border border-transparent dark:border-amber-500/30 px-2 py-0.5 rounded-full">
-                      Ideni
+                    <span
+                      className={`text-[9px] font-bold uppercase px-2 py-0.5 rounded-full border ${
+                        paidForCustomer(customer) > 0
+                          ? "text-amber-800 dark:text-amber-300 bg-amber-100 dark:bg-amber-500/20 border-amber-200/60 dark:border-amber-500/30"
+                          : "text-rose-800 dark:text-rose-300 bg-rose-100 dark:bg-rose-500/20 border-rose-200/60 dark:border-rose-500/30"
+                      }`}
+                    >
+                      {paidForCustomer(customer) > 0 ? "Partial" : "Unpaid"}
                     </span>
                   </div>
                 </div>
@@ -873,15 +889,35 @@ const DebtsPage = () => {
               <h2 className="relative z-10 text-xl font-bold truncate pr-10">
                 {selectedCustomer.name}
               </h2>
-              <p className="relative z-10 text-3xl font-extrabold tabular-nums mt-2 text-amber-100">
-                {formatCurrency(selectedCustomer.amount)}
-              </p>
-              <span className="relative z-10 inline-flex mt-2 text-[10px] font-bold uppercase tracking-wide bg-white/20 border border-white/30 text-white px-2.5 py-1 rounded-full backdrop-blur-md">
-                Ideni
-              </span>
-              <p className="relative z-10 text-[10px] text-white/70 mt-2">
-                Yafashe: {formatDate(selectedCustomer.created_at)}
-              </p>
+              {(() => {
+                const paid = paidForCustomer(selectedCustomer);
+                const unpaid = paid <= 0;
+                return (
+                  <>
+                    <p className="relative z-10 text-3xl font-extrabold tabular-nums mt-2 text-amber-100">
+                      {formatCurrency(selectedCustomer.amount)}
+                    </p>
+                    <span
+                      className={`relative z-10 inline-flex mt-2 text-[10px] font-bold uppercase tracking-wide border px-2.5 py-1 rounded-full backdrop-blur-md ${
+                        unpaid
+                          ? "bg-rose-500/90 border-rose-200 text-white"
+                          : "bg-amber-400/90 border-amber-200 text-amber-950"
+                      }`}
+                    >
+                      {unpaid ? "Ntiyishyuwe" : "Yishuye igice"}
+                    </span>
+                    {paid > 0 ? (
+                      <p className="relative z-10 text-[11px] text-white/85 mt-1.5">
+                        Byishyuwe: {formatCurrency(paid)} · Sigaye:{" "}
+                        {formatCurrency(selectedCustomer.amount)}
+                      </p>
+                    ) : null}
+                    <p className="relative z-10 text-[10px] text-white/70 mt-2">
+                      Yafashe: {formatDate(selectedCustomer.created_at)}
+                    </p>
+                  </>
+                );
+              })()}
             </div>
 
             <div className="relative z-10 px-4 py-3 space-y-3 overflow-y-auto flex-1">
@@ -894,8 +930,16 @@ const DebtsPage = () => {
                 </p>
                 {selectedCustomer.due_date && (
                   <p>
-                    <span className="text-amber-800/70">Azishyura: </span>
+                    <span className="text-amber-800/70">Umunsi wo kwishyura: </span>
                     {formatDate(selectedCustomer.due_date)}
+                  </p>
+                )}
+                {paidForCustomer(selectedCustomer) > 0 && (
+                  <p>
+                    <span className="text-amber-800/70">Byishyuwe: </span>
+                    <span className="font-semibold text-amber-900">
+                      {formatCurrency(paidForCustomer(selectedCustomer))}
+                    </span>
                   </p>
                 )}
                 {selectedCustomer.phone && (
@@ -919,7 +963,7 @@ const DebtsPage = () => {
                 className="w-full min-h-[58px] rounded-2xl bg-[#25D366] text-white text-[16px] font-extrabold flex items-center justify-center gap-2.5 shadow-md active:scale-[0.98] disabled:opacity-70"
               >
                 <WhatsAppIcon size={22} className="text-white shrink-0" />
-                Send WhatsApp Reminder
+                Ohereza PDF kuri WhatsApp
               </button>
 
               {/* Secondary quick actions */}
@@ -972,42 +1016,81 @@ const DebtsPage = () => {
                 onClick={() => void openClientInvoicePreview(selectedCustomer)}
                 className="w-full text-left rounded-2xl border border-slate-200 overflow-hidden shadow-sm active:scale-[0.99]"
               >
-                <div className="bg-[#0B4FD9] px-3 py-2.5 flex items-center justify-between text-white">
-                  <div className="flex items-center gap-2">
-                    <BrandMark variant="icon" size="xs" framed={false} />
-                    <span className="font-bold text-sm">INVOICE</span>
-                  </div>
-                  <span className="text-[10px] opacity-80">
-                    Preview · PDF
-                  </span>
-                </div>
-                <div className="bg-white px-3 py-2 space-y-1">
-                  <div className="flex justify-between text-[10px] text-slate-500">
-                    <span>Bill To: {selectedCustomer.name}</span>
-                    <span>From: {shopName}</span>
-                  </div>
-                  {(selectedCustomer.line_items.length
-                    ? selectedCustomer.line_items
-                    : [{ name: selectedCustomer.items || "—", quantity: 1, unitPrice: selectedCustomer.amount || 0 }]
-                  )
-                    .slice(0, 3)
-                    .map((l, i) => (
-                      <div key={i} className="flex justify-between text-[11px] text-slate-800">
-                        <span className="truncate mr-2">
-                          {l.name} × {l.quantity}
-                        </span>
-                        <span className="font-semibold shrink-0">
-                          {formatCurrency(l.unitPrice * l.quantity)}
+                {(() => {
+                  const paid = paidForCustomer(selectedCustomer);
+                  const unpaid = paid <= 0;
+                  return (
+                    <>
+                      <div className="bg-[#0B4FD9] px-3 py-2.5 flex items-center justify-between text-white">
+                        <div className="flex items-center gap-2">
+                          <BrandMark variant="icon" size="xs" framed={false} />
+                          <span className="font-bold text-sm">INVOICE</span>
+                        </div>
+                        <span
+                          className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded-full ${
+                            unpaid
+                              ? "bg-rose-500 text-white"
+                              : "bg-amber-400 text-amber-950"
+                          }`}
+                        >
+                          {unpaid ? "Unpaid" : "Partial"}
                         </span>
                       </div>
-                    ))}
-                  <div className="flex justify-between items-center pt-1 border-t border-slate-100">
-                    <span className="text-[9px] text-slate-400">Generated by Sella</span>
-                    <span className="text-[10px] font-bold bg-[#0B4FD9] text-white px-2 py-0.5 rounded">
-                      {formatCurrency(selectedCustomer.amount)}
-                    </span>
-                  </div>
-                </div>
+                      <div className="bg-white px-3 py-2 space-y-1">
+                        <div className="flex justify-between text-[10px] text-slate-500">
+                          <span>Bill To: {selectedCustomer.name}</span>
+                          <span>From: {shopName}</span>
+                        </div>
+                        {(selectedCustomer.line_items.length
+                          ? selectedCustomer.line_items
+                          : [
+                              {
+                                name: selectedCustomer.items || "—",
+                                quantity: 1,
+                                unitPrice: selectedCustomer.amount || 0,
+                              },
+                            ]
+                        )
+                          .slice(0, 3)
+                          .map((l, i) => (
+                            <div
+                              key={i}
+                              className="flex justify-between text-[11px] text-slate-800"
+                            >
+                              <span className="truncate mr-2">
+                                {l.name} × {l.quantity}
+                              </span>
+                              <span className="font-semibold shrink-0">
+                                {formatCurrency(l.unitPrice * l.quantity)}
+                              </span>
+                            </div>
+                          ))}
+                        {paid > 0 ? (
+                          <div className="flex justify-between text-[11px] text-amber-800">
+                            <span>Byishyuwe</span>
+                            <span className="font-semibold">{formatCurrency(paid)}</span>
+                          </div>
+                        ) : null}
+                        <div className="flex justify-between items-center pt-1 border-t border-slate-100">
+                          <span className="text-[9px] text-slate-400">
+                            {selectedCustomer.due_date
+                              ? `Due ${formatDate(selectedCustomer.due_date)}`
+                              : "Generated by Sella"}
+                          </span>
+                          <span
+                            className={`text-[10px] font-bold px-2 py-0.5 rounded ${
+                              unpaid
+                                ? "bg-rose-600 text-white"
+                                : "bg-amber-500 text-white"
+                            }`}
+                          >
+                            {formatCurrency(selectedCustomer.amount)}
+                          </span>
+                        </div>
+                      </div>
+                    </>
+                  );
+                })()}
               </button>
 
               <button
@@ -1039,11 +1122,17 @@ const DebtsPage = () => {
         subtitle="Uko PDF izagaragara ku telephone yawe"
         pdfUrl={previewPdfUrl}
         loading={previewLoading}
-        busy={isDownloading}
-        sendLabel="Send"
+        busy={
+          isDownloading ||
+          reminderStatus === "preparing" ||
+          reminderStatus === "opening"
+        }
+        sendLabel="WhatsApp"
         printLabel="Print"
         onSend={() => {
-          if (selectedCustomer) void downloadClientInvoice(selectedCustomer);
+          if (!selectedCustomer) return;
+          closeInvoicePreview();
+          void handleWhatsAppReminder(selectedCustomer);
         }}
         onPrint={() => void printPreviewPdf()}
       />

@@ -99,11 +99,113 @@ export function debtReminderMessage(
   }
 }
 
+function paidSoFarLine(amount: number, currency: string, language?: Lang): string {
+  const value = `${Math.round(amount).toLocaleString("en-US")} ${currency}`;
+  switch (language || lang()) {
+    case "en":
+      return `Already paid: ${value}`;
+    case "fr":
+      return `Déjà payé : ${value}`;
+    case "sw":
+      return `Tayari amelipa: ${value}`;
+    case "rn":
+      return `Yishuye: ${value}`;
+    case "lg":
+      return `Ezasasuddwa: ${value}`;
+    case "es":
+      return `Ya pagado: ${value}`;
+    case "pt":
+      return `Já pago: ${value}`;
+    case "ar":
+      return `المدفوع: ${value}`;
+    case "zh":
+      return `已付：${value}`;
+    default:
+      return `Byishyuwe: ${value}`;
+  }
+}
+
+function dueDayLine(dueDate: string, language?: Lang): string {
+  switch (language || lang()) {
+    case "en":
+      return `Due day: ${dueDate}`;
+    case "fr":
+      return `Échéance : ${dueDate}`;
+    case "sw":
+      return `Siku ya kulipa: ${dueDate}`;
+    case "rn":
+      return `Umunsi wo kwishura: ${dueDate}`;
+    case "lg":
+      return `Olunaku lw'okusasula: ${dueDate}`;
+    case "es":
+      return `Día de pago: ${dueDate}`;
+    case "pt":
+      return `Dia de pagamento: ${dueDate}`;
+    case "ar":
+      return `يوم الاستحقاق: ${dueDate}`;
+    case "zh":
+      return `到期日：${dueDate}`;
+    default:
+      return `Umunsi wo kwishyura: ${dueDate}`;
+  }
+}
+
+function balanceLine(amount: number, currency: string, language?: Lang): string {
+  const value = `${Math.round(amount).toLocaleString("en-US")} ${currency}`;
+  switch (language || lang()) {
+    case "en":
+      return `Outstanding balance: ${value}`;
+    case "fr":
+      return `Solde restant : ${value}`;
+    case "sw":
+      return `Salio lililobaki: ${value}`;
+    case "rn":
+      return `Ideni risigaye: ${value}`;
+    case "lg":
+      return `Ssente ezisigadde: ${value}`;
+    case "es":
+      return `Saldo pendiente: ${value}`;
+    case "pt":
+      return `Saldo em aberto: ${value}`;
+    case "ar":
+      return `الرصيد المتبقي: ${value}`;
+    case "zh":
+      return `未结余额：${value}`;
+    default:
+      return `Ideni risigaye: ${value}`;
+  }
+}
+
+function customerLine(name: string, language?: Lang): string {
+  switch (language || lang()) {
+    case "en":
+      return `Customer: ${name}`;
+    case "fr":
+      return `Client : ${name}`;
+    case "sw":
+      return `Mteja: ${name}`;
+    case "ar":
+      return `العميل: ${name}`;
+    case "zh":
+      return `客户：${name}`;
+    default:
+      return `Umukiriya: ${name}`;
+  }
+}
+
 export function debtWhatsAppMessage(opts: {
   itemsParen: string;
   shopName: string;
   payPhone: string;
   language?: Lang;
+  customerName?: string | null;
+  /** Outstanding balance in the shop currency. Included whenever it is known. */
+  amount?: number | null;
+  /** Amount already paid when the debt is only partially settled. */
+  paidAmount?: number | null;
+  /** Human-readable due day, including weekday when available. */
+  dueDate?: string | null;
+  currency?: string;
 }): string {
   const l = opts.language || lang();
   const intro = {
@@ -168,7 +270,23 @@ export function debtWhatsAppMessage(opts: {
       "非常感谢！",
     ],
   }[l];
-  return [...intro, "", shopPayLine(opts.shopName, opts.payPhone, l)].join("\n");
+  const lines = [...intro];
+  if (opts.customerName?.trim()) lines.push(customerLine(opts.customerName.trim(), l));
+  if (
+    opts.paidAmount != null &&
+    Number.isFinite(Number(opts.paidAmount)) &&
+    Number(opts.paidAmount) > 0
+  ) {
+    lines.push(paidSoFarLine(Number(opts.paidAmount), opts.currency || "RWF", l));
+  }
+  if (opts.amount != null && Number.isFinite(Number(opts.amount))) {
+    lines.push(balanceLine(Number(opts.amount), opts.currency || "RWF", l));
+  }
+  if (opts.dueDate?.trim()) {
+    lines.push(dueDayLine(opts.dueDate.trim(), l));
+  }
+  lines.push("", shopPayLine(opts.shopName, opts.payPhone, l));
+  return lines.join("\n");
 }
 
 function shopPayLine(shopName: string, payPhone: string, language?: Lang): string {
@@ -249,25 +367,46 @@ export function shopInquiryMessage(shopName: string, language?: Lang): string {
 export function cashAcknowledgmentMessage(amount: string, method: string, remaining: string, language?: Lang): string {
   switch (language || lang()) {
     case "en":
-      return `Thank you! We received ${amount} FRW (${method}). Balance: ${remaining} FRW. Sella.`;
+      return `Thank you! We received ${amount} RWF (${method}). Balance: ${remaining} RWF.`;
     case "fr":
-      return `Merci ! Nous avons reçu ${amount} FRW (${method}). Reste : ${remaining} FRW. Sella.`;
+      return `Merci ! Nous avons reçu ${amount} RWF (${method}). Reste : ${remaining} RWF.`;
     case "sw":
-      return `Asante! Tumepokea ${amount} FRW (${method}). Salio: ${remaining} FRW. Sella.`;
+      return `Asante! Tumepokea ${amount} RWF (${method}). Salio: ${remaining} RWF.`;
     case "rn":
-      return `Urakoze! Twakiriye ${amount} FRW (${method}). Asigaye: ${remaining} FRW. Sella.`;
+      return `Urakoze! Twakiriye ${amount} RWF (${method}). Asigaye: ${remaining} RWF.`;
     case "lg":
-      return `Webale! Tufunye ${amount} FRW (${method}). Kisigadde: ${remaining} FRW. Sella.`;
+      return `Webale! Tufunye ${amount} RWF (${method}). Kisigadde: ${remaining} RWF.`;
     case "es":
-      return `¡Gracias! Recibimos ${amount} FRW (${method}). Saldo: ${remaining} FRW. Sella.`;
+      return `¡Gracias! Recibimos ${amount} RWF (${method}). Saldo: ${remaining} RWF.`;
     case "pt":
-      return `Obrigado! Recebemos ${amount} FRW (${method}). Saldo: ${remaining} FRW. Sella.`;
+      return `Obrigado! Recebemos ${amount} RWF (${method}). Saldo: ${remaining} RWF.`;
     case "ar":
-      return `شكراً! استلمنا ${amount} FRW (${method}). المتبقي: ${remaining} FRW. Sella.`;
+      return `شكراً! استلمنا ${amount} RWF (${method}). المتبقي: ${remaining} RWF.`;
     case "zh":
-      return `谢谢！已收到 ${amount} FRW（${method}）。余额：${remaining} FRW。Sella。`;
+      return `谢谢！已收到 ${amount} RWF（${method}）。余额：${remaining} RWF。`;
     default:
-      return `Murakoze cyane! Twakiriye ${amount} FRW (${method}). Asigaye: ${remaining} FRW. Sella.`;
+      return `Murakoze cyane! Twakiriye ${amount} RWF (${method}). Asigaye: ${remaining} RWF.`;
+  }
+}
+
+/**
+ * Customer payment acknowledgment after a confirmed Idéni payment.
+ * Uses the customer name, amount paid, and remaining balance only.
+ */
+export function debtPaymentAckMessage(opts: {
+  customerName: string;
+  amountPaid: string;
+  balanceRemaining: string;
+  language?: Lang;
+}): string {
+  const name = opts.customerName.trim() || (opts.language === "en" ? "customer" : "mukiriya");
+  switch (opts.language || lang()) {
+    case "en":
+      return `Hello ${name}, we received your payment of ${opts.amountPaid} RWF. The remaining balance is ${opts.balanceRemaining} RWF. Thank you for shopping with us.`;
+    case "fr":
+      return `Bonjour ${name}, nous avons reçu votre paiement de ${opts.amountPaid} RWF. Le solde restant est de ${opts.balanceRemaining} RWF. Merci pour votre confiance.`;
+    default:
+      return `Muraho ${name}, twakiriye ubwishyu bwa ${opts.amountPaid} RWF. Amafaranga asigaye ni ${opts.balanceRemaining} RWF. Murakoze kugura no gukorana natwe.`;
   }
 }
 
@@ -281,25 +420,25 @@ export function paymentReceiptMessage(
 ): string {
   switch (language || lang()) {
     case "en":
-      return `Receipt #${receiptId}: We received ${amount} FRW (${method}) from ${clientName}. Balance: ${remaining} FRW. Thank you for using Sella!`;
+      return `Receipt #${receiptId}: We received ${amount} RWF (${method}) from ${clientName}. Balance: ${remaining} RWF. Thank you for using Sella!`;
     case "fr":
-      return `Reçu n°${receiptId} : nous avons reçu ${amount} FRW (${method}) de ${clientName}. Reste : ${remaining} FRW. Merci d'utiliser Sella !`;
+      return `Reçu n°${receiptId} : nous avons reçu ${amount} RWF (${method}) de ${clientName}. Reste : ${remaining} RWF. Merci d'utiliser Sella !`;
     case "sw":
-      return `Risiti #${receiptId}: Tumepokea ${amount} FRW (${method}) kutoka kwa ${clientName}. Salio: ${remaining} FRW. Asante kwa kutumia Sella!`;
+      return `Risiti #${receiptId}: Tumepokea ${amount} RWF (${method}) kutoka kwa ${clientName}. Salio: ${remaining} RWF. Asante kwa kutumia Sella!`;
     case "rn":
-      return `Resi #${receiptId}: Twakiriye ${amount} FRW (${method}) kuva kuri ${clientName}. Asigaye: ${remaining} FRW. Urakoze gukoresha Sella!`;
+      return `Resi #${receiptId}: Twakiriye ${amount} RWF (${method}) kuva kuri ${clientName}. Asigaye: ${remaining} RWF. Urakoze gukoresha Sella!`;
     case "lg":
-      return `Risiti #${receiptId}: Tufunye ${amount} FRW (${method}) okuva eri ${clientName}. Kisigadde: ${remaining} FRW. Webale okukozesa Sella!`;
+      return `Risiti #${receiptId}: Tufunye ${amount} RWF (${method}) okuva eri ${clientName}. Kisigadde: ${remaining} RWF. Webale okukozesa Sella!`;
     case "es":
-      return `Recibo n.º ${receiptId}: recibimos ${amount} FRW (${method}) de ${clientName}. Saldo: ${remaining} FRW. ¡Gracias por usar Sella!`;
+      return `Recibo n.º ${receiptId}: recibimos ${amount} RWF (${method}) de ${clientName}. Saldo: ${remaining} RWF. ¡Gracias por usar Sella!`;
     case "pt":
-      return `Recibo n.º ${receiptId}: recebemos ${amount} FRW (${method}) de ${clientName}. Saldo: ${remaining} FRW. Obrigado por usar a Sella!`;
+      return `Recibo n.º ${receiptId}: recebemos ${amount} RWF (${method}) de ${clientName}. Saldo: ${remaining} RWF. Obrigado por usar a Sella!`;
     case "ar":
-      return `إيصال رقم ${receiptId}: استلمنا ${amount} FRW (${method}) من ${clientName}. المتبقي: ${remaining} FRW. شكراً لاستخدام Sella!`;
+      return `إيصال رقم ${receiptId}: استلمنا ${amount} RWF (${method}) من ${clientName}. المتبقي: ${remaining} RWF. شكراً لاستخدام Sella!`;
     case "zh":
-      return `收据 #${receiptId}：已收到 ${clientName} 的 ${amount} FRW（${method}）。余额：${remaining} FRW。感谢使用 Sella！`;
+      return `收据 #${receiptId}：已收到 ${clientName} 的 ${amount} RWF（${method}）。余额：${remaining} RWF。感谢使用 Sella！`;
     default:
-      return `Resi #${receiptId}: Twakiriye ${amount} FRW (${method}) kuva kuri ${clientName}. Asigaye: ${remaining} FRW. Murakoze gukoresha Sella!`;
+      return `Resi #${receiptId}: Twakiriye ${amount} RWF (${method}) kuva kuri ${clientName}. Asigaye: ${remaining} RWF. Murakoze gukoresha Sella!`;
   }
 }
 

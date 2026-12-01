@@ -1,5 +1,5 @@
 import { corsHeaders, json } from "../_shared/cors.ts";
-import { phoneDigitsOnly } from "../_shared/phone.ts";
+import { sellaCheckPin, sellaIssueLoginPassword, sellaSetPin } from "../_shared/pinAuth.ts";
 import { adminClient } from "../_shared/supabaseAdmin.ts";
 
 Deno.serve(async (req) => {
@@ -32,20 +32,11 @@ Deno.serve(async (req) => {
       return json({ error: "Profile incomplete" }, 400);
     }
 
-    const digits = phoneDigitsOnly(profile.phone_normalized);
-    const oldPassword = `sella_${oldPin}_${digits.slice(-4)}`;
-    const newPassword = `sella_${newPin}_${digits.slice(-4)}`;
+    const pinCheck = await sellaCheckPin(sb, userData.user.id, oldPin);
+    if (pinCheck !== "ok") return json({ error: "Current PIN is incorrect" }, 401);
 
-    const { error: signErr } = await sb.auth.signInWithPassword({
-      email: profile.email,
-      password: oldPassword,
-    });
-    if (signErr) return json({ error: "Current PIN is incorrect" }, 401);
-
-    const { error: updErr } = await sb.auth.admin.updateUserById(userData.user.id, {
-      password: newPassword,
-    });
-    if (updErr) throw updErr;
+    await sellaSetPin(sb, userData.user.id, newPin);
+    await sellaIssueLoginPassword(sb, userData.user.id);
 
     return json({ success: true });
   } catch (e) {

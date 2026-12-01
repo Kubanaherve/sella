@@ -22,7 +22,8 @@ import { getSupabase } from "@/integrations/supabase/client";
 import { deleteAccountRemote } from "@/services/billing";
 import { clearAppUnlock } from "@/lib/appUnlock";
 import { removeRememberedAccount } from "@/lib/rememberedAccounts";
-import { toast } from "sonner";
+import { notify } from "@/lib/notify";
+import { ui } from "@/lib/uiLang";
 import { businessCategoryLabel } from "@/lib/businessCategories";
 
 export default function SettingsPage() {
@@ -66,14 +67,14 @@ export default function SettingsPage() {
     if (!shopCode) return;
     navigator.clipboard.writeText(shopCode);
     setCopiedCode(true);
-    toast.success("Shop code copied to clipboard");
+    notify.success(ui("Kode y'iduka yakoporowe", "Shop code copied"));
     setTimeout(() => setCopiedCode(false), 2000);
   };
 
   const handleSaveProfile = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!ownerName.trim() || !businessName.trim()) {
-      toast.error("Please fill in both owner name and business name");
+      notify.error(ui("Uzuza izina ry'nyir'ubwite n'izina ry'ubucuruzi", "Please fill in both owner name and business name"));
       return;
     }
 
@@ -94,9 +95,9 @@ export default function SettingsPage() {
       if (error) throw error;
 
       await refreshProfile();
-      toast.success("Shop profile updated successfully");
+      notify.success(ui("Umwirondoro w'iduka wahinduwe", "Shop profile updated"));
     } catch (err: unknown) {
-      toast.error(err instanceof Error ? err.message : "Failed to update profile");
+      notify.error(err instanceof Error ? err.message : ui("Guhindura umwirondoro byanze", "Failed to update profile"));
     } finally {
       setSaving(false);
     }
@@ -107,7 +108,7 @@ export default function SettingsPage() {
     setDeleteError("");
 
     if (deleteConfirmationText.trim().toUpperCase() !== "DELETE") {
-      setDeleteError("Please type DELETE to confirm permanent erasure.");
+      setDeleteError(ui("Andika DELETE kugira ngo wemeze gusiba burundu.", "Please type DELETE to confirm permanent erasure."));
       return;
     }
 
@@ -127,12 +128,12 @@ export default function SettingsPage() {
       clearAppUnlock();
       await logout();
 
-      toast.success("Account and all associated business data permanently erased.");
+      notify.success(ui("Konti n'amakuru yose yasibwe burundu.", "Account and all business data permanently erased."));
       navigate("/");
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "Account deletion failed";
       setDeleteError(msg);
-      toast.error(msg);
+      notify.error(msg);
     } finally {
       setDeleting(false);
     }
@@ -149,10 +150,10 @@ export default function SettingsPage() {
               className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#6B7280] hover:text-[#111827] transition-colors"
             >
               <ArrowLeft size={16} />
-              <span>Back to Dashboard</span>
+              <span>{ui("Subira ku Dashboard", "Back to Dashboard")}</span>
             </Link>
             <span className="text-[#E5E7EB]">/</span>
-            <span className="text-sm font-bold text-[#0F172A]">Account Settings</span>
+            <span className="text-sm font-bold text-[#0F172A]">{ui("Igenamiterere", "Account Settings")}</span>
           </div>
 
           <Link
@@ -160,23 +161,24 @@ export default function SettingsPage() {
             className="text-xs font-semibold text-[#0F172A] bg-[#FAFAFA] hover:bg-white px-3 py-1.5 rounded-lg border border-[#E5E7EB] transition-colors flex items-center gap-1.5"
           >
             <CreditCard size={14} />
-            <span>Billing Hub</span>
+            {ui("Kwishyura", "Billing")}
           </Link>
         </div>
       </header>
 
       <main className="max-w-4xl mx-auto px-4 sm:px-6 py-8 space-y-8">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-[#0F172A]">Account & Settings</h1>
+          <h1 className="text-2xl font-bold tracking-tight text-[#0F172A]">{ui("Konti n'Igenamiterere", "Account & Settings")}</h1>
           <p className="text-sm text-[#6B7280] mt-1">
-            Manage your shop identity, profile credentials, and data privacy options.
+            {ui("Hindura umwirondoro w'iduka, amakuru yawe, n'ubuzima bw'amakuru.", "Manage your shop identity, profile credentials, and data privacy options.")}
           </p>
         </div>
 
         {!user && !profile && (
           <div className="rounded-xl border border-blue-200 bg-blue-50 p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs text-blue-950">
             <div>
-              <strong className="font-bold">Signed out:</strong> Please sign in with your phone or email to edit your shop profile and settings.
+              <strong className="font-bold">{ui("Ntiwinjiye:", "Signed out:")}</strong>{" "}
+              {ui("Injira ukoresheje telefone cyangwa email kugira ngo uhindure umwirondoro.", "Please sign in with your phone or email to edit your shop profile and settings.")}
             </div>
             <Link
               to="/login"
@@ -345,7 +347,7 @@ export default function SettingsPage() {
               <ShieldAlert size={20} />
             </div>
             <div className="space-y-1">
-              <h2 className="text-base font-bold text-[#0F172A]">Delete Account & Erase All Data</h2>
+              <h2 className="text-base font-bold text-[#0F172A]">{ui("Siba konti n'amakuru yose", "Delete Account & Erase All Data")}</h2>
               <p className="text-xs text-[#6B7280] leading-relaxed">
                 In compliance with Apple App Store Guideline 5.1.1(v), Google Play Data Safety requirements, and Rwanda Law Nº 058/2021, you can permanently delete your shop account, authentication records, customer credit books, inventory, and sales history directly from this portal.
               </p>
@@ -368,7 +370,7 @@ export default function SettingsPage() {
               className="text-xs font-semibold h-10 px-4 rounded-xl gap-2"
             >
               <Trash2 size={14} />
-              <span>Permanently Delete Account</span>
+              <span>{ui("Siba konti burundu", "Permanently Delete Account")}</span>
             </Button>
           </div>
         </section>

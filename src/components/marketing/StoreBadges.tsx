@@ -9,6 +9,43 @@ interface StoreBadgeProps {
   onClick?: () => void;
 }
 
+/** Only a real https store or installer URL is clickable. Bare store homepages are not a listing. */
+function publishedStoreHref(href?: string): string | null {
+  const value = String(href || "").trim();
+  if (!value) return null;
+  let url: URL;
+  try {
+    url = new URL(value);
+  } catch {
+    return null;
+  }
+  if (url.protocol !== "https:") return null;
+  const host = url.hostname.replace(/^www\./, "");
+  const path = url.pathname.replace(/\/$/, "");
+  if ((host === "play.google.com" || host === "apps.apple.com") && path === "") return null;
+  return url.toString();
+}
+
+function ComingSoonStoreBadge({
+  className = "",
+  size = "md",
+}: {
+  className?: string;
+  size?: "sm" | "md" | "lg" | "full";
+}) {
+  const height = size === "sm" ? "h-[42px]" : size === "lg" ? "h-[54px]" : "h-[48px]";
+  return (
+    <button
+      type="button"
+      disabled
+      aria-disabled="true"
+      className={`inline-flex items-center justify-center ${height} ${size === "full" ? "w-full" : "min-w-[148px] px-4"} rounded-[10px] border border-slate-300 bg-slate-100 text-slate-500 text-xs font-semibold cursor-not-allowed ${className}`}
+    >
+      Coming soon
+    </button>
+  );
+}
+
 /**
  * Official Google Play Store Badge
  * Implements the authentic Google Play brand badge specification:
@@ -18,13 +55,15 @@ interface StoreBadgeProps {
  * - Localized kicker ("DOWNLOADINGA KURI" / "GET IT ON" / "前往下载" / "احصل عليه من") + "Google Play" wordmark
  */
 export function GooglePlayBadge({
-  href = "https://play.google.com",
+  href,
   className = "",
   size = "md",
   variant = "dark",
   onClick,
 }: StoreBadgeProps) {
   const lang = useAppLanguage();
+  const storeHref = publishedStoreHref(href);
+  if (!storeHref) return <ComingSoonStoreBadge className={className} size={size} />;
   const kicker =
     lang === "rw" || lang === "rn"
       ? "DOWNLOADINGA KURI"
@@ -69,7 +108,7 @@ export function GooglePlayBadge({
   if (lang === "en" && variant === "dark") {
     return (
       <a
-        href={href}
+        href={storeHref}
         target="_blank"
         rel="noopener noreferrer"
         onClick={onClick}
@@ -88,7 +127,7 @@ export function GooglePlayBadge({
 
   return (
     <a
-      href={href}
+      href={storeHref}
       target="_blank"
       rel="noopener noreferrer"
       onClick={onClick}
@@ -142,13 +181,15 @@ export function GooglePlayBadge({
  * - Localized kicker ("Downloadinga kuri" / "Download on the" / "前往下载" / "تنزيل من") + "App Store" wordmark
  */
 export function AppStoreBadge({
-  href = "https://apps.apple.com",
+  href,
   className = "",
   size = "md",
   variant = "dark",
   onClick,
 }: StoreBadgeProps) {
   const lang = useAppLanguage();
+  const storeHref = publishedStoreHref(href);
+  if (!storeHref) return <ComingSoonStoreBadge className={className} size={size} />;
   const kicker =
     lang === "rw" || lang === "rn"
       ? "Downloadinga kuri"
@@ -193,7 +234,7 @@ export function AppStoreBadge({
   if (lang === "en" && variant === "dark") {
     return (
       <a
-        href={href}
+        href={storeHref}
         target="_blank"
         rel="noopener noreferrer"
         onClick={onClick}
@@ -212,7 +253,7 @@ export function AppStoreBadge({
 
   return (
     <a
-      href={href}
+      href={storeHref}
       target="_blank"
       rel="noopener noreferrer"
       onClick={onClick}
@@ -245,13 +286,15 @@ export function AppStoreBadge({
  * Official Microsoft Windows Desktop App Badge
  */
 export function WindowsBadge({
-  href = "/download/windows",
+  href,
   className = "",
   size = "md",
   variant = "dark",
   onClick,
 }: StoreBadgeProps) {
   const lang = useAppLanguage();
+  const storeHref = publishedStoreHref(href);
+  if (!storeHref) return <ComingSoonStoreBadge className={className} size={size} />;
   const kicker =
     lang === "rw" || lang === "rn"
       ? "DOWNLOADINGA KURI"
@@ -288,7 +331,7 @@ export function WindowsBadge({
 
   return (
     <a
-      href={href}
+      href={storeHref}
       onClick={onClick}
       aria-label={`${kicker} Windows PC`}
       className={`inline-flex items-center text-white transition-all duration-200 select-none hover:scale-[1.02] active:scale-[0.98] group ${sizeClasses} ${surfaceClasses} ${className}`}
@@ -319,13 +362,15 @@ export function WindowsBadge({
  * Official Apple Mac Desktop App Badge
  */
 export function MacBadge({
-  href = "/download/mac",
+  href,
   className = "",
   size = "md",
   variant = "dark",
   onClick,
 }: StoreBadgeProps) {
   const lang = useAppLanguage();
+  const storeHref = publishedStoreHref(href);
+  if (!storeHref) return <ComingSoonStoreBadge className={className} size={size} />;
   const kicker =
     lang === "rw" || lang === "rn"
       ? "DOWNLOADINGA KURI"
@@ -362,7 +407,7 @@ export function MacBadge({
 
   return (
     <a
-      href={href}
+      href={storeHref}
       onClick={onClick}
       aria-label={`${kicker} Mac`}
       className={`inline-flex items-center text-white transition-all duration-200 select-none hover:scale-[1.02] active:scale-[0.98] group ${sizeClasses} ${surfaceClasses} ${className}`}

@@ -11,7 +11,8 @@ import { listMyPayments, type BillingHistoryRow } from "@/services/billing";
 import { downloadInvoicePdf } from "@/lib/invoicePdf";
 import { AccountStatusModal } from "@/components/AccountStatusModal";
 import { WebMomoCheckout } from "@/components/payments/WebMomoCheckout";
-import { toast } from "sonner";
+import { notify } from "@/lib/notify";
+import { ui } from "@/lib/uiLang";
 
 export default function BillingPage() {
   const navigate = useNavigate();
@@ -92,9 +93,9 @@ export default function BillingPage() {
         note: "Official electronic payment receipt issued by KUBANA FRIEND TECHNOLOGIES. Keep for your tax and bookkeeping records.",
         language: "en",
       });
-      toast.success("Electronic receipt downloaded");
+      notify.success(ui("Inyemezabuguzi yamanitswe", "Electronic receipt downloaded"));
     } catch {
-      toast.error("Failed to generate receipt PDF");
+      notify.error(ui("Ntibashoboye gutegura PDF y'inyemezabuguzi", "Failed to generate receipt PDF"));
     } finally {
       setDownloadingId(null);
     }
@@ -114,14 +115,17 @@ export default function BillingPage() {
         />
         <div className="text-center space-y-3 max-w-sm">
           <p className="text-sm text-[#6B7280]">
-            Subscription management for mobile builds is maintained securely in your browser.
+            {ui(
+              "Kwishyura n'ubwiyunge ku telefone bikorwa mu buryo bwizewe ukoresheje umurongo w'urubuga (sella.app).",
+              "Subscription changes for the mobile app are managed securely in your browser (sella.app). No in-app purchase here."
+            )}
           </p>
           <Button
             type="button"
             onClick={() => setModalOpen(true)}
             className="bg-[#0F172A] text-white"
           >
-            Check Account Status
+            {ui("Reba imiterere ya konti", "Check Account Status")}
           </Button>
         </div>
       </div>
@@ -149,10 +153,10 @@ export default function BillingPage() {
               className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#6B7280] hover:text-[#111827] transition-colors"
             >
               <ArrowLeft size={16} />
-              <span>Back to Dashboard</span>
+              <span>{ui("Subira ku Dashboard", "Back to Dashboard")}</span>
             </Link>
             <span className="text-[#E5E7EB]">/</span>
-            <span className="text-sm font-bold text-[#0F172A]">Billing & Subscription</span>
+            <span className="text-sm font-bold text-[#0F172A]">{ui("Kwishyura n'Umwihariko", "Billing & Subscription")}</span>
           </div>
 
           <div className="flex items-center gap-3 text-xs">
@@ -168,13 +172,17 @@ export default function BillingPage() {
         {!user && !profile && (
           <div className="rounded-xl border border-blue-200 bg-blue-50 p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs text-blue-950">
             <div>
-              <strong className="font-bold">Existing merchant on mobile?</strong> Sign in with your phone number or email so your upgrade automatically syncs to your shop.
+              <strong className="font-bold">{ui("Uri umucuruzi ku telefone?", "Existing merchant on mobile?")}</strong>{" "}
+              {ui(
+                "Injira ukoresheje telefone cyangwa email kugira ngo kwishyura bihuza n'iduka ryawe.",
+                "Sign in with your phone number or email so your upgrade syncs to your shop."
+              )}
             </div>
             <Link
               to={returnPath}
               className="px-4 py-2 bg-[#0F172A] hover:bg-[#1E293B] text-white font-semibold rounded-lg shrink-0 shadow-xs"
             >
-              Sign In to Your Shop
+              {ui("Injira mu iduka", "Sign In to Your Shop")}
             </Link>
           </div>
         )}
@@ -198,7 +206,7 @@ export default function BillingPage() {
           <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4">
             <div className="p-3 bg-[#FAFAFA] rounded-xl border border-[#E5E7EB] space-y-0.5 text-left">
               <div className="text-[11px] font-semibold uppercase tracking-wider text-[#6B7280]">
-                Current Status
+                {ui("Imiterere", "Current Status")}
               </div>
               <div className="flex items-center gap-2">
                 <span
@@ -207,7 +215,11 @@ export default function BillingPage() {
                   }`}
                 />
                 <span className="text-sm font-bold text-[#0F172A]">
-                  {isPro ? "Pro Member" : isEntitled ? "Free Plan (Active Trial)" : "Plan Expired"}
+                  {isPro
+                    ? ui("Umukiriya wa Pro", "Pro Member")
+                    : isEntitled
+                      ? ui("Trial iracyakora", "Free Plan (Active Trial)")
+                      : ui("Umwihariko warangiye", "Plan Expired")}
                 </span>
               </div>
               <div className="text-xs text-[#6B7280]">{statusDescription}</div>
@@ -220,12 +232,12 @@ export default function BillingPage() {
               onClick={async () => {
                 await refreshSubscription();
                 void loadHistory();
-                toast.success("Account status refreshed");
+                notify.success(ui("Imiterere ya konti yavuguruwe", "Account status refreshed"));
               }}
               className="h-10 text-xs border-[#E5E7EB] bg-white hover:bg-[#FAFAFA] text-[#111827]"
             >
               <RefreshCw size={14} className="mr-1.5" />
-              Refresh Status
+              {ui("Ongera usuzume", "Refresh Status")}
             </Button>
           </div>
         </section>

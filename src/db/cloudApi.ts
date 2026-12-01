@@ -424,7 +424,7 @@ export async function createSaleOrder(
     throw new Error("Izina ry'umukiriya rirakenewe ku ideni");
   }
 
-  const idempotencyKey = crypto.randomUUID();
+  const idempotencyKey = input.idempotencyKey?.trim() || crypto.randomUUID();
   const payload = {
     idempotency_key: idempotencyKey,
     client_name: String(input.clientName || "").trim() || "Walk-in",
@@ -1049,14 +1049,16 @@ export async function getDashboardStats() {
   const todayKey = calendarDateKeyInKigali();
   const inWeek = (iso: string) => isWithinLastDaysKigali(String(iso), 7);
 
-  const [{ data: debts }, { data: clients }, { data: sales }, { data: inventory }, { data: payments }] =
+  const [{ data: debts }, { data: clients }, { data: sales }, { data: inventory }, { data: payments }, refundsRes] =
     await Promise.all([
       sb().from("debts").select("*").eq("user_id", user_id),
       sb().from("clients").select("id").eq("user_id", user_id),
       sb().from("sales").select("*").eq("user_id", user_id),
       sb().from("inventory_items").select("*").eq("user_id", user_id),
       sb().from("payments").select("*").eq("user_id", user_id),
+      sb().from("sale_refunds").select("*").eq("user_id", user_id),
     ]);
+  const refundRows = refundsRes.error ? [] : refundsRes.data || [];
 
   const totalUnpaid = (debts || [])
     .filter((d) => d.status === "active")
@@ -1064,18 +1066,32 @@ export async function getDashboardStats() {
   const saleRows = sales || [];
   const debtRows = debts || [];
   const onDay = (iso: string) => calendarDateKeyInKigali(String(iso)) === todayKey;
-  /** Accrual: amount charged after basket discounts. */
-  const salesVolume = netSalesVolume(saleRows, debtRows);
-  /** Cash actually collected (payments only — never double-count with sale lines). */
-  const moneyCollected = (payments || []).reduce((s, p) => s + toRwf(p.amount), 0);
-  const todaySalesVolume = netSalesVolume(saleRows, debtRows, onDay);
-  const todayCollected = (payments || [])
-    .filter((p) => calendarDateKeyInKigali(String(p.created_at)) === todayKey)
-    .reduce((sum, p) => sum + toRwf(p.amount), 0);
-  const weekSalesVolume = netSalesVolume(saleRows, debtRows, (iso) => inWeek(String(iso)));
-  const weekCollected = (payments || [])
-    .filter((p) => inWeek(String(p.created_at)))
-    .reduce((sum, p) => sum + toRwf(p.amount), 0);
+  const cashReversed = (rows: typeof refundRows, include: (iso: string) => boolean) =>
+    rows
+      .filter((r) => include(String(r.created_at)))
+      .reduce((s, r) => s + toRwf(r.cash_reversed || 0), 0);
+  /** Accrual: amount charged after basket discounts and returns. */
+  const salesVolume = netSalesVolume(saleRows, debtRows, () => true, refundRows);
+  /** Cash actually collected, after cash handed back on a return. */
+  const moneyCollected = Math.max(
+    0,
+    (payments || []).reduce((s, p) => s + toRwf(p.amount), 0) - cashReversed(refundRows, () => true)
+  );
+  const todaySalesVolume = netSalesVolume(saleRows, debtRows, onDay, refundRows);
+  const todayCollected = Math.max(
+    0,
+    (payments || [])
+      .filter((p) => calendarDateKeyInKigali(String(p.created_at)) === todayKey)
+      .reduce((sum, p) => sum + toRwf(p.amount), 0) - cashReversed(refundRows, onDay)
+  );
+  const weekSalesVolume = netSalesVolume(saleRows, debtRows, (iso) => inWeek(String(iso)), refundRows);
+  const weekCollected = Math.max(
+    0,
+    (payments || [])
+      .filter((p) => inWeek(String(p.created_at)))
+      .reduce((sum, p) => sum + toRwf(p.amount), 0) -
+      cashReversed(refundRows, (iso) => inWeek(String(iso)))
+  );
   const todayDebt = (debts || [])
     .filter(
       (d) =>
@@ -1124,16 +1140,18 @@ export type DailyReport = {
 
 export async function getDailyReports(): Promise<DailyReport[]> {
   const user_id = await uid();
-  const [{ data: sales }, { data: payments }, { data: debts }] = await Promise.all([
+  const [{ data: sales }, { data: payments }, { data: debts }, refundsRes] = await Promise.all([
     sb().from("sales").select("*").eq("user_id", user_id),
     sb().from("payments").select("*").eq("user_id", user_id),
     sb().from("debts").select("*").eq("user_id", user_id),
+    sb().from("sale_refunds").select("*").eq("user_id", user_id),
   ]);
 
   return buildLedgerDailyReports({
     sales: sales || [],
     payments: payments || [],
     debts: debts || [],
+    refunds: refundsRes.error ? [] : refundsRes.data || [],
   });
 }
 
@@ -1234,79 +1252,57 @@ export async function updateStoreProfile(
 export async function createMarketplaceOrder(
   input: import("./localApi").CreateMarketplaceOrderInput
 ): Promise<import("./types").MarketplaceOrder> {
-  // Cloud order creation with fallback to local outbox / Dexie
-  const { data: shopProfile } = await sb()
-    .from("profiles")
-    .select("user_id, business_name, shop_code")
-    .ilike("shop_code", input.shopCode.trim())
-    .maybeSingle();
+  const shopCode = input.shopCode.trim().toUpperCase();
+  const { data, error } = await sb().rpc("place_marketplace_order", {
+    p_payload: {
+      shop_code: shopCode,
+      customer_name: input.customerName.trim(),
+      customer_phone: input.customerPhone.trim(),
+      customer_email: input.customerEmail?.trim() || null,
+      delivery_type: input.deliveryType,
+      delivery_address: input.deliveryAddress?.trim() || null,
+      payment_method: input.paymentMethod,
+      notes: input.notes?.trim() || null,
+      items: input.items.map((item) => ({
+        inventory_item_id: item.inventoryItemId || null,
+        quantity: saleQuantity(item.quantity),
+        selected_variation: item.selectedVariation?.trim() || null,
+      })),
+    },
+  });
 
-  const targetUserId = shopProfile?.user_id || (await uid().catch(() => null));
-  const orderNumber = `ORD-${Date.now().toString(36).toUpperCase()}-${Math.random()
-    .toString(36)
-    .slice(2, 6)
-    .toUpperCase()}`;
-
-  let totalAmount = 0;
-  for (const item of input.items) {
-    const qty = Math.max(1, Number(item.quantity) || 1);
-    const unitPrice = toRwf(item.unitPrice);
-    totalAmount += extendTotal(unitPrice, qty);
+  if (error || !data) {
+    const message = error?.message || "Order failed";
+    if (/could not find the function|schema cache/i.test(message)) {
+      throw new Error(
+        "Marketplace checkout is unavailable until security migrations are applied on the server."
+      );
+    }
+    throw new Error(message);
   }
 
-  const orderPayload = {
-    user_id: targetUserId,
-    shop_code: shopProfile?.shop_code || input.shopCode,
-    order_number: orderNumber,
-    customer_name: input.customerName.trim(),
-    customer_phone: input.customerPhone.trim(),
+  const row = data as Record<string, unknown>;
+  return {
+    id: String(row.id),
+    profile_id: String(row.user_id || ""),
+    shop_id: String(row.user_id || ""),
+    shop_code: String(row.shop_code || shopCode),
+    shop_name: String(row.shop_name || "Iduka"),
+    order_number: String(row.order_number || ""),
+    customer_name: String(row.customer_name || input.customerName),
+    customer_phone: String(row.customer_phone || input.customerPhone),
     customer_email: input.customerEmail?.trim() || null,
     delivery_type: input.deliveryType,
     delivery_address: input.deliveryAddress?.trim() || null,
     status: "pending",
-    payment_status: input.paymentReference ? "paid" : "pending",
+    payment_status: "pending",
     payment_method: input.paymentMethod,
-    payment_reference: input.paymentReference?.trim() || null,
-    total_amount: totalAmount,
+    payment_reference: null,
+    total_amount: toRwf(row.total_amount),
     notes: input.notes?.trim() || null,
-  };
-
-  const { data: orderData, error: orderErr } = await sb()
-    .from("marketplace_orders")
-    .insert(orderPayload)
-    .select("*")
-    .single();
-
-  if (orderErr) {
-    // If table not yet migrated on live backend, gracefully use localApi
-    const { createMarketplaceOrder: localCreate } = await import("./localApi");
-    return localCreate(input);
-  }
-
-  const orderId = orderData.id;
-  const orderItemsPayload = input.items.map((i) => {
-    const qty = Math.max(1, Number(i.quantity) || 1);
-    const unitPrice = toRwf(i.unitPrice);
-    return {
-      order_id: orderId,
-      inventory_item_id: i.inventoryItemId || null,
-      item_name: i.itemName.trim(),
-      quantity: qty,
-      unit_price: unitPrice,
-      total_price: extendTotal(unitPrice, qty),
-      selected_variation: i.selectedVariation?.trim() || null,
-    };
-  });
-
-  const { data: itemsData } = await sb()
-    .from("marketplace_order_items")
-    .insert(orderItemsPayload)
-    .select("*");
-
-  return {
-    ...orderData,
-    shop_name: shopProfile?.business_name || "Iduka",
-    items: (itemsData || []) as import("./types").MarketplaceOrderItem[],
+    items: (Array.isArray(row.items) ? row.items : []) as import("./types").MarketplaceOrderItem[],
+    created_at: new Date().toISOString(),
+    updated_at: new Date().toISOString(),
   };
 }
 
@@ -1317,18 +1313,16 @@ export async function listMarketplaceOrders(
   let query = sb().from("marketplace_orders").select("*, items:marketplace_order_items(*)");
 
   if (shopCodeOrProfileId) {
-    query = query.or(
-      `user_id.eq.${shopCodeOrProfileId},shop_code.ilike.${shopCodeOrProfileId}`
-    );
+    const key = shopCodeOrProfileId.trim();
+    if (/^[0-9a-f-]{36}$/i.test(key)) query = query.eq("user_id", key);
+    else if (/^SEL-[A-Z0-9]{4,10}$/i.test(key)) query = query.eq("shop_code", key.toUpperCase());
+    else if (currentUid) query = query.eq("user_id", currentUid);
   } else if (currentUid) {
     query = query.eq("user_id", currentUid);
   }
 
   const { data, error } = await query.order("created_at", { ascending: false });
-  if (error) {
-    const { listMarketplaceOrders: localList } = await import("./localApi");
-    return localList(shopCodeOrProfileId);
-  }
+  if (error) throw error;
 
   return (data || []) as import("./types").MarketplaceOrder[];
 }
@@ -1337,16 +1331,10 @@ export async function getMarketplaceOrder(
   orderNumberOrId: string
 ): Promise<import("./types").MarketplaceOrder | null> {
   const key = orderNumberOrId.trim();
-  const { data, error } = await sb()
-    .from("marketplace_orders")
-    .select("*, items:marketplace_order_items(*)")
-    .or(`id.eq.${key},order_number.ilike.${key}`)
-    .maybeSingle();
+  const { data, error } = await sb().rpc("get_marketplace_order_public", { p_key: key });
 
-  if (error || !data) {
-    const { getMarketplaceOrder: localGet } = await import("./localApi");
-    return localGet(orderNumberOrId);
-  }
+  if (error) throw error;
+  if (!data) return null;
 
   return data as import("./types").MarketplaceOrder;
 }
@@ -1369,10 +1357,7 @@ export async function updateMarketplaceOrderStatus(
     .select("*, items:marketplace_order_items(*)")
     .single();
 
-  if (error) {
-    const { updateMarketplaceOrderStatus: localUpdate } = await import("./localApi");
-    return localUpdate(orderId, status, paymentStatus);
-  }
+  if (error) throw error;
 
   return data as import("./types").MarketplaceOrder;
 }
@@ -1392,17 +1377,17 @@ export async function listMarketplaceProducts(filter?: {
     }
   >
 > {
-  // Query inventory items and profiles
-  const { data: items, error } = await sb()
-    .from("inventory_items")
-    .select("*, profiles:user_id(business_name, shop_code, business_category)")
-    .order("created_at", { ascending: false })
-    .limit(100);
+  const { data: items, error } = await sb().rpc("list_marketplace_catalog");
 
-  if (error || !items) {
-    const { listMarketplaceProducts: localList } = await import("./localApi");
-    return localList(filter);
+  if (error) {
+    if (/could not find the function|schema cache/i.test(error.message || "")) {
+      throw new Error(
+        "Marketplace catalog is unavailable until tenant-isolation migrations are applied."
+      );
+    }
+    throw error;
   }
+  if (!items) return [];
 
   const q = (filter?.query || "").toLowerCase().trim();
   const cat = filter?.category?.toLowerCase().trim();
@@ -1415,9 +1400,8 @@ export async function listMarketplaceProducts(filter?: {
       if (filter?.minPrice != null && price < filter.minPrice) return false;
       if (filter?.maxPrice != null && price > filter.maxPrice) return false;
 
-      const profile = (item.profiles as Record<string, unknown>) || {};
       const itemCat = String(item.category || "").toLowerCase();
-      const shopCat = String(profile.business_category || "").toLowerCase();
+      const shopCat = String(item.shop_category || "").toLowerCase();
 
       if (cat && cat !== "all") {
         if (itemCat !== cat && shopCat !== cat) return false;
@@ -1437,12 +1421,11 @@ export async function listMarketplaceProducts(filter?: {
       return true;
     })
     .map((item: Record<string, unknown>) => {
-      const profile = (item.profiles as Record<string, unknown>) || {};
       return {
-        ...mapInventoryRow(item),
-        shop_name: String(profile.business_name || "Iduka"),
-        shop_code: String(profile.shop_code || "SEL-XXXX"),
-        shop_category: String(profile.business_category || "general_merchandise"),
+        ...mapInventoryRow({ ...item, cost_price: 0 }),
+        shop_name: String(item.shop_name || "Iduka"),
+        shop_code: String(item.shop_code || ""),
+        shop_category: String(item.shop_category || "general_merchandise"),
       };
     });
 }
@@ -1451,35 +1434,55 @@ export async function listMarketplaceStores(
   query?: string,
   category?: string
 ): Promise<Array<import("./types").Profile & { product_count?: number }>> {
-  const { data: profiles, error } = await sb()
-    .from("profiles")
-    .select("*")
-    .order("created_at", { ascending: false });
+  const { data: profiles, error } = await sb().rpc("list_marketplace_storefronts");
 
-  if (error || !profiles) {
-    const { listMarketplaceStores: localList } = await import("./localApi");
-    return localList(query, category);
+  if (error) {
+    if (/could not find the function|schema cache/i.test(error.message || "")) {
+      throw new Error(
+        "Marketplace storefronts are unavailable until tenant-isolation migrations are applied."
+      );
+    }
+    throw error;
   }
+  if (!profiles) return [];
 
   const q = (query || "").toLowerCase().trim();
   const cat = category?.toLowerCase().trim();
 
-  return (profiles as import("./types").Profile[]).filter((p) => {
-    if (cat && cat !== "all") {
-      if ((p.business_category || "").toLowerCase() !== cat) return false;
-    }
-    if (q) {
-      const haystack = [
-        p.business_name || "",
-        p.owner_name || "",
-        p.shop_code || "",
-        p.business_category || "",
-        p.store_address || "",
-      ]
-        .join(" ")
-        .toLowerCase();
-      if (!haystack.includes(q)) return false;
-    }
-    return true;
-  });
+  return (profiles as Array<Record<string, string | null>>)
+    .filter((p) => {
+      if (cat && cat !== "all") {
+        if ((p.business_category || "").toLowerCase() !== cat) return false;
+      }
+      if (q) {
+        const haystack = [
+          p.business_name || "",
+          p.owner_name || "",
+          p.shop_code || "",
+          p.business_category || "",
+          p.store_address || "",
+        ]
+          .join(" ")
+          .toLowerCase();
+        if (!haystack.includes(q)) return false;
+      }
+      return true;
+    })
+    .map((p) => ({
+      id: String(p.user_id || ""),
+      phone: "",
+      phone_normalized: "",
+      display_name: p.owner_name || "",
+      owner_name: p.owner_name,
+      business_name: p.business_name,
+      shop_code: p.shop_code,
+      business_category: p.business_category,
+      store_description: p.store_description,
+      store_logo_url: p.store_logo_url,
+      store_cover_url: p.store_cover_url,
+      store_address: p.store_address,
+      pin_hash: "",
+      created_at: "",
+      updated_at: "",
+    }));
 }

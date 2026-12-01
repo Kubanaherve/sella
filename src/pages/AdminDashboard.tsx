@@ -157,6 +157,8 @@ const AdminDashboardPage = () => {
     </div>
   );
 
+  if (isLoading || !isSuperAdmin) return null;
+
   return (
     <div className="min-h-screen sella-hero-bg pb-10">
       <header className="sella-app-header">

@@ -3,6 +3,7 @@ import path from "node:path";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { planAmountRwf, type BillingInterval, type ProductPlan } from "../lib/planCatalog";
 import { getPaymentProvider } from "../services/payments/getProvider";
+import { paypackSignatureFromHeaders } from "../services/payments/paypackSignature";
 
 type Json = Record<string, unknown>;
 
@@ -76,18 +77,6 @@ async function activateOnce(
     throw new Error("Payment amount does not match the plan");
   }
 
-  const { data: locked } = await sb
-    .from("subscription_payments")
-    .update({
-      status: "completed",
-      verified_at: new Date().toISOString(),
-      admin_notes: "MTN MoMo SUCCESSFUL",
-    })
-    .eq("id", payment.id)
-    .eq("status", "pending")
-    .select("id");
-  if (!locked?.length) return { already: true };
-
   const { data: existing } = await sb
     .from("user_subscriptions")
     .select("current_period_end")
@@ -98,28 +87,87 @@ async function activateOnce(
   const startFrom = current.getTime() > now.getTime() ? current : now;
   const end = new Date(startFrom.getTime() + (interval === "annual" ? 365 : 30) * 86400000);
 
-  await sb.from("user_subscriptions").upsert(
-    {
-      user_id: payment.user_id,
-      plan_tier: interval,
-      product_plan: product,
-      is_pro: product === "pro",
-      status: "active",
-      current_period_start: now.toISOString(),
-      current_period_end: end.toISOString(),
-      auto_renew: true,
-      updated_at: now.toISOString(),
-    },
-    { onConflict: "user_id" }
-  );
-  const proFlag = await sb
-    .from("user_subscriptions")
-    .update({ is_pro: product === "pro" })
-    .eq("user_id", payment.user_id);
-  if (proFlag.error && !/is_pro/i.test(proFlag.error.message)) {
-    throw new Error(proFlag.error.message);
+  const savePlan = async (periodEnd: string, already: boolean) => {
+    const saved = await sb.from("user_subscriptions").upsert(
+      {
+        user_id: payment.user_id,
+        plan_tier: interval,
+        product_plan: product,
+        is_pro: product === "pro",
+        status: "active",
+        current_period_start: now.toISOString(),
+        current_period_end: periodEnd,
+        auto_renew: true,
+        last_payment_id: payment.id,
+        updated_at: now.toISOString(),
+      },
+      { onConflict: "user_id" }
+    );
+    if (saved.error && /last_payment_id|is_pro/i.test(saved.error.message)) {
+      const retry = await sb.from("user_subscriptions").upsert(
+        {
+          user_id: payment.user_id,
+          plan_tier: interval,
+          product_plan: product,
+          status: "active",
+          current_period_start: now.toISOString(),
+          current_period_end: periodEnd,
+          auto_renew: true,
+          updated_at: now.toISOString(),
+        },
+        { onConflict: "user_id" }
+      );
+      if (retry.error) throw new Error(retry.error.message);
+    } else if (saved.error) {
+      throw new Error(saved.error.message);
+    }
+    return { already, current_period_end: periodEnd };
+  };
+
+  const repairWithoutExtending = async () => {
+    const { data: sub } = await sb
+      .from("user_subscriptions")
+      .select("current_period_end, last_payment_id")
+      .eq("user_id", payment.user_id)
+      .maybeSingle();
+    if (sub?.last_payment_id === payment.id && sub.current_period_end) {
+      return { already: true, current_period_end: String(sub.current_period_end) };
+    }
+    const keep = sub?.current_period_end ? String(sub.current_period_end) : end.toISOString();
+    return savePlan(keep, true);
+  };
+
+  const { data: locked, error: lockError } = await sb
+    .from("subscription_payments")
+    .update({
+      status: "completed",
+      verified_at: now.toISOString(),
+      admin_notes: "Paypack SUCCESSFUL",
+      applied_period_end: end.toISOString(),
+    })
+    .eq("id", payment.id)
+    .eq("status", "pending")
+    .select("id");
+  if (lockError && !/applied_period_end/i.test(lockError.message)) {
+    throw new Error(lockError.message);
   }
-  return { already: false, current_period_end: end.toISOString() };
+  if (!locked?.length && !lockError) return repairWithoutExtending();
+  if (lockError) {
+    const { data: relocked, error: relockError } = await sb
+      .from("subscription_payments")
+      .update({
+        status: "completed",
+        verified_at: now.toISOString(),
+        admin_notes: "Paypack SUCCESSFUL",
+      })
+      .eq("id", payment.id)
+      .eq("status", "pending")
+      .select("id");
+    if (relockError) throw new Error(relockError.message);
+    if (!relocked?.length) return repairWithoutExtending();
+  }
+
+  return savePlan(end.toISOString(), false);
 }
 
 export async function handlePaymentInitiate(body: Json, authorization: string): Promise<ApiResult> {
@@ -199,25 +247,65 @@ export async function handlePaymentStatus(referenceId: string, authorization: st
   return { status: 200, body: { referenceId, status: "PENDING", message: "Waiting for PIN approval" } };
 }
 
-export async function handlePaymentWebhook(payload: unknown): Promise<ApiResult> {
-  const provider = getPaymentProvider(serverEnv());
-  const event = await provider.handleWebhook(payload);
-  if (!event.referenceId || event.status === "IGNORED") {
-    return { status: 200, body: { ok: true, ignored: true } };
+export async function handlePaymentWebhook(
+  payload: unknown,
+  meta?: {
+    rawBody?: string;
+    headers?: Record<string, string | string[] | undefined>;
   }
+): Promise<ApiResult> {
+  const env = serverEnv();
+  const secret = String(env.PAYPACK_WEBHOOK_SECRET || "");
+  if (!secret) return { status: 503, body: { error: "Webhook not configured" } };
+  const rawBody =
+    meta?.rawBody ?? (typeof payload === "string" ? payload : JSON.stringify(payload ?? {}));
+  if (!paypackSignatureFromHeaders(secret, meta?.headers || {}, rawBody)) {
+    return { status: 401, body: { error: "Invalid webhook signature" } };
+  }
+
+  const body =
+    payload && typeof payload === "object" ? (payload as Record<string, unknown>) : {};
+  const data =
+    body.data && typeof body.data === "object" ? (body.data as Record<string, unknown>) : body;
+  const event = String(body.event || body.type || "");
+  const status = String(data.status || body.status || "").toLowerCase();
+  const referenceId = String(
+    data.ref || data.reference || data.transaction_id || body.ref || body.referenceId || ""
+  ).trim();
+  if (!referenceId) return { status: 400, body: { error: "Missing payment reference" } };
+
+  const failed =
+    status === "failed" ||
+    status === "cancelled" ||
+    status === "canceled" ||
+    event === "transaction:failed" ||
+    event === "transaction:cancelled";
+  const success =
+    status === "successful" ||
+    status === "success" ||
+    event === "transaction:processed" ||
+    event === "transaction:successful";
+
   const sb = admin();
   const { data: payment } = await sb
     .from("subscription_payments")
     .select("id, user_id, plan_tier, product_plan, amount, status, reference_id")
-    .eq("reference_id", event.referenceId)
+    .or(`external_transaction_id.eq.${referenceId.replace(/[,.()]/g, "")},reference_id.eq.${referenceId.replace(/[,.()]/g, "")}`)
     .maybeSingle();
   if (!payment) return { status: 200, body: { ok: true, missing: true } };
-  if (payment.status === "completed") return { status: 200, body: { ok: true, already: true } };
-  if (event.status !== "SUCCESSFUL") {
-    if (event.status === "FAILED") {
+  if (payment.status === "completed") {
+    const result = await activateOnce(sb, payment);
+    return { status: 200, body: { ok: true, already: true, current_period_end: result.current_period_end } };
+  }
+  if (!success) {
+    if (failed) {
       await sb.from("subscription_payments").update({ status: "rejected" }).eq("id", payment.id).eq("status", "pending");
     }
-    return { status: 200, body: { ok: true, status: event.status } };
+    return { status: 200, body: { ok: true, status: failed ? "FAILED" : "IGNORED" } };
+  }
+  const amount = data.amount != null ? Number(data.amount) : null;
+  if (amount != null && Number.isFinite(amount) && Number(payment.amount) !== amount) {
+    return { status: 400, body: { error: "Amount mismatch" } };
   }
   const result = await activateOnce(sb, payment);
   return { status: 200, body: { ok: true, status: "SUCCESSFUL", already: result.already } };

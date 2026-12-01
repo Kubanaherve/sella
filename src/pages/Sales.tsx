@@ -13,7 +13,8 @@ import { PageHeader } from "@/components/PageHeader";
 import { EmptyState } from "@/components/EmptyState";
 import { ListPageSkeleton } from "@/components/ListPageSkeleton";
 import { Button } from "@/components/ui/button";
-import { toast } from "sonner";
+import { notify } from "@/lib/notify";
+import { ui } from "@/lib/uiLang";
 import {
   Dialog,
   DialogContent,
@@ -131,7 +132,7 @@ const ReportsPage = () => {
       });
     } catch (error) {
       console.error("Fetch reports error:", error);
-      toast.error("Habaye ikosa mu gufata raporo");
+      notify.error("Habaye ikosa mu gufata raporo");
     } finally {
       setLoading(false);
     }
@@ -210,7 +211,7 @@ const ReportsPage = () => {
     link.download = `raporo-${getDateKeyFromIso(new Date().toISOString())}.csv`;
     link.click();
     URL.revokeObjectURL(url);
-    toast.success("Raporo yamanitswe ✨");
+    notify.success("Raporo yamanitswe ✨");
   };
 
   const isToday = (dateStr: string) =>
@@ -218,11 +219,11 @@ const ReportsPage = () => {
 
   const handleClearSalesReportHistory = async () => {
     if (!canWrite) {
-      toast.error("Subscription yarangiye — jya kuri Billing wishyure to clear history");
+      notify.error("Subscription yarangiye — jya kuri Billing wishyure to clear history");
       return;
     }
     if (!/^\d{4}$/.test(clearPin)) {
-      toast.error("Andika PIN y'umuyobozi (imibare 4)");
+      notify.error("Andika PIN y'umuyobozi (imibare 4)");
       return;
     }
     setIsClearingHistory(true);
@@ -232,12 +233,12 @@ const ReportsPage = () => {
 
       setClearPin("");
       setShowClearHistoryModal(false);
-      toast.success("Sales report history yasibwe, watangiye bushya ✨");
+      notify.success("Sales report history yasibwe, watangiye bushya ✨");
       fetchReports();
       window.dispatchEvent(new CustomEvent("paymentMade"));
     } catch (error) {
       console.error("Clear report history error:", error);
-      toast.error("Habaye ikosa mu gusiba report history");
+      notify.error("Habaye ikosa mu gusiba report history");
     } finally {
       setIsClearingHistory(false);
     }
@@ -350,7 +351,7 @@ const ReportsPage = () => {
             icon={TrendingUp}
             title="Nta makuru ahari"
             description="Igurisha cyangwa kwishyura ideni bizagaragara hano."
-            actionLabel="New sale"
+            actionLabel={ui("Igurisha rishya", "New sale")}
             onAction={() => navigate("/new-sale")}
           />
         ) : (

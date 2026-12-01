@@ -1,5 +1,6 @@
 import { corsHeaders, json } from "../_shared/cors.ts";
-import { normalizePhoneE164, phoneDigitsOnly } from "../_shared/phone.ts";
+import { sellaCheckPin, signInAfterPinCheck } from "../_shared/pinAuth.ts";
+import { normalizePhoneE164 } from "../_shared/phone.ts";
 import { adminClient } from "../_shared/supabaseAdmin.ts";
 
 Deno.serve(async (req) => {
@@ -50,14 +51,20 @@ Deno.serve(async (req) => {
       return json({ error: "No account for this phone. Register your shop first." }, 404);
     }
 
-    const digits = phoneDigitsOnly(phone);
-    const password = `sella_${pin}_${digits.slice(-4)}`;
+    let pinResult: Awaited<ReturnType<typeof sellaCheckPin>>;
+    try {
+      pinResult = await sellaCheckPin(sb, profile.user_id, pin);
+    } catch {
+      return json({ error: "Login temporarily unavailable. Try again shortly." }, 503);
+    }
+    if (pinResult !== "ok") {
+      return json({ error: "Phone or PIN is incorrect" }, 401);
+    }
 
-    const { data: sessionData, error: signErr } = await sb.auth.signInWithPassword({
-      email: profile.email,
-      password,
-    });
-    if (signErr) {
+    let sessionData;
+    try {
+      sessionData = await signInAfterPinCheck(sb, profile.user_id, profile.email);
+    } catch {
       return json({ error: "Phone or PIN is incorrect" }, 401);
     }
 

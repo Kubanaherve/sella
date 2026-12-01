@@ -73,21 +73,33 @@ export async function enqueueOutbox(input: {
 }): Promise<OutboxItem> {
   const owner_key = input.owner_key.trim();
   if (!owner_key) throw new Error("Outbox item requires an owner");
-  const now = new Date().toISOString();
-  const item: OutboxItem = {
-    id: uuid(),
-    owner_key,
-    idempotency_key: input.idempotency_key || uuid(),
-    operation: input.operation,
-    payload: input.payload,
-    status: "pending",
-    attempts: 0,
-    last_error: null,
-    created_at: now,
-    updated_at: now,
-  };
-  await db.outbox.put(item);
-  return item;
+  const idempotency_key = input.idempotency_key || uuid();
+  return db.transaction("rw", db.outbox, async () => {
+    const rows = await db.outbox.toArray();
+    const existing = rows.find(
+      (row) =>
+        row.owner_key === owner_key &&
+        row.operation === input.operation &&
+        row.idempotency_key === idempotency_key &&
+        row.status !== "cancelled"
+    );
+    if (existing) return existing;
+    const now = new Date().toISOString();
+    const item: OutboxItem = {
+      id: uuid(),
+      owner_key,
+      idempotency_key,
+      operation: input.operation,
+      payload: input.payload,
+      status: "pending",
+      attempts: 0,
+      last_error: null,
+      created_at: now,
+      updated_at: now,
+    };
+    await db.outbox.put(item);
+    return item;
+  });
 }
 
 const STALE_SYNC_MS = 2 * 60 * 1000;

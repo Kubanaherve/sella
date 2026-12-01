@@ -26,13 +26,11 @@ export async function verifyOwnerPin(pin: string): Promise<boolean> {
     .eq("user_id", userData.user.id)
     .maybeSingle();
   if (error || !profile) return false;
-  const phone = String(profile.phone_normalized || profile.phone || "");
-  if (!phone) return false;
-  const { data, error: pinError } = await sb.functions.invoke("pin-login", {
-    body: { phone, pin: code },
+  const { data, error: pinError } = await sb.rpc("verify_owner_pin", {
+    p_pin: code,
   });
-  if (pinError || !data?.success) return false;
-  return true;
+  if (pinError) return false;
+  return data === "ok";
 }
 
 export async function requireOwnerPin(pin: string): Promise<void> {

@@ -52,6 +52,8 @@ export interface Debt {
   /** Cash handed back at checkout. Omitted on older rows. */
   change_given?: number;
   receipt_number?: string | null;
+  /** Same checkout attempt must not create a second debt. */
+  idempotency_key?: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -225,6 +227,8 @@ export type CreateSaleOrderInput = {
   cashierUserId?: string | null;
   cashierName?: string | null;
   shopId?: string | null;
+  /** Stable across retries of this checkout, including offline replay. */
+  idempotencyKey?: string | null;
   items: Array<{
     inventory_item_id: string;
     item_name: string;

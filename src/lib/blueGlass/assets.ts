@@ -23,6 +23,10 @@ export const BLUE_GLASS_BACK = `<defs>
 <linearGradient id="water" x1=".05" y1="1" x2="1" y2=".1"><stop stop-color="#c3cafa"/><stop offset=".53" stop-color="#a8d4fa"/><stop offset=".83" stop-color="#9bc6f7"/><stop offset="1" stop-color="#d3edff"/></linearGradient>
 <linearGradient id="pill" x2="1" y2=".34"><stop stop-color="#d8d8fa"/><stop offset=".72" stop-color="#b4caf8"/><stop offset="1" stop-color="#a9d2f9"/></linearGradient>
 <linearGradient id="status" x2="1" y2="1"><stop stop-color="#d5e5fc"/><stop offset=".55" stop-color="#e8eef8"/><stop offset="1" stop-color="#cce1f7"/></linearGradient>
+<linearGradient id="statusRed" x2="1" y2="1"><stop stop-color="#fecaca"/><stop offset=".55" stop-color="#fee2e2"/><stop offset="1" stop-color="#fda4a4"/></linearGradient>
+<linearGradient id="statusAmber" x2="1" y2="1"><stop stop-color="#fde68a"/><stop offset=".55" stop-color="#fef3c7"/><stop offset="1" stop-color="#fcd34d"/></linearGradient>
+<linearGradient id="pillRed" x2="1" y2=".34"><stop stop-color="#fecaca"/><stop offset=".72" stop-color="#f87171"/><stop offset="1" stop-color="#ef4444"/></linearGradient>
+<linearGradient id="pillAmber" x2="1" y2=".34"><stop stop-color="#fde68a"/><stop offset=".72" stop-color="#fbbf24"/><stop offset="1" stop-color="#f59e0b"/></linearGradient>
 <linearGradient id="green" x2=".3" y2="1"><stop stop-color="#80d873"/><stop offset="1" stop-color="#278e33"/></linearGradient>
 <linearGradient id="info" x2="1" y2="1"><stop stop-color="#74d0ff"/><stop offset=".51" stop-color="#3c6df8"/><stop offset="1" stop-color="#2c53ef"/></linearGradient>
 <clipPath id="pageClip"><rect x="0" y="5" width="553" height="667" rx="22"/></clipPath>

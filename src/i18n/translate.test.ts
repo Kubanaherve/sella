@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { t } from "@/i18n";
-import { debtReminderMessage } from "@/i18n/customerMessages";
+import { debtPaymentAckMessage, debtReminderMessage } from "@/i18n/customerMessages";
 import { setAppLanguage } from "@/lib/appLanguage";
 import { labels } from "@/lib/kinyarwanda";
 
@@ -43,5 +43,34 @@ describe("catalogue language", () => {
     expect(debtReminderMessage("Isabune", "5 000")).toContain(
       "Muraho mukiliya mwiza twifuzaga kubibutsa"
     );
+  });
+});
+
+
+describe("debtPaymentAckMessage", () => {
+  it("includes customer name, paid amount, and remaining balance in Kinyarwanda", () => {
+    const msg = debtPaymentAckMessage({
+      customerName: "Mukamana",
+      amountPaid: "5,000",
+      balanceRemaining: "2,000",
+      language: "rw",
+    });
+    expect(msg).toContain("Mukamana");
+    expect(msg).toContain("5,000");
+    expect(msg).toContain("2,000");
+    expect(msg).toMatch(/twakiriye/i);
+  });
+
+  it("includes the same facts in English", () => {
+    const msg = debtPaymentAckMessage({
+      customerName: "Mukamana",
+      amountPaid: "5,000",
+      balanceRemaining: "2,000",
+      language: "en",
+    });
+    expect(msg).toContain("Mukamana");
+    expect(msg).toContain("5,000");
+    expect(msg).toContain("2,000");
+    expect(msg.toLowerCase()).toContain("received");
   });
 });

@@ -13,6 +13,9 @@ import {
 import { formatCurrency } from "@/lib/kinyarwanda";
 import { toRwf } from "@/lib/money";
 import type { PaymentMethod } from "@/db/types";
+import { debtPaymentAckMessage } from "@/i18n/customerMessages";
+import { getAppLanguage } from "@/lib/appLanguage";
+import { ui } from "@/lib/uiLang";
 
 interface PaymentModalProps {
   isOpen: boolean;
@@ -45,9 +48,7 @@ const PaymentModal = ({
   const [paymentAmount, setPaymentAmount] = useState<string>(totalAmount.toString());
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("momo");
   const [referenceNumber, setReferenceNumber] = useState("");
-  const [thankYouMessage, setThankYouMessage] = useState(
-    `Thank you very much!! Mugire ibihe byiza.`
-  );
+  const [thankYouMessage, setThankYouMessage] = useState("");
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const attemptKey = useRef(crypto.randomUUID());
@@ -60,28 +61,46 @@ const PaymentModal = ({
       setReferenceNumber("");
       setError("");
       setSubmitting(false);
+      const paid = totalAmount;
+      setThankYouMessage(
+        debtPaymentAckMessage({
+          customerName,
+          amountPaid: String(Math.round(paid)),
+          balanceRemaining: "0",
+          language: getAppLanguage(),
+        })
+      );
     }
     wasOpen.current = isOpen;
-  }, [isOpen, totalAmount]);
+  }, [isOpen, totalAmount, customerName]);
 
   const handleConfirm = async () => {
     if (submitting) return;
     const amount = toRwf(paymentAmount);
     if (!Number.isFinite(amount) || amount <= 0) {
-      setError("Andika umubare w'amafaranga yemewe");
+      setError(ui("Andika umubare w'amafaranga yemewe", "Enter a valid amount"));
       return;
     }
     const due = toRwf(totalAmount);
     if (amount > due) {
-      setError(`Amafaranga ntashobora kurenza ${formatCurrency(due)}`);
+      setError(ui(`Amafaranga ntashobora kurenza ${formatCurrency(due)}`, `Amount cannot exceed ${formatCurrency(due)}`));
       return;
     }
     setError("");
     setSubmitting(true);
     try {
+      const remaining = Math.max(0, due - amount);
+      const message =
+        thankYouMessage.trim() ||
+        debtPaymentAckMessage({
+          customerName,
+          amountPaid: String(Math.round(amount)),
+          balanceRemaining: String(Math.round(remaining)),
+          language: getAppLanguage(),
+        });
       await onConfirm(
         amount,
-        thankYouMessage,
+        message,
         paymentMethod,
         referenceNumber.trim() || null,
         attemptKey.current
@@ -113,9 +132,10 @@ const PaymentModal = ({
     >
       <DialogContent className="sm:max-w-md z-[130] rounded-3xl">
         <DialogHeader>
-          <DialogTitle>Kwishyura kwa {customerName}</DialogTitle>
+          <DialogTitle>{ui(`Kwishyura kwa ${customerName}`, `Payment from ${customerName}`)}</DialogTitle>
           <DialogDescription>
-            Ideni ryose: <strong>{formatCurrency(totalAmount)}</strong>
+            {ui("Ideni ryose:", "Total due:")}{" "}
+            <strong>{formatCurrency(totalAmount)}</strong>
           </DialogDescription>
         </DialogHeader>
 

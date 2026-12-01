@@ -128,10 +128,10 @@ export default function SupportPage() {
               <div className="text-xs text-[#6B7280] mt-1">Direct inquiries & billing questions</div>
             </div>
             <a
-              href="mailto:h.kubana@alustudent.com"
+              href={`mailto:${COMPANY.businessEmail}`}
               className="text-xs font-semibold text-[#0F172A] hover:underline block pt-1"
             >
-              h.kubana@alustudent.com
+              {COMPANY.businessEmail}
             </a>
           </div>
 
@@ -144,7 +144,7 @@ export default function SupportPage() {
               <div className="text-xs text-[#6B7280] mt-1">Sales, stock, customer credit, and billing. Monday – Saturday, 8am – 7pm CAT.</div>
             </div>
             <a
-              href="mailto:h.kubana@alustudent.com"
+              href={`mailto:${COMPANY.businessEmail}`}
               className="text-xs font-semibold text-[#0F172A] hover:underline block pt-1"
             >
               Email the team

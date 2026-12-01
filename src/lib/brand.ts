@@ -36,12 +36,16 @@ export const BRAND = {
   publicGlassHorizontal: "/brand/sella-brand/assets/sella-horizontal-glass-light.svg",
   publicGlassStacked: "/brand/sella-brand/assets/sella-stacked-glass-light.svg",
   publicGlassWordmark: "/brand/sella-brand/assets/sella-wordmark-glass-light.svg",
+  /** Official white mark for black launch surfaces */
+  publicLaunchMark: "/brand/sella-brand/assets/sella-mark-white.svg",
 
   colors: {
     /** Match glossy neon S-bag icon */
     blue: "#1A6FFF",
     blueDeep: "#0B3FCC",
     ink: "#040816",
+    /** Pure black — native + in-app launch field only */
+    launchBlack: "#000000",
     sand: "#F3F7FF",
     accent: "#3B82F6",
     neonCyan: "#5AC8FA",

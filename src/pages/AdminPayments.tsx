@@ -137,6 +137,8 @@ const AdminPaymentsPage = () => {
     "expired_pending",
   ];
 
+  if (isLoading || !isSuperAdmin) return null;
+
   return (
     <div className="min-h-screen sella-hero-bg pb-8">
       <header className="sella-app-header">

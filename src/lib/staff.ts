@@ -58,30 +58,7 @@ export async function findShopByCode(rawCode: string): Promise<ShopInfo> {
     console.warn("Dexie profile lookup warning:", dexieErr);
   }
 
-  // 2. In test environment, call handleLookupShopCode directly for instant testing
-  if (import.meta.env.MODE === "test") {
-    try {
-      const { handleLookupShopCode } = await import("@/server/staffApiHandler");
-      const res = await handleLookupShopCode(shopCode);
-      if (res.ok && res.shop) {
-        return res.shop;
-      }
-      if (!res.ok) {
-        throw new Error(res.error || `Shop Code "${shopCode}" ntibonetse`);
-      }
-    } catch (testErr) {
-      if (
-        testErr instanceof Error &&
-        (testErr.message.includes("Shop Code") ||
-          testErr.message.includes("subscription") ||
-          testErr.message.includes("ntibonetse"))
-      ) {
-        throw testErr;
-      }
-    }
-  }
-
-  // 3. Check network connectivity
+  // 2. Check network connectivity
   if (typeof navigator !== "undefined" && !navigator.onLine) {
     throw new Error("Nta murongo wa interineti uhari. Shyiraho interineti kugira ngo ushake iduka.");
   }

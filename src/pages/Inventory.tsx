@@ -10,7 +10,8 @@ import {
 import type { InventoryItem as DbInventoryItem } from "@/db/types";
 import { useAuth } from "@/contexts/AuthContext";
 import { WriteGate } from "@/components/WriteGate";
-import { toast } from "sonner";
+import { notify } from "@/lib/notify";
+import { ui } from "@/lib/uiLang";
 import {
   Trash2,
   Plus,
@@ -75,7 +76,7 @@ const InventoryPage: React.FC = () => {
       setItems(await listInventory());
     } catch (err) {
       console.error(err);
-      toast.error("Habaye ikosa mu gufata ibintu");
+      notify.error("Habaye ikosa mu gufata ibintu");
     } finally {
       setIsLoading(false);
     }
@@ -145,7 +146,7 @@ const InventoryPage: React.FC = () => {
 
   const handleSaveEdit = async (id: string) => {
     if (!canWrite) {
-      toast.error("Subscription yarangiye — jya kuri Billing wishyure");
+      notify.error(ui("Subscription yarangiye — jya kuri Billing wishyure.", "Subscription expired — open Billing to renew."), { persistent: true });
       return;
     }
     const sellingPrice = parseFloat(editingSellingPrice);
@@ -160,7 +161,7 @@ const InventoryPage: React.FC = () => {
       isNaN(quantity) ||
       quantity < 0
     ) {
-      toast.error("Andika neza amafaranga n'umubare");
+      notify.error("Andika neza amafaranga n'umubare");
       return;
     }
     const previous = [...items];
@@ -184,18 +185,18 @@ const InventoryPage: React.FC = () => {
         quantity,
         barcode,
       });
-      toast.success("Byahinduwe neza");
+      notify.success("Byahinduwe neza");
       setEditingId(null);
       void hapticLight();
     } catch {
       setItems(previous);
-      toast.error("Habaye ikosa mu guhindura");
+      notify.error("Habaye ikosa mu guhindura");
     }
   };
 
   const handleDelete = async (id: string) => {
     if (!canWrite) {
-      toast.error("Subscription yarangiye");
+      notify.error("Subscription yarangiye");
       return;
     }
     if (!confirm("Urashaka gusiba iki kicuruzwa?")) return;
@@ -203,10 +204,10 @@ const InventoryPage: React.FC = () => {
     setItems((prev) => prev.filter((i) => i.id !== id));
     try {
       await deleteInventoryItem(id);
-      toast.success("Byasibwe");
+      notify.success("Byasibwe");
     } catch {
       setItems(previous);
-      toast.error("Habaye ikosa");
+      notify.error("Habaye ikosa");
     }
   };
 
@@ -225,7 +226,7 @@ const InventoryPage: React.FC = () => {
 
   const handleAddItem = async () => {
     if (!canWrite) {
-      toast.error("Subscription yarangiye");
+      notify.error("Subscription yarangiye");
       return;
     }
     const quantity = parseInt(newQuantity, 10);
@@ -240,7 +241,7 @@ const InventoryPage: React.FC = () => {
       isNaN(costPrice) ||
       costPrice < 0
     ) {
-      toast.error("Andika neza izina, amafaranga n'umubare");
+      notify.error("Andika neza izina, amafaranga n'umubare");
       return;
     }
     setIsAdding(true);
@@ -258,13 +259,13 @@ const InventoryPage: React.FC = () => {
         min_order_qty: newMinOrder.trim() ? Number(newMinOrder) : null,
       });
       setItems((prev) => [data, ...prev]);
-      toast.success("Ikintu cyongewe muri stock");
+      notify.success("Ikintu cyongewe muri stock");
       resetAddForm();
       setShowAddForm(false);
       void hapticLight();
     } catch (err) {
       console.error(err);
-      toast.error("Habaye ikosa mu kongera ikintu");
+      notify.error("Habaye ikosa mu kongera ikintu");
     } finally {
       setIsAdding(false);
     }
@@ -292,13 +293,13 @@ const InventoryPage: React.FC = () => {
                     if (!pin) return;
                     const ok = await exitCashierMode(pin);
                     if (!ok) {
-                      toast.error("PIN y'umuyobozi sibyo");
+                      notify.error("PIN y'umuyobozi sibyo");
                       return;
                     }
-                    toast.success("Muvuye muri Cashier Mode (Ububiko bwose buragaragara)");
+                    notify.success("Muvuye muri Cashier Mode (Ububiko bwose buragaragara)");
                   } else {
                     enterCashierMode();
-                    toast.info("Mwinjiye muri Cashier Mode (Inyungu n'ibiciro byo kurangura bihishwe)");
+                    notify.info("Mwinjiye muri Cashier Mode (Margin n'ibiciro byo kurangura bihishwe)");
                   }
                 })();
               }}
@@ -308,7 +309,7 @@ const InventoryPage: React.FC = () => {
                   ? "bg-amber-500/20 text-amber-700 dark:text-amber-300 border border-amber-300/50"
                   : "sella-btn-glass"
               )}
-              title={isCashierMode ? "Gukuraho Cashier Mode" : "Gushyiraho Cashier Mode (Hisha Inyungu)"}
+              title={isCashierMode ? "Gukuraho Cashier Mode" : "Gushyiraho Cashier Mode (Hisha margin)"}
             >
               <ShieldCheck size={14} />
               <span className="hidden sm:inline">
@@ -354,7 +355,10 @@ const InventoryPage: React.FC = () => {
             {!isCashierMode && (
               <div className="mt-3 flex flex-wrap gap-2">
                 <span className="inline-flex items-center rounded-full bg-white/15 px-2.5 py-1 text-[10px] font-bold text-white/95 backdrop-blur-md border border-white/20">
-                  Inyungu {formatCurrency(stats.profit)}
+                  Igiciro cyo kugura {formatCurrency(stats.totalCost)}
+                </span>
+                <span className="inline-flex items-center rounded-full bg-white/15 px-2.5 py-1 text-[10px] font-bold text-white/95 backdrop-blur-md border border-white/20">
+                  Margin ku stock {formatCurrency(stats.profit)}
                 </span>
                 <span className="inline-flex items-center rounded-full bg-white/15 px-2.5 py-1 text-[10px] font-bold text-white/95 backdrop-blur-md border border-white/20">
                   Margin {stats.margin.toFixed(1)}%
@@ -557,7 +561,7 @@ const InventoryPage: React.FC = () => {
                         </div>
                         <div className="glass-sub-card px-2 py-1.5">
                           <p className="text-[9px] text-muted-foreground font-medium">
-                            {isCashierMode ? "Igipimo" : "Inyungu"}
+                            {isCashierMode ? "Igipimo" : "Margin"}
                           </p>
                           {isCashierMode ? (
                             <p className="text-xs font-semibold tabular-nums truncate text-muted-foreground uppercase">
@@ -794,7 +798,7 @@ const InventoryPage: React.FC = () => {
               {newSellingPrice && newCostPrice && (
                 <div className="rounded-xl bg-emerald-400/12 border border-emerald-200/50 px-3 py-2.5 flex justify-between text-sm backdrop-blur-sm">
                   <span className="text-emerald-800/80 flex items-center gap-1.5">
-                    <TrendingUp size={14} /> Inyungu
+                    <TrendingUp size={14} /> Margin
                   </span>
                   <span className="font-bold text-emerald-800 tabular-nums">
                     {formatCurrency(

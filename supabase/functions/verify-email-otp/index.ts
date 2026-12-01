@@ -60,15 +60,21 @@ Deno.serve(async (req) => {
     if (authHeader.startsWith("Bearer ")) {
       const { data: userData } = await sb.auth.getUser(authHeader.slice(7));
       if (userData.user) {
-        await sb
+        const { data: prof } = await sb
           .from("profiles")
-          .update({
-            email,
-            email_normalized: email,
-            email_verified: true,
-            updated_at: new Date().toISOString(),
-          })
-          .eq("user_id", userData.user.id);
+          .select("email_normalized, email")
+          .eq("user_id", userData.user.id)
+          .maybeSingle();
+        const profileEmail = String(prof?.email_normalized || prof?.email || "").toLowerCase();
+        if (profileEmail && profileEmail === email) {
+          await sb
+            .from("profiles")
+            .update({
+              email_verified: true,
+              updated_at: new Date().toISOString(),
+            })
+            .eq("user_id", userData.user.id);
+        }
       }
     }
 

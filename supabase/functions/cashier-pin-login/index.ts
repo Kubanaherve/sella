@@ -4,9 +4,10 @@ import {
   sessionIdFromAccessToken,
   type StaffRosterRow,
 } from "../_shared/cashierJoinGuard.ts";
-import { staffLoginEmail, staffLoginPassword } from "../_shared/cashierPinRotation.ts";
+import { staffLoginEmail } from "../_shared/cashierPinRotation.ts";
+import { sellaCheckPin, signInAfterPinCheck } from "../_shared/pinAuth.ts";
 import { normalizePhoneE164 } from "../_shared/phone.ts";
-import { adminClient, sessionClient } from "../_shared/supabaseAdmin.ts";
+import { adminClient } from "../_shared/supabaseAdmin.ts";
 
 function normalizeShopCode(raw: string): string {
   let clean = (raw || "").trim().toUpperCase().replace(/[^A-Z0-9-]/g, "");
@@ -92,46 +93,44 @@ Deno.serve(async (req) => {
     );
     if (!decision.ok) return json({ ok: false, error: decision.error }, decision.status);
 
-    // 4. Authenticate cashier
+    // 4. Authenticate cashier (PIN checked server-side; Auth password is random)
     const staffEmail = staffLoginEmail(cleanCode, phone);
-    const staffPassword = staffLoginPassword(pin, phone);
-
-    if (staffRow?.auth_user_id) {
-      const { error: metaErr } = await sb.auth.admin.updateUserById(staffRow.auth_user_id, {
-        app_metadata: { role: "cashier" },
-      });
-      if (metaErr) {
-        return json({ ok: false, error: "Kwinjira byahagaritswe gato. Ongera ugerageze." }, 503);
-      }
+    let authUserId = staffRow?.auth_user_id || null;
+    if (!authUserId) {
+      const { data: userList } = await sb.auth.admin.listUsers({ page: 1, perPage: 200 });
+      const match = (userList?.users || []).find(
+        (u) => u.email?.toLowerCase() === staffEmail.toLowerCase()
+      );
+      authUserId = match?.id || null;
     }
-
-    let { data: sessionData, error: signErr } = await sessionClient().auth.signInWithPassword({
-      email: staffEmail,
-      password: staffPassword,
-    });
-
-    if (signErr || !sessionData.session?.access_token || !sessionData.user) {
+    if (!authUserId) {
       return json({ ok: false, error: "PIN ntabwo ariyo! Ongera ugerageze." }, 401);
     }
 
-    if (!staffRow?.auth_user_id) {
-      const { error: metaErr } = await sb.auth.admin.updateUserById(sessionData.user.id, {
-        app_metadata: { role: "cashier" },
-      });
-      if (metaErr) {
-        await sb.auth.admin.signOut(sessionData.session.access_token, "global");
-        return json({ ok: false, error: "Kwinjira byahagaritswe gato. Ongera ugerageze." }, 503);
+    try {
+      const pinResult = await sellaCheckPin(sb, authUserId, pin);
+      if (pinResult !== "ok") {
+        return json({ ok: false, error: "PIN ntabwo ariyo! Ongera ugerageze." }, 401);
       }
-      await sb.auth.admin.signOut(sessionData.session.access_token, "global");
-      const again = await sessionClient().auth.signInWithPassword({
-        email: staffEmail,
-        password: staffPassword,
-      });
-      sessionData = again.data;
-      signErr = again.error;
-      if (signErr || !sessionData.session?.access_token || !sessionData.user) {
-        return json({ ok: false, error: "Kwinjira byahagaritswe gato. Ongera ugerageze." }, 503);
-      }
+    } catch {
+      return json({ ok: false, error: "Kwinjira byahagaritswe gato. Ongera ugerageze." }, 503);
+    }
+
+    const { error: metaErr } = await sb.auth.admin.updateUserById(authUserId, {
+      app_metadata: { role: "cashier" },
+    });
+    if (metaErr) {
+      return json({ ok: false, error: "Kwinjira byahagaritswe gato. Ongera ugerageze." }, 503);
+    }
+
+    let sessionData;
+    try {
+      sessionData = await signInAfterPinCheck(sb, authUserId, staffEmail);
+    } catch {
+      return json({ ok: false, error: "PIN ntabwo ariyo! Ongera ugerageze." }, 401);
+    }
+    if (!sessionData.session?.access_token || !sessionData.user) {
+      return json({ ok: false, error: "Kwinjira byahagaritswe gato. Ongera ugerageze." }, 503);
     }
 
     const authUser = sessionData.user;

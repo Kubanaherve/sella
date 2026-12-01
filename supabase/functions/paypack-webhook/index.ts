@@ -5,11 +5,30 @@ import {
   markPaymentFailed,
 } from "../_shared/subscriptionActivate.ts";
 
-function secretsEqual(a: string, b: string): boolean {
-  if (a.length !== b.length) return false;
+async function digest(value: string): Promise<Uint8Array> {
+  const bytes = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
+  return new Uint8Array(bytes);
+}
+
+async function secretsEqual(a: string, b: string): Promise<boolean> {
+  if (!a || !b) return false;
+  const left = await digest(a);
+  const right = await digest(b);
   let out = 0;
-  for (let i = 0; i < a.length; i++) out |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  for (let i = 0; i < left.length; i++) out |= left[i] ^ right[i];
   return out === 0;
+}
+
+async function hmacHex(secret: string, body: string): Promise<string> {
+  const key = await crypto.subtle.importKey(
+    "raw",
+    new TextEncoder().encode(secret),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign"]
+  );
+  const sig = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(body));
+  return [...new Uint8Array(sig)].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 
 function extractProvidedSecret(req: Request): string {
@@ -32,12 +51,16 @@ Deno.serve(async (req) => {
       console.error("PAYPACK_WEBHOOK_SECRET is not set — rejecting webhook");
       return json({ error: "Webhook not configured" }, 503);
     }
+    const rawBody = await req.text();
     const provided = extractProvidedSecret(req);
-    if (!provided || !secretsEqual(provided, secret)) {
+    const mac = await hmacHex(secret, rawBody);
+    const authentic =
+      (await secretsEqual(provided, secret)) || (await secretsEqual(provided, mac));
+    if (!authentic) {
       return json({ error: "Invalid webhook signature" }, 401);
     }
 
-    const payload = await req.json();
+    const payload = JSON.parse(rawBody || "{}");
     const event = String(payload.event || payload.type || "");
     const data = payload.data || payload;
     const status = String(data.status || payload.status || "").toLowerCase();
@@ -107,42 +130,35 @@ Deno.serve(async (req) => {
     const clientId = Deno.env.get("PAYPACK_CLIENT_ID") || "";
     const clientSecret = Deno.env.get("PAYPACK_CLIENT_SECRET") || "";
     if (clientId && clientSecret && Deno.env.get("PAYPACK_REVERIFY") === "true") {
-      try {
-        const authRes = await fetch(
-          "https://payments.paypack.rw/api/auth/agents/authorize",
-          {
-            method: "POST",
-            headers: { "Content-Type": "application/json", Accept: "application/json" },
-            body: JSON.stringify({ client_id: clientId, client_secret: clientSecret }),
-          }
-        );
-        const authJson = await authRes.json();
-        const token = authJson.access || authJson.access_token || authJson.token;
-        if (token) {
-          const evRes = await fetch(
-            `https://payments.paypack.rw/api/transactions/events?ref=${encodeURIComponent(ref)}`,
-            {
-              headers: {
-                Authorization: `Bearer ${token}`,
-                Accept: "application/json",
-              },
-            }
-          );
-          if (evRes.ok) {
-            const evJson = await evRes.json();
-            const rows = Array.isArray(evJson) ? evJson : evJson?.transactions || evJson?.data || [];
-            const okRow = (rows as { status?: string }[]).some((r) => {
-              const s = String(r.status || "").toLowerCase();
-              return s === "successful" || s === "success";
-            });
-            if (!okRow && Array.isArray(rows) && rows.length > 0) {
-              return json({ error: "Paypack re-verify failed", detail: evJson }, 400);
-            }
-          }
+      const authRes = await fetch(
+        "https://payments.paypack.rw/api/auth/agents/authorize",
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json", Accept: "application/json" },
+          body: JSON.stringify({ client_id: clientId, client_secret: clientSecret }),
         }
-      } catch (e) {
-        console.error("Paypack re-verify error", e);
-      }
+      );
+      if (!authRes.ok) return json({ error: "Paypack re-verify failed" }, 400);
+      const authJson = await authRes.json();
+      const token = authJson.access || authJson.access_token || authJson.token;
+      if (!token) return json({ error: "Paypack re-verify failed" }, 400);
+      const evRes = await fetch(
+        `https://payments.paypack.rw/api/transactions/events?ref=${encodeURIComponent(ref)}`,
+        {
+          headers: {
+            Authorization: `Bearer ${token}`,
+            Accept: "application/json",
+          },
+        }
+      );
+      if (!evRes.ok) return json({ error: "Paypack re-verify failed" }, 400);
+      const evJson = await evRes.json();
+      const rows = Array.isArray(evJson) ? evJson : evJson?.transactions || evJson?.data || [];
+      const okRow = (rows as { status?: string }[]).some((r) => {
+        const s = String(r.status || "").toLowerCase();
+        return s === "successful" || s === "success";
+      });
+      if (!okRow) return json({ error: "Paypack re-verify failed" }, 400);
     }
 
     const result = await activateFromPayment(sb, payment, {

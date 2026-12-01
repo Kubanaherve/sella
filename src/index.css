@@ -216,6 +216,68 @@
     --sella-safe-bottom-floor: 12px;
   }
 
+  /* Android cold start stays black until the first screen paints. */
+  html.sella-native-boot,
+  html.sella-native-boot body,
+  html.sella-native-boot #root {
+    background-color: #000000 !important;
+  }
+
+  .sella-launch-enter {
+    min-height: 100dvh;
+    background: #000000;
+  }
+
+  .sella-launch-enter__stage {
+    min-height: 100dvh;
+    opacity: 0;
+    transform: scale(0.96);
+  }
+
+  html.sella-revealed .sella-launch-enter__stage {
+    animation: sella-launch-reveal 520ms var(--sella-ease) forwards;
+  }
+
+  html.sella-revealed .sella-launch-enter__stage.sella-launch-enter__stage--settled {
+    opacity: 1;
+    transform: none;
+    animation: none;
+  }
+
+  .sella-launch-handoff {
+    animation: sella-launch-reveal 420ms var(--sella-ease) both;
+  }
+
+  .sella-language-welcome {
+    padding-top: max(1.5rem, var(--sella-safe-top));
+    padding-bottom: max(1.5rem, var(--sella-safe-bottom));
+  }
+
+  @keyframes sella-launch-reveal {
+    0% {
+      opacity: 0;
+      transform: scale(0.96);
+    }
+    80% {
+      opacity: 1;
+      transform: scale(1);
+    }
+    100% {
+      opacity: 1;
+      transform: none;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .sella-launch-enter__stage,
+    html.sella-revealed .sella-launch-enter__stage,
+    .sella-launch-handoff {
+      opacity: 1;
+      transform: none;
+      animation: none;
+    }
+  }
+
   html.sella-ios-chrome {
     /* Home-indicator floor when env() is missing */
     --sella-safe-bottom-floor: 20px;
@@ -953,60 +1015,48 @@
   25%, 75% { opacity: 0; }
 }
 
-/* ── Sella splash (stage 2) — white + liquid glass write ──────────── */
-.sella-splash-root {
-  transition: opacity 320ms var(--sella-ease);
+/* ── Shared launch splash (black + white mark) ─────────────────────── */
+.sella-launch-splash {
+  background: #000000;
+  transition: opacity 280ms var(--sella-ease);
 }
 
-.sella-splash-root--light {
-  background: radial-gradient(circle at 50% 35%, #0c204d 0%, #060e22 70%, #030712 100%);
-}
-
-.sella-splash-root--dark {
-  background: radial-gradient(circle at 50% 35%, #0c204d 0%, #040816 70%, #02040a 100%);
-}
-
-.sella-splash-root--out {
+.sella-launch-splash--out {
   opacity: 0;
   pointer-events: none;
 }
 
-.sella-splash-light-atmosphere {
-  background:
-    radial-gradient(ellipse 95% 65% at 10% 6%, rgba(90, 200, 250, 0.72), transparent 56%),
-    radial-gradient(ellipse 85% 60% at 94% 94%, rgba(26, 111, 255, 0.55), transparent 54%),
-    radial-gradient(ellipse 75% 55% at 48% 40%, rgba(11, 63, 204, 0.22), transparent 66%),
-    radial-gradient(ellipse 60% 45% at 80% 18%, rgba(90, 200, 250, 0.4), transparent 60%),
-    linear-gradient(165deg, #cfe4ff 0%, #a8cbff 45%, #8fb8ff 72%, #7aa8ff 100%);
-}
-
-.sella-splash-dark-atmosphere {
-  background:
-    radial-gradient(ellipse 95% 65% at 12% 8%, rgba(90, 200, 250, 0.28), transparent 55%),
-    radial-gradient(ellipse 85% 60% at 90% 90%, rgba(26, 111, 255, 0.35), transparent 52%),
-    radial-gradient(ellipse 70% 50% at 50% 40%, rgba(11, 63, 204, 0.4), transparent 65%),
-    linear-gradient(165deg, #040816 0%, #0a1a44 42%, #0b3fcc 100%);
-}
-
-.sella-splash-mark {
-  animation: sella-mark-in 0.55s var(--sella-ease) both;
-}
-
-.sella-logo-stage {
+.sella-launch-splash__mark {
   opacity: 0;
-  transform: scale(0.88) translateY(10px);
-  pointer-events: none;
-  transition:
-    opacity 480ms var(--sella-ease),
-    transform 480ms var(--sella-ease);
+  transform: scale(0.96);
+  will-change: opacity, transform;
 }
 
-.sella-logo-stage--in {
-  opacity: 1;
-  transform: scale(1) translateY(0);
-  pointer-events: auto;
+.sella-launch-splash__mark--in {
+  animation: sella-launch-mark-in 520ms var(--sella-ease) forwards;
 }
 
+@keyframes sella-launch-mark-in {
+  0% {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+  80% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.sella-launch-mark {
+  display: block;
+  flex-shrink: 0;
+}
+
+/* Logo mark used outside splash (auth, marketing) */
 .sella-logo-mark {
   position: relative;
   z-index: 1;
@@ -1022,30 +1072,7 @@
   z-index: 0;
 }
 
-.sella-glass-script {
-  animation: sella-glass-script-in 0.9s var(--sella-ease) 0.35s both;
-  filter: drop-shadow(0 0 28px rgba(90, 200, 250, 0.35));
-}
-
-.sella-glass-script-write {
-  animation: sella-glass-script-in 0.85s var(--sella-ease) both;
-  filter: drop-shadow(0 10px 28px rgba(11, 63, 204, 0.28));
-}
-
-@keyframes sella-glass-script-in {
-  from {
-    opacity: 0;
-    transform: translateY(16px) scale(0.92);
-    filter: blur(10px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-    filter: blur(0);
-  }
-}
-
-/* Liquid-glass wordmark write reveal (clip left → right) */
+/* Liquid-glass wordmark (non-splash surfaces) */
 .sella-signature {
   overflow: visible;
 }
@@ -1078,87 +1105,6 @@
 .sella-signature--instant .sella-signature-write {
   clip-path: inset(0 0 0 0);
   animation: none;
-}
-
-.sella-signature-settle {
-  animation: sella-signature-settle 0.4s var(--sella-ease) both;
-}
-
-@keyframes sella-signature-settle {
-  from {
-    transform: scale(1.02);
-  }
-  to {
-    transform: scale(1);
-  }
-}
-
-.sella-splash-progress {
-  width: min(70vw, 240px);
-  opacity: 1;
-  transition: opacity 280ms var(--sella-ease);
-}
-
-.sella-splash-progress--run {
-  opacity: 1;
-}
-
-.sella-splash-progress--fade {
-  opacity: 0;
-  transition: opacity 420ms var(--sella-ease);
-}
-
-.sella-splash-progress-track {
-  height: 3px;
-  border-radius: 999px;
-  background: rgba(26, 111, 255, 0.12);
-  overflow: hidden;
-}
-
-.sella-splash-progress-fill {
-  height: 100%;
-  width: 0;
-  border-radius: inherit;
-  background: linear-gradient(90deg, #0b3fcc, #1a6fff 55%, #5ac8fa);
-  box-shadow: 0 0 12px rgba(90, 200, 250, 0.45);
-}
-
-.sella-splash-progress--run .sella-splash-progress-fill {
-  animation: sella-progress-fill 1.45s var(--sella-ease) 0.12s forwards;
-}
-
-@keyframes sella-progress-fill {
-  0% { width: 0%; }
-  70% { width: 78%; }
-  100% { width: 100%; }
-}
-
-.sella-splash-tag {
-  animation: sella-tag-in 0.4s var(--sella-ease) both;
-}
-
-@keyframes sella-mark-in {
-  from {
-    opacity: 0;
-    transform: scale(0.9) translateY(8px);
-  }
-  to {
-    opacity: 1;
-    transform: scale(1) translateY(0);
-  }
-}
-
-@keyframes sella-tag-in {
-  from {
-    opacity: 0;
-    transform: translateY(6px);
-    letter-spacing: 0.4em;
-  }
-  to {
-    opacity: 0.9;
-    transform: translateY(0);
-    letter-spacing: 0.32em;
-  }
 }
 
 /* Interactive feedback helpers */
@@ -2065,34 +2011,100 @@ html.sella-desktop :focus-visible {
 @media (prefers-reduced-motion: reduce) {
   .sella-page-enter,
   .sella-fab-menu,
-  .sella-splash-mark,
-  .sella-logo-stage,
+  .sella-launch-splash__mark,
   .sella-signature-write,
-  .sella-signature-settle,
-  .sella-splash-tag,
-  .sella-splash-progress-fill,
   .sella-card-enter {
     animation: none !important;
     transition: none !important;
   }
 
-  .sella-logo-stage,
-  .sella-logo-stage--in {
+  .sella-launch-splash__mark,
+  .sella-launch-splash__mark--in {
     opacity: 1;
     transform: none;
-    pointer-events: auto;
   }
 
   .sella-signature-write {
     clip-path: inset(0 0 0 0) !important;
   }
 
-  .sella-splash-progress-fill {
-    width: 100% !important;
-  }
-
   .sella-stagger > * {
     animation-delay: 0ms !important;
+  }
+}
+
+/* ── Glass notification stack (Sonner) ──────────────────────────────── */
+.sella-toaster {
+  --sella-toast-safe-top: max(0.75rem, env(safe-area-inset-top, 0px));
+  z-index: 300 !important;
+}
+
+.sella-toaster[data-y-position="top"] {
+  top: calc(var(--sella-toast-safe-top) + 0.25rem) !important;
+}
+
+.sella-glass-toast {
+  background: rgba(255, 255, 255, 0.78) !important;
+  backdrop-filter: blur(16px) saturate(1.2);
+  -webkit-backdrop-filter: blur(16px) saturate(1.2);
+  border: 1px solid rgba(255, 255, 255, 0.55) !important;
+  box-shadow:
+    0 8px 28px rgba(15, 23, 42, 0.12),
+    inset 0 1px 0 rgba(255, 255, 255, 0.65) !important;
+  border-radius: 14px !important;
+  color: #0f172a !important;
+  padding: 12px 14px !important;
+  gap: 8px !important;
+  max-width: min(92vw, 380px) !important;
+}
+
+.dark .sella-glass-toast {
+  background: rgba(15, 23, 42, 0.78) !important;
+  border-color: rgba(148, 163, 184, 0.28) !important;
+  box-shadow: 0 10px 32px rgba(0, 0, 0, 0.35) !important;
+  color: #f8fafc !important;
+}
+
+.sella-glass-toast__title {
+  font-size: 0.875rem !important;
+  font-weight: 600 !important;
+  letter-spacing: -0.01em;
+  line-height: 1.35 !important;
+}
+
+.sella-glass-toast__desc {
+  font-size: 0.8125rem !important;
+  line-height: 1.4 !important;
+  opacity: 0.85;
+}
+
+.sella-glass-toast--success {
+  border-left: 3px solid #16a34a !important;
+}
+
+.sella-glass-toast--error {
+  border-left: 3px solid #dc2626 !important;
+}
+
+.sella-glass-toast--warning {
+  border-left: 3px solid #d97706 !important;
+}
+
+.sella-glass-toast--info {
+  border-left: 3px solid #1a6fff !important;
+}
+
+@media (max-width: 767px) {
+  .sella-toaster[data-y-position="bottom"] {
+    bottom: calc(4.5rem + env(safe-area-inset-bottom, 0px)) !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sella-glass-toast,
+  [data-sonner-toast] {
+    animation: none !important;
+    transition: opacity 160ms linear !important;
   }
 }
 

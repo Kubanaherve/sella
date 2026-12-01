@@ -41,11 +41,19 @@ export type VolumeDebt = {
   created_at: string;
 };
 
-/** Sale-line gross minus basket discounts recorded on debts for the same window. */
+export type VolumeRefund = {
+  amount: number;
+  /** Cash handed back. Credit reductions stay on the debt balance and are not cash. */
+  cash_reversed?: number | null;
+  created_at: string;
+};
+
+/** Sale-line gross minus basket discounts and recorded returns for the same window. */
 export function netSalesVolume(
   sales: VolumeSale[],
   debts: VolumeDebt[],
-  include: (iso: string) => boolean = () => true
+  include: (iso: string) => boolean = () => true,
+  refunds: VolumeRefund[] = []
 ): number {
   const gross = sumRwf(
     sales.filter((s) => include(s.created_at)).map((s) => lineTotal(s.sale_price, s.quantity))
@@ -55,7 +63,10 @@ export function netSalesVolume(
       .filter((d) => include(d.created_at))
       .map((d) => Math.max(0, toRwf(d.discount_amount || 0)))
   );
-  return Math.max(0, gross - discounts);
+  const returned = sumRwf(
+    refunds.filter((r) => include(r.created_at)).map((r) => Math.max(0, toRwf(r.amount)))
+  );
+  return Math.max(0, gross - discounts - returned);
 }
 
 export type LedgerDailyReport = {
@@ -77,6 +88,7 @@ export function buildLedgerDailyReports(input: {
   sales: VolumeSale[];
   payments: Array<{ amount: number; created_at: string }>;
   debts: VolumeDebt[];
+  refunds?: VolumeRefund[];
 }): LedgerDailyReport[] {
   const map: Record<string, LedgerDailyReport> = {};
   const ensure = (date: string) => {
@@ -123,6 +135,17 @@ export function buildLedgerDailyReports(input: {
     const amt = toRwf(payment.amount);
     row.debtsCollected += amt;
     row.receivedTotal += amt;
+  }
+
+  for (const refund of input.refunds || []) {
+    const key = calendarDateKeyInKigali(refund.created_at);
+    if (!key) continue;
+    const row = ensure(key);
+    const amount = Math.max(0, toRwf(refund.amount));
+    const cash = Math.max(0, toRwf(refund.cash_reversed || 0));
+    row.cashSales = Math.max(0, row.cashSales - amount);
+    row.accrualNewBusiness = Math.max(0, row.accrualNewBusiness - amount);
+    row.receivedTotal = Math.max(0, row.receivedTotal - cash);
   }
 
   return Object.values(map).sort((a, b) => b.date.localeCompare(a.date));

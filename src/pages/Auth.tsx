@@ -3,7 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { labels } from "@/lib/kinyarwanda";
-import { toast } from "sonner";
+import { notify } from "@/lib/notify";
 import { Phone, Lock, Plus, X, Mail, Copy, CheckCircle2, Store, List, Package, TrendingUp } from "lucide-react";
 import { PinDialPad } from "@/components/PinDialPad";
 import { BrandMark } from "@/components/BrandMark";
@@ -218,7 +218,7 @@ const AuthPage = () => {
       return status;
     } catch {
       setNameStatus("idle");
-      toast.error(
+      notify.error(
         t("Ntibashoboye kugenzura izina — ongera ugerageze", "Could not check shop name — try again")
       );
       return "idle";
@@ -227,36 +227,36 @@ const AuthPage = () => {
 
   const registerShop = async () => {
     if (!businessName.trim()) {
-      toast.error(t("Andika izina ry'ubucuruzi", "Enter shop name"));
+      notify.error(t("Andika izina ry'ubucuruzi", "Enter shop name"));
       return;
     }
     const availability = await checkShopName(businessName);
     if (availability === "taken") {
-      toast.error(t("Iri zina ryarafashwe — hitamo irindi", "This shop name is taken — choose another"));
+      notify.error(t("Iri zina ryarafashwe — hitamo irindi", "This shop name is taken — choose another"));
       return;
     }
     if (availability !== "ok") {
-      toast.error(t("Gerageza izina ry'ubucuruzi nanone", "Please verify the shop name again"));
+      notify.error(t("Gerageza izina ry'ubucuruzi nanone", "Please verify the shop name again"));
       return;
     }
     if (!ownerName.trim()) {
-      toast.error(t("Andika izina ryawe", "Enter your name"));
+      notify.error(t("Andika izina ryawe", "Enter your name"));
       return;
     }
     if (!isValidEmail(email)) {
-      toast.error(t("Andika email neza", "Enter a valid email"));
+      notify.error(t("Andika email neza", "Enter a valid email"));
       return;
     }
     if (!e164 || e164.length < 12) {
-      toast.error(t("Andika numero neza", "Enter a valid phone"));
+      notify.error(t("Andika numero neza", "Enter a valid phone"));
       return;
     }
     if (!/^\d{4}$/.test(pin)) {
-      toast.error(t("PIN igomba kuba imibare 4", "PIN must be 4 digits"));
+      notify.error(t("PIN igomba kuba imibare 4", "PIN must be 4 digits"));
       return;
     }
     if (pin !== confirmPin) {
-      toast.error(t("PIN ntihura", "PINs do not match"));
+      notify.error(t("PIN ntihura", "PINs do not match"));
       return;
     }
 
@@ -272,7 +272,7 @@ const AuthPage = () => {
           email: normalizeEmail(email),
         });
         if ("error" in result) {
-          toast.error(result.error);
+          notify.error(result.error);
           return;
         }
         const shopCode = result.profile.shop_code || "LOCAL";
@@ -308,11 +308,11 @@ const AuthPage = () => {
       setEmailOtp("");
       setEmailOtpSent(true);
       setStep("email_otp");
-      toast.success(
+      notify.success(
         t("Twakoherereje code kuri email yawe", "We sent a 6-digit code to your email")
       );
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Registration failed");
+      notify.error(e instanceof Error ? e.message : "Registration failed");
     } finally {
       setIsLoading(false);
     }
@@ -320,7 +320,7 @@ const AuthPage = () => {
 
   const completeCloudRegister = async () => {
     if (!/^\d{6}$/.test(emailOtp.trim())) {
-      toast.error(t("Andika code y'imibare 6", "Enter the 6-digit email code"));
+      notify.error(t("Andika code y'imibare 6", "Enter the 6-digit email code"));
       return;
     }
     setIsLoading(true);
@@ -381,9 +381,9 @@ const AuthPage = () => {
         emailSent: Boolean(data.welcome_email_sent),
       });
       setStep("confirm");
-      toast.success(t("Shop yaremwe!", "Shop created!"));
+      notify.success(t("Shop yaremwe!", "Shop created!"));
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Registration failed");
+      notify.error(e instanceof Error ? e.message : "Registration failed");
     } finally {
       setIsLoading(false);
     }
@@ -393,7 +393,7 @@ const AuthPage = () => {
     if (isLoading) return;
     const phone = selectedAccount?.phone || e164;
     if (!phone) {
-      toast.error(t("Andika numero", "Enter phone number"));
+      notify.error(t("Andika numero", "Enter phone number"));
       return;
     }
     setIsLoading(true);
@@ -421,7 +421,7 @@ const AuthPage = () => {
         }
         setCashierModeActive(true);
         setAppUnlocked(true);
-        toast.success(
+        notify.success(
           t(
             `Murakaza neza, ${selectedAccount.displayName}!`,
             `Welcome back, ${selectedAccount.displayName}!`
@@ -505,7 +505,7 @@ const AuthPage = () => {
         shopName: prof?.business_name || selectedAccount?.shopName,
         email: prof?.email || selectedAccount?.email,
       });
-      toast.success(t("Murakaza neza!", "Welcome back!"));
+      notify.success(t("Murakaza neza!", "Welcome back!"));
       navigate("/dashboard");
     } catch (e) {
       const raw = e instanceof Error ? e.message : "";
@@ -551,8 +551,14 @@ const AuthPage = () => {
 
   if (isCheckingAuth) {
     return (
-      <div className="min-h-screen sella-hero-bg flex items-center justify-center">
-        <div className="w-10 h-10 border-4 border-[#1A6FFF]/25 border-t-[#1A6FFF] rounded-full animate-spin" />
+      <div className="min-h-screen flex flex-col items-center justify-center gap-4 bg-[#FAFAFA] text-[#0F172A]">
+        <div
+          className="h-10 w-10 rounded-full border-2 border-[#1A6FFF]/25 border-t-[#1A6FFF] animate-spin"
+          aria-hidden
+        />
+        <p className="text-sm font-medium text-[#64748B]">
+          {t("Tegereza...", "Please wait...")}
+        </p>
       </div>
     );
   }
@@ -560,20 +566,20 @@ const AuthPage = () => {
   const submitCashierShopCode = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!cashierShopCode.trim()) {
-      toast.error(t("Andika Shop Code y'iduka", "Enter the store Shop Code"));
+      notify.error(t("Andika Shop Code y'iduka", "Enter the store Shop Code"));
       return;
     }
     if (!cashierPhone.trim()) {
-      toast.error(t("Andika numero ya telefone yawe", "Enter your phone number"));
+      notify.error(t("Andika numero ya telefone yawe", "Enter your phone number"));
       return;
     }
     if (!cashierName.trim()) {
-      toast.error(t("Andika izina ryawe", "Enter your name"));
+      notify.error(t("Andika izina ryawe", "Enter your name"));
       return;
     }
     const cleanPhone = normalizePhoneE164(cashierPhone);
     if (!cleanPhone) {
-      toast.error(t("Numero ya telefone ntiyemewe", "Invalid phone number"));
+      notify.error(t("Numero ya telefone ntiyemewe", "Invalid phone number"));
       return;
     }
     setIsLoading(true);
@@ -583,11 +589,11 @@ const AuthPage = () => {
       setCashierFirstPin("");
       setPinError(null);
       setStep("cashier_set_pin");
-      toast.success(
+      notify.success(
         t(`Iduka ribonetse: ${shop.businessName}`, `Shop found: ${shop.businessName}`)
       );
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Shop Code ntibonetse");
+      notify.error(err instanceof Error ? err.message : "Shop Code ntibonetse");
     } finally {
       setIsLoading(false);
     }
@@ -614,7 +620,7 @@ const AuthPage = () => {
       return;
     }
     if (!verifiedShop) {
-      toast.error("Shop details missing");
+      notify.error(t("Amakuru y'iduka arabura", "Shop details missing"));
       setStep("cashier_shop_code");
       return;
     }
@@ -649,7 +655,7 @@ const AuthPage = () => {
         isStaff: true,
       });
 
-      toast.success(
+      notify.success(
         t(
           `Murakaza neza mu iduka, ${staff.name}!`,
           `Welcome to the shop, ${staff.name}!`
@@ -657,7 +663,7 @@ const AuthPage = () => {
       );
       navigate("/new-sale");
     } catch (err) {
-      toast.error(
+      notify.error(
         err instanceof Error ? err.message : "Ntibyashobotse gushyiraho PIN"
       );
       setPinResetToken((n) => n + 1);
@@ -706,7 +712,7 @@ const AuthPage = () => {
               className="mt-2 text-xs text-primary inline-flex items-center gap-1"
               onClick={async () => {
                 await navigator.clipboard.writeText(confirmData.shopCode);
-                toast.success(t("Byakopowe", "Copied"));
+                notify.success(t("Byakopowe", "Copied"));
               }}
             >
               <Copy size={12} /> {t("Kopora code", "Copy code")}
@@ -991,7 +997,7 @@ const AuthPage = () => {
             className="w-full btn-gold h-11"
             disabled={!phoneLocal || isLoading}
             onClick={() => {
-              if (!e164) return toast.error(t("Numero ntiyemewe", "Invalid phone"));
+              if (!e164) return notify.error(t("Numero ntiyemewe", "Invalid phone"));
               setSelectedAccount(accountForPhoneLogin(e164));
               setPinError(null);
               setStep("pin");

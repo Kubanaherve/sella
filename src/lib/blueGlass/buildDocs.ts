@@ -21,7 +21,9 @@ import {
 
 function formatDocDate(iso: string, lang: AppLanguage): string {
   try {
-    return new Date(iso).toLocaleDateString(dateLocale(lang), {
+    const raw = /^\d{4}-\d{2}-\d{2}$/.test(iso) ? `${iso}T12:00:00` : iso;
+    return new Date(raw).toLocaleDateString(dateLocale(lang), {
+      weekday: "short",
       day: "numeric",
       month: "short",
       year: "numeric",

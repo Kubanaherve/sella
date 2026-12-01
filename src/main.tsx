@@ -5,6 +5,9 @@ import { Capacitor } from "@capacitor/core";
 import { initSafeAreaChrome } from "./lib/safeArea";
 import { bootstrapAppearance } from "./contexts/ThemeContext";
 import { applyDocumentLanguage, getAppLanguage } from "./lib/appLanguage";
+import { applyNativeChrome } from "./lib/nativeChrome";
+import { hideNativeSplash } from "./lib/splashHandoff";
+import { LAUNCH } from "./lib/launchBrand";
 
 // Synchronously apply language and direction attributes (e.g. dir="rtl" for Arabic)
 applyDocumentLanguage(getAppLanguage());
@@ -30,22 +33,35 @@ initSafeAreaChrome();
 
 async function initNativeChrome() {
   if (!Capacitor.isNativePlatform()) return;
+  const android = Capacitor.getPlatform() === "android";
+  const ios = Capacitor.getPlatform() === "ios";
+  if (android) {
+    const root = document.documentElement;
+    root.classList.add("sella-native-boot", "sella-launch-dark");
+    root.style.backgroundColor = LAUNCH.background;
+    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", LAUNCH.background);
+  }
   try {
-    const { StatusBar, Style } = await import("@capacitor/status-bar");
-    // Content draws edge-to-edge; CSS + safeArea.ts position headers/tab bar.
-    await StatusBar.setOverlaysWebView({ overlay: true });
-    await StatusBar.setStyle({ style: Style.Dark });
-    await StatusBar.setBackgroundColor({ color: "#0B3FCC" });
+    await applyNativeChrome("light");
     initSafeAreaChrome();
   } catch {
     /* plugin optional in web */
   }
-  // Stage 1 → 2: keep native splash until React splash paints, then crossfade
   try {
-    const { SplashScreen } = await import("@capacitor/splash-screen");
-    window.setTimeout(() => {
-      void SplashScreen.hide({ fadeOutDuration: 280 });
-    }, 160);
+    if (android) {
+      // NativeLaunch hides after first paint. Safety net if that handoff never runs.
+      window.setTimeout(() => {
+        document.documentElement.classList.add("sella-revealed");
+        hideNativeSplash({ fadeOutDuration: 280 });
+      }, 2400);
+      return;
+    }
+    if (ios) {
+      // Wait for React's first paint, then fade the Cap splash into the black launch surface.
+      window.setTimeout(() => {
+        hideNativeSplash({ fadeOutDuration: 280 });
+      }, 200);
+    }
   } catch {
     /* ignore */
   }

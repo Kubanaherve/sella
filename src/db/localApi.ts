@@ -473,10 +473,42 @@ export async function listDebtsForReport(): Promise<
   });
 }
 
+async function replayLocalSale(
+  profileId: string,
+  debt: Debt
+): Promise<CreateSaleOrderResult> {
+  const sales = await db.sales
+    .filter((s) => s.debt_id === debt.id && ownedByProfile(s, profileId))
+    .toArray();
+  const payments = await db.payments
+    .filter((p) => p.debt_id === debt.id && ownedByProfile(p, profileId))
+    .toArray();
+  const paid = sumRwf(payments.map((p) => p.amount));
+  return {
+    debt,
+    sales,
+    payments,
+    payment: payments[0] || null,
+    paid,
+    remaining: toRwf(debt.remaining_balance),
+    changeDue: toRwf(debt.change_given || 0),
+    receiptNumber: debt.receipt_number || "",
+  };
+}
+
 export async function createSaleOrder(
   input: CreateSaleOrderInput
 ): Promise<CreateSaleOrderResult> {
   const profileId = await requireProfileId();
+  const idempotencyKey = input.idempotencyKey?.trim() || null;
+  if (idempotencyKey) {
+    const prior = await db.debts
+      .filter(
+        (d) => ownedByProfile(d, profileId) && d.idempotency_key === idempotencyKey
+      )
+      .first();
+    if (prior) return replayLocalSale(profileId, prior);
+  }
   if (!input.items.length) throw new Error("Hitamo ibicuruzwa");
 
   const normalizedItems = input.items.map((item) => ({
@@ -549,12 +581,14 @@ export async function createSaleOrder(
     discount_amount: discount,
     change_given: toRwf(input.changeGiven ?? normalized.changeDue),
     receipt_number: receiptNumber,
+    idempotency_key: idempotencyKey,
     created_at: now,
     updated_at: now,
   };
 
   const sales: Sale[] = [];
   const paymentsOut: Payment[] = [];
+  let replayDebt: Debt | null = null;
 
   await db.transaction(
     "rw",
@@ -564,6 +598,18 @@ export async function createSaleOrder(
     db.payments,
     db.sales,
     async () => {
+      if (idempotencyKey) {
+        const prior = await db.debts
+          .filter(
+            (d) =>
+              ownedByProfile(d, profileId) && d.idempotency_key === idempotencyKey
+          )
+          .first();
+        if (prior) {
+          replayDebt = prior;
+          return;
+        }
+      }
       for (const [id, req] of needed) {
         const inv = await db.inventory_items.get(id);
         if (!inv || !ownedByProfile(inv, profileId) || inv.quantity < req.qty) {
@@ -635,6 +681,8 @@ export async function createSaleOrder(
       }
     }
   );
+
+  if (replayDebt) return replayLocalSale(profileId, replayDebt);
 
   return {
     debt,
@@ -1282,12 +1330,13 @@ export async function createMarketplaceOrder(
 
   let totalAmount = 0;
   const orderItems: import("./types").MarketplaceOrderItem[] = [];
+  const stockMoves: Array<{ id: string; qty: number; name: string }> = [];
 
   for (const item of input.items) {
-    const qty = Math.max(1, Number(item.quantity) || 1);
+    const qty = saleQuantity(item.quantity);
     const unitPrice = toRwf(item.unitPrice);
-    const itemTotal = extendTotal(unitPrice, qty);
-    totalAmount += itemTotal;
+    const itemTotal = lineTotal(unitPrice, qty);
+    totalAmount = toRwf(totalAmount + itemTotal);
 
     const orderItem: import("./types").MarketplaceOrderItem = {
       id: newId(),
@@ -1302,20 +1351,12 @@ export async function createMarketplaceOrder(
       created_at: now,
     };
     orderItems.push(orderItem);
-
-    // If item exists in inventory, decrement stock cleanly
     if (item.inventoryItemId) {
-      try {
-        const inv = await db.inventory_items.get(item.inventoryItemId);
-        if (inv && inv.quantity >= qty) {
-          await db.inventory_items.update(inv.id, {
-            quantity: Math.max(0, inv.quantity - qty),
-            updated_at: now,
-          });
-        }
-      } catch (e) {
-        console.warn("Stock decrement warning for order item:", e);
-      }
+      stockMoves.push({
+        id: item.inventoryItemId,
+        qty,
+        name: item.itemName.trim() || "Igicuruzwa",
+      });
     }
   }
 
@@ -1342,12 +1383,33 @@ export async function createMarketplaceOrder(
     updated_at: now,
   };
 
-  await db.transaction("rw", db.marketplace_orders, db.marketplace_order_items, async () => {
-    await db.marketplace_orders.add(order);
-    for (const oi of orderItems) {
-      await db.marketplace_order_items.add(oi);
+  await db.transaction(
+    "rw",
+    db.marketplace_orders,
+    db.marketplace_order_items,
+    db.inventory_items,
+    async () => {
+      const needed = new Map<string, { qty: number; name: string }>();
+      for (const move of stockMoves) {
+        const prev = needed.get(move.id);
+        needed.set(move.id, { qty: (prev?.qty || 0) + move.qty, name: move.name });
+      }
+      for (const [id, req] of needed) {
+        const inv = await db.inventory_items.get(id);
+        if (!inv || inv.quantity < req.qty) {
+          throw new Error(`Stock ya ${req.name} ntihagije`);
+        }
+        await db.inventory_items.update(inv.id, {
+          quantity: inv.quantity - req.qty,
+          updated_at: now,
+        });
+      }
+      await db.marketplace_orders.add(order);
+      for (const oi of orderItems) {
+        await db.marketplace_order_items.add(oi);
+      }
     }
-  });
+  );
 
   return order;
 }
@@ -1416,7 +1478,23 @@ export async function updateMarketplaceOrderStatus(
     patch.payment_status = paymentStatus;
   }
 
-  await db.marketplace_orders.update(orderId, patch);
+  if (status === "cancelled" && order.status !== "cancelled") {
+    const items = await db.marketplace_order_items.where("order_id").equals(orderId).toArray();
+    await db.transaction("rw", db.inventory_items, db.marketplace_orders, async () => {
+      for (const item of items) {
+        if (!item.inventory_item_id) continue;
+        const inv = await db.inventory_items.get(item.inventory_item_id);
+        if (!inv) continue;
+        await db.inventory_items.update(inv.id, {
+          quantity: inv.quantity + saleQuantity(item.quantity),
+          updated_at: nowIso(),
+        });
+      }
+      await db.marketplace_orders.update(orderId, patch);
+    });
+  } else {
+    await db.marketplace_orders.update(orderId, patch);
+  }
   const updated = await db.marketplace_orders.get(orderId);
   if (!updated) throw new Error("Order update failed");
   updated.items = await db.marketplace_order_items.where("order_id").equals(orderId).toArray();
