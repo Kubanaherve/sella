@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import { labels, formatCurrency } from "@/lib/kinyarwanda";
+import { labels, formatCurrency, formatDateRw } from "@/lib/kinyarwanda";
 import {
   buildDebtAlerts,
   notifyDebtAlerts,
@@ -212,23 +212,24 @@ const DashboardPage = () => {
   const periodDebt = period === "today" ? stats.todayDebt : stats.weekDebt;
   const moneyParts = formatMoneyParts(periodMoney);
 
+  const language = useAppLanguage();
   const dateLabel = useMemo(() => {
     const now = new Date();
     if (period === "week") {
       const start = new Date(now);
       start.setDate(start.getDate() - 6);
-      const fmt = (d: Date) =>
-        d.toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+      const fmt = (date: Date) =>
+        language === "rw"
+          ? formatDateRw(date)
+          : date.toLocaleDateString("en-GB", { day: "numeric", month: "short" });
       return `${fmt(start)} – ${fmt(now)}`;
     }
-    return now.toLocaleDateString("en-GB", {
-      weekday: "short",
-      day: "numeric",
-      month: "short",
-    });
-  }, [period]);
+    if (language === "rw") return formatDateRw(now, { weekday: true });
+    const options =
+      { weekday: "short" as const, day: "numeric" as const, month: "short" as const };
+    return now.toLocaleDateString("en-GB", options);
+  }, [period, language]);
 
-  useAppLanguage();
   const greeting = greetingForHour(hourInKigali());
 
   const shortcuts = [
@@ -237,28 +238,28 @@ const DashboardPage = () => {
       label: labels.newSale,
       path: "/new-sale",
       tone: "bg-white border border-slate-200/80 text-slate-900 shadow-[0_8px_18px_rgba(15,23,42,0.04)]",
-      iconTone: "bg-[#EEF4FF] text-[#1D4ED8]",
+      iconTone: "bg-primary/10 text-primary",
     },
     {
       icon: List,
       label: labels.debtList,
       path: "/debts",
       tone: "bg-white border border-slate-200/80 text-slate-900 shadow-[0_8px_18px_rgba(15,23,42,0.04)]",
-      iconTone: "bg-[#EEF4FF] text-[#1D4ED8]",
+      iconTone: "bg-primary/10 text-primary",
     },
     {
       icon: TrendingUp,
       label: labels.salesTab,
       path: "/sales",
       tone: "bg-white border border-slate-200/80 text-slate-900 shadow-[0_8px_18px_rgba(15,23,42,0.04)]",
-      iconTone: "bg-[#EEF4FF] text-[#1D4ED8]",
+      iconTone: "bg-primary/10 text-primary",
     },
     {
       icon: Package,
       label: labels.inventoryTitle,
       path: "/inventory",
       tone: "bg-white border border-slate-200/80 text-slate-900 shadow-[0_8px_18px_rgba(15,23,42,0.04)]",
-      iconTone: "bg-[#EEF4FF] text-[#1D4ED8]",
+      iconTone: "bg-primary/10 text-primary",
     },
   ];
 
@@ -266,7 +267,7 @@ const DashboardPage = () => {
     <div className="sella-page">
       <header className="sella-app-header">
         <div className="flex items-center gap-3 min-w-0">
-          <div className="w-10 h-10 rounded-full bg-[#1D4ED8] flex items-center justify-center text-white text-sm font-bold shrink-0">
+          <div className="w-10 h-10 rounded-full bg-primary flex items-center justify-center text-primary-foreground text-sm font-bold shrink-0">
             {String(displayName).charAt(0).toUpperCase()}
           </div>
           <div className="min-w-0">
@@ -346,7 +347,7 @@ const DashboardPage = () => {
             {/* Hero money card — bold centered take */}
             <section className="glass-card relative rounded-3xl px-4 pt-4 pb-5 sella-card-enter sella-dash-hero">
               <div className="relative z-10 flex items-center justify-between gap-2 mb-5">
-                <div className="inline-flex items-center gap-1.5 rounded-full bg-[#1A6FFF]/12 border border-white/60 px-2.5 py-1 max-w-[55%] backdrop-blur-sm">
+                <div className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 border border-white/60 px-2.5 py-1 max-w-[55%] backdrop-blur-sm">
                   <span className="w-1.5 h-1.5 rounded-full bg-primary shrink-0" />
                   <span className="text-[11px] font-semibold text-primary truncate">
                     {shopName || BRAND.name}
@@ -461,10 +462,10 @@ const DashboardPage = () => {
               </div>
               <div className="sella-stat sella-card-enter">
                 <div className="flex items-center gap-1.5 mb-1">
-                  <Users size={12} className="text-primary dark:text-[#5AC8FA]" />
+                  <Users size={12} className="text-primary" />
                   <p className="text-[11px] text-muted-foreground">{labels.customers}</p>
                 </div>
-                <p className="text-base font-bold text-primary dark:text-[#5AC8FA] tabular-nums">
+                <p className="text-base font-bold text-primary tabular-nums">
                   {stats.totalCustomers}
                 </p>
               </div>
@@ -478,7 +479,7 @@ const DashboardPage = () => {
               }}
               className="w-full rounded-2xl border border-slate-200/80 bg-white px-4 py-3.5 flex items-center gap-3 text-left sella-press shadow-[0_8px_22px_rgba(15,23,42,0.04)]"
             >
-              <div className="w-10 h-10 rounded-xl bg-[#EEF4FF] text-[#1D4ED8] flex items-center justify-center">
+              <div className="w-10 h-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center">
                 <MessageCircle size={18} />
               </div>
               <div className="min-w-0 flex-1">
@@ -487,7 +488,7 @@ const DashboardPage = () => {
                   {labels.assistantHint}
                 </p>
               </div>
-              <ChevronRight size={16} className="text-primary dark:text-[#5AC8FA] shrink-0" />
+              <ChevronRight size={16} className="text-primary shrink-0" />
             </button>
 
             <div>

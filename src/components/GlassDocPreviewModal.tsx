@@ -135,9 +135,9 @@ export function GlassDocPreviewModal({
           className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,rgba(255,255,255,0.55),transparent_28%)]"
         />
 
-        <div className="relative z-10 flex shrink-0 items-center gap-2 border-b border-[#1A6FFF]/10 dark:border-white/10 px-3 py-2">
+        <div className="relative z-10 flex shrink-0 items-center gap-2 border-b border-primary/10 dark:border-white/10 px-3 py-2">
           <div className="min-w-0 flex-1">
-            <h2 className="truncate text-[13px] font-bold text-[#0B3FCC] dark:text-[#E8F2FF]">
+            <h2 className="truncate text-[13px] font-bold text-primary">
               {title}
             </h2>
             {subtitle ? (
@@ -159,7 +159,7 @@ export function GlassDocPreviewModal({
         <div className="relative z-10 min-h-0 overflow-hidden px-2.5 py-2">
           <div
             className={cn(
-              "w-full overflow-hidden rounded-2xl border border-slate-200/80 dark:border-white/10 bg-[#eef1f6] dark:bg-slate-900/60",
+              "w-full overflow-hidden rounded-2xl border border-slate-200/80 dark:border-white/10 bg-muted dark:bg-slate-900/60",
               showLoader || (!pages.length && !rasterError && !children)
                 ? "flex min-h-[12rem] items-center justify-center"
                 : wide
@@ -168,7 +168,7 @@ export function GlassDocPreviewModal({
             )}
           >
             {showLoader ? (
-              <div className="flex flex-col items-center justify-center gap-2 py-10 text-[#0B3FCC] dark:text-[#5AC8FA]">
+              <div className="flex flex-col items-center justify-center gap-2 py-10 text-primary">
                 <Loader2 className="animate-spin" size={22} />
                 <p className="text-[11px] font-semibold">Gutegura preview…</p>
               </div>
@@ -195,7 +195,7 @@ export function GlassDocPreviewModal({
               <iframe
                 title={title}
                 src={`${pdfUrl}#toolbar=0&navpanes=0&scrollbar=0&view=FitH`}
-                className="h-[min(48dvh,24rem)] w-full bg-[#edf0fa] dark:bg-slate-900"
+                className="h-[min(48dvh,24rem)] w-full bg-muted dark:bg-slate-900"
               />
             ) : children ? (
               <div className="max-h-[min(52dvh,26rem)] overflow-y-auto overscroll-contain p-2">
@@ -209,12 +209,12 @@ export function GlassDocPreviewModal({
           </div>
         </div>
 
-        <div className="relative z-10 grid shrink-0 grid-cols-2 gap-2 border-t border-[#1A6FFF]/10 dark:border-white/10 bg-white/90 dark:bg-slate-900/80 px-2.5 py-2">
+        <div className="relative z-10 grid shrink-0 grid-cols-2 gap-2 border-t border-primary/10 dark:border-white/10 bg-white/90 dark:bg-slate-900/80 px-2.5 py-2">
           <button
             type="button"
             disabled={!canAct || !onSend}
             onClick={() => onSend?.()}
-            className="flex h-10 items-center justify-center gap-1.5 rounded-xl border border-[#1A6FFF]/20 dark:border-white/15 bg-white dark:bg-white/10 text-[13px] font-bold text-[#0B3FCC] dark:text-[#5AC8FA] active:scale-[0.98] disabled:opacity-40"
+            className="flex h-10 items-center justify-center gap-1.5 rounded-xl border border-primary/20 dark:border-white/15 bg-white dark:bg-white/10 text-[13px] font-bold text-primary active:scale-[0.98] disabled:opacity-40"
           >
             {busy ? <Loader2 size={14} className="animate-spin" /> : <Send size={14} />}
             {sendLabel}
@@ -223,7 +223,7 @@ export function GlassDocPreviewModal({
             type="button"
             disabled={!canAct}
             onClick={() => onPrint?.()}
-            className="flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-[#1D4ED8] text-[13px] font-semibold text-white disabled:opacity-40"
+            className="flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-primary text-[13px] font-semibold text-primary-foreground disabled:opacity-40"
           >
             {busy ? (
               <Loader2 size={14} className="animate-spin" />

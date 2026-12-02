@@ -54,7 +54,7 @@ export function GlobalLanguageSwitcher({
               key={id}
               type="button"
               onClick={() => handleSelect(id as AppLanguage)}
-              className={`px-2 py-1 rounded-md text-xs font-semibold transition-all ${
+              className={`min-h-11 min-w-11 px-2 py-1 rounded-md text-xs font-semibold transition-all ${
                 isActive
                   ? "bg-[#0B3FCC] text-white shadow-xs"
                   : "text-slate-600 hover:text-slate-900 hover:bg-slate-100"
@@ -75,7 +75,7 @@ export function GlobalLanguageSwitcher({
         onClick={() => setIsOpen((prev) => !prev)}
         aria-label="Select Language"
         aria-expanded={isOpen}
-        className="inline-flex items-center gap-2 h-9 px-3 rounded-xl border border-slate-200/90 bg-white/95 text-xs font-semibold text-slate-800 shadow-2xs hover:bg-slate-50 hover:border-slate-300 transition-all focus:outline-hidden focus:ring-2 focus:ring-[#0B3FCC]/30"
+        className="inline-flex items-center gap-2 h-11 min-w-11 px-3 rounded-xl border border-slate-200/90 bg-white/95 text-xs font-semibold text-slate-800 shadow-2xs hover:bg-slate-50 hover:border-slate-300 transition-all focus:outline-hidden focus:ring-2 focus:ring-[#0B3FCC]/30"
       >
         <Globe size={14} className="text-[#0B3FCC] shrink-0" />
         <span className="truncate max-w-[100px]">{activeOption.label}</span>
@@ -105,7 +105,7 @@ export function GlobalLanguageSwitcher({
                   key={item.id}
                   type="button"
                   onClick={() => handleSelect(item.id)}
-                  className={`w-full flex items-center justify-between px-2.5 py-2 rounded-xl text-xs font-medium transition-colors ${
+                  className={`w-full min-h-11 flex items-center justify-between px-2.5 py-2 rounded-xl text-xs font-medium transition-colors ${
                     isSelected
                       ? "bg-blue-50 text-[#0B3FCC] font-bold"
                       : "text-slate-700 hover:bg-slate-100 hover:text-slate-900"

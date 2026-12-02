@@ -321,6 +321,40 @@ export const formatCurrency = (amount: number): string => {
   );
 };
 
+const WEEKDAY_LABELS_RW = [
+  "Ku Cyumweru",
+  "Kuwa Mbere",
+  "Kuwa Kabiri",
+  "Kuwa Gatatu",
+  "Kuwa Kane",
+  "Kuwa Gatanu",
+  "Kuwa Gatandatu",
+];
+
+const MONTH_LABELS_RW = [
+  "Mutarama",
+  "Gashyantare",
+  "Werurwe",
+  "Mata",
+  "Gicurasi",
+  "Kamena",
+  "Nyakanga",
+  "Kanama",
+  "Nzeri",
+  "Ukwakira",
+  "Ugushyingo",
+  "Ukuboza",
+];
+
+export function formatDateRw(
+  date: Date,
+  options: { weekday?: boolean; year?: boolean } = {}
+): string {
+  const weekday = options.weekday ? `${WEEKDAY_LABELS_RW[date.getDay()]}, ` : "";
+  const year = options.year ? ` ${date.getFullYear()}` : "";
+  return `${weekday}${date.getDate()} ${MONTH_LABELS_RW[date.getMonth()]}${year}`;
+}
+
 export const formatDate = (date: Date | string): string => {
   const d =
     typeof date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(date)

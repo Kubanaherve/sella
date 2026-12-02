@@ -1288,11 +1288,11 @@ const AuthPage = () => {
         </button>
         <p className="text-slate-400 text-[11px] mt-4">
           <Link to="/terms" className="underline">
-            Terms
+            {t("Amabwiriza", "Terms")}
           </Link>{" "}
           ·{" "}
           <Link to="/privacy" className="underline">
-            Privacy
+            {t("Politiki y'ibanga", "Privacy")}
           </Link>
         </p>
       </div>

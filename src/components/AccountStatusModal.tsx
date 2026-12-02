@@ -64,15 +64,15 @@ export function AccountStatusModal({
 
   return (
     <Dialog open={open} onOpenChange={(isOpen) => !isOpen && onClose()}>
-      <DialogContent className="sm:max-w-[420px] p-0 overflow-hidden border border-[#E5E7EB] bg-white shadow-none rounded-2xl">
+      <DialogContent className="sm:max-w-[420px] p-0 overflow-hidden border border-border bg-card shadow-none rounded-2xl">
         {/* Top Minimalist Brand Banner */}
         <div className="p-6 pb-4 border-b border-neutral-100 dark:border-neutral-800">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 border border-[#E5E7EB] bg-[#FAFAFA] text-[#111827]">
+            <div className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 border border-border bg-background text-foreground">
               <Lock className="w-5 h-5" />
             </div>
             <div className="min-w-0 flex-1">
-              <DialogTitle className="text-base font-semibold tracking-tight text-[#111827]">
+              <DialogTitle className="text-base font-semibold tracking-tight text-foreground">
                 {rw ? "Kwishyura Sella" : "Sella plan"}
               </DialogTitle>
               <DialogDescription className="text-xs text-neutral-500 dark:text-neutral-400 mt-0.5 truncate">
@@ -86,19 +86,19 @@ export function AccountStatusModal({
         <div className="p-6 pt-4 space-y-4 text-left">
           {/* Status Badge Block */}
           <div className="p-3.5 rounded-xl border border-neutral-200/80 dark:border-neutral-800 bg-neutral-50/70 dark:bg-neutral-800/40 flex items-center justify-between gap-3">
-            <span className="text-xs font-medium text-[#6B7280]">{rw ? "Uko konti ihagaze" : "Account status"}</span>
-            <span className="text-[11px] font-semibold px-2.5 py-1 rounded-full border border-[#E5E7EB] text-[#111827]">
+            <span className="text-xs font-medium text-muted-foreground">{rw ? "Uko konti ihagaze" : "Account status"}</span>
+            <span className="text-[11px] font-semibold px-2.5 py-1 rounded-full border border-border text-foreground">
               {statusText}
             </span>
           </div>
 
           {/* Compliant Microcopy (Plain text, no external checkout links, no in-app pricing) */}
-          <div className="space-y-2 text-sm leading-relaxed text-[#3F3F46]">
+          <div className="space-y-2 text-sm leading-relaxed text-foreground">
             <p>
               {rw
                 ? "Iyi porogaramu ntishyura na Visa cyangwa Mastercard. Ishyura na MTN MoMo cyangwa Airtel Money mu browser kuri "
                 : "This app does not take Visa or Mastercard. Pay with MTN MoMo or Airtel Money in the browser at "}
-              <span className="font-semibold text-[#111827]">{host}</span>
+              <span className="font-semibold text-foreground">{host}</span>
               {rw
                 ? ". Nyuma yo kwishyura, kanda hepfo urebe niba konti yafunguwe."
                 : ". After you pay, tap below to see if the shop is unlocked."}
@@ -114,7 +114,7 @@ export function AccountStatusModal({
             size="sm"
             onClick={handleRefresh}
             disabled={isRefreshing}
-            className="text-xs min-h-11 gap-1.5 border-[#E5E7EB]"
+            className="text-xs min-h-11 gap-1.5 border-border"
           >
             <RefreshCw
               className={`w-3.5 h-3.5 ${isRefreshing ? "animate-spin" : ""}`}

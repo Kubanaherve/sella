@@ -361,10 +361,10 @@ const InventoryPage: React.FC = () => {
                   Igiciro cyo kugura {formatCurrency(stats.totalCost)}
                 </span>
                 <span className="inline-flex items-center rounded-full bg-white/15 px-2.5 py-1 text-[11px] font-bold text-white/95 backdrop-blur-md border border-white/20">
-                  Margin ku stock {formatCurrency(stats.profit)}
+                  {ui("Inyungu ku bubiko", "Stock margin")} {formatCurrency(stats.profit)}
                 </span>
                 <span className="inline-flex items-center rounded-full bg-white/15 px-2.5 py-1 text-[11px] font-bold text-white/95 backdrop-blur-md border border-white/20">
-                  Margin {stats.margin.toFixed(1)}%
+                  {ui("Inyungu", "Margin")} {stats.margin.toFixed(1)}%
                 </span>
               </div>
             )}
@@ -374,11 +374,11 @@ const InventoryPage: React.FC = () => {
         {/* KPI strip */}
         <section className="sella-inv-kpis grid grid-cols-2 gap-2.5">
           <div className="sella-stat flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-[#1A6FFF]/12 text-[#0B3FCC] dark:text-[#5AC8FA] flex items-center justify-center border border-white/60 dark:border-white/10 backdrop-blur-sm">
+            <div className="w-10 h-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center border border-white/60 backdrop-blur-sm">
               <Boxes size={18} />
             </div>
             <div>
-              <p className="text-lg font-extrabold tabular-nums leading-none text-[#0B3FCC] dark:text-[#5AC8FA]">
+              <p className="text-lg font-extrabold tabular-nums leading-none text-primary">
                 {stats.units}
               </p>
               <p className="text-[11px] text-muted-foreground mt-1">
@@ -391,7 +391,7 @@ const InventoryPage: React.FC = () => {
             onClick={() => setFilter(filter === "low" ? "all" : "low")}
             className={cn(
               "sella-stat text-left transition-shadow",
-              filter === "low" && "ring-2 ring-[#1A6FFF]/35"
+              filter === "low" && "ring-2 ring-primary/35"
             )}
           >
             <div className="flex items-center gap-3">
@@ -403,7 +403,7 @@ const InventoryPage: React.FC = () => {
                   {stats.low}
                 </p>
                 <p className="text-[11px] text-muted-foreground mt-1">
-                  Stock nke
+                  {ui("Ububiko buke", "Low stock")}
                 </p>
               </div>
             </div>
@@ -547,13 +547,13 @@ const InventoryPage: React.FC = () => {
                           <p className="text-[11px] text-muted-foreground font-medium">
                             Gurisha
                           </p>
-                          <p className="text-xs font-extrabold tabular-nums truncate text-[#0B3FCC] dark:text-[#5AC8FA]">
+                          <p className="text-xs font-extrabold tabular-nums truncate text-primary">
                             {formatCurrency(item.selling_price)}
                           </p>
                         </div>
                         <div className="glass-sub-card px-2 py-1.5">
                           <p className="text-[11px] text-muted-foreground font-medium">
-                            Stock
+                            {ui("Umubare", "Stock")}
                           </p>
                           <p
                             className={cn(
@@ -566,7 +566,7 @@ const InventoryPage: React.FC = () => {
                         </div>
                         <div className="glass-sub-card px-2 py-1.5">
                           <p className="text-[11px] text-muted-foreground font-medium">
-                            {isCashierMode ? "Igipimo" : "Margin"}
+                            {isCashierMode ? ui("Igipimo", "Unit") : ui("Inyungu", "Margin")}
                           </p>
                           {isCashierMode ? (
                             <p className="text-xs font-semibold tabular-nums truncate text-muted-foreground uppercase">
@@ -633,7 +633,7 @@ const InventoryPage: React.FC = () => {
             onClick={() => navigate("/import-inventory")}
             className="glass-card w-full px-4 py-3.5 flex items-center gap-3 text-left border-dashed"
           >
-            <div className="relative z-10 w-10 h-10 rounded-xl bg-[#1A6FFF]/12 text-[#0B3FCC] flex items-center justify-center border border-white/60">
+            <div className="relative z-10 w-10 h-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center border border-white/60">
               <Upload size={18} />
             </div>
             <div className="relative z-10 min-w-0">
@@ -652,13 +652,13 @@ const InventoryPage: React.FC = () => {
       {showAddForm && (
         <div className="fixed inset-0 z-[80] sella-overlay flex items-end sm:items-center justify-center p-0 sm:p-4">
           <div className="sella-sheet-glass w-full sm:max-w-md max-h-[90dvh] rounded-t-3xl sm:rounded-3xl">
-            <div className="sella-sheet-top px-4 pb-3 border-b border-[#1A6FFF]/10 flex items-center justify-between">
+            <div className="sella-sheet-top px-4 pb-3 border-b border-primary/10 flex items-center justify-between">
               <div>
-                <h2 className="font-bold text-base text-[#0B3FCC] dark:text-[#E8F2FF]">
+                <h2 className="font-bold text-base text-primary">
                   Ongeraho ikicuruzwa
                 </h2>
                 <p className="text-[11px] text-muted-foreground">
-                  Stock · igiciro · icyiciro
+                  {ui("Ububiko · igiciro · icyiciro", "Stock · price · category")}
                 </p>
               </div>
               <button
@@ -677,7 +677,7 @@ const InventoryPage: React.FC = () => {
                 </label>
                 <input
                   className={cn(fieldClass, "mt-1")}
-                  placeholder="ex. Cement 50kg"
+                  placeholder={ui("Urugero: Umuceri 10 kg", "e.g. Rice 10 kg")}
                   value={newName}
                   onChange={(e) => setNewName(e.target.value)}
                   autoFocus
@@ -746,7 +746,7 @@ const InventoryPage: React.FC = () => {
                   </label>
                   <input
                     className={cn(fieldClass, "mt-1")}
-                    placeholder="Paint, Grocery…"
+                    placeholder={ui("Irangi, ibiribwa…", "Paint, grocery…")}
                     value={newCategory}
                     onChange={(e) => setNewCategory(e.target.value)}
                   />
@@ -770,7 +770,7 @@ const InventoryPage: React.FC = () => {
                   </label>
                   <input
                     className={cn(fieldClass, "mt-1")}
-                    placeholder="50kg, XL, red"
+                    placeholder={ui("10 kg, XL, umutuku", "50 kg, XL, red")}
                     value={newVariant}
                     onChange={(e) => setNewVariant(e.target.value)}
                   />
@@ -783,7 +783,7 @@ const InventoryPage: React.FC = () => {
                     type="number"
                     inputMode="numeric"
                     className={cn(fieldClass, "mt-1")}
-                    placeholder="Wholesale"
+                    placeholder={ui("Kuranguza", "Wholesale")}
                     value={newMinOrder}
                     onChange={(e) => setNewMinOrder(e.target.value)}
                   />
@@ -791,7 +791,7 @@ const InventoryPage: React.FC = () => {
               </div>
               <div>
                 <label className="text-xs font-semibold text-muted-foreground">
-                  Barcode (Scan cyangwa Andika)
+                  {ui("Kode y'umurongo (sikana cyangwa wandike)", "Barcode (scan or type)")}
                 </label>
                 <input
                   className={cn(fieldClass, "mt-1")}
@@ -803,7 +803,7 @@ const InventoryPage: React.FC = () => {
               {newSellingPrice && newCostPrice && (
                 <div className="rounded-xl bg-emerald-400/12 border border-emerald-200/50 px-3 py-2.5 flex justify-between text-sm backdrop-blur-sm">
                   <span className="text-emerald-800/80 flex items-center gap-1.5">
-                    <TrendingUp size={14} /> Margin
+                    <TrendingUp size={14} /> {ui("Inyungu", "Margin")}
                   </span>
                   <span className="font-bold text-emerald-800 tabular-nums">
                     {formatCurrency(
@@ -814,7 +814,7 @@ const InventoryPage: React.FC = () => {
                 </div>
               )}
             </div>
-            <div className="p-4 border-t border-[#1A6FFF]/10 flex gap-2 pb-[max(1rem,var(--sella-safe-bottom))]">
+            <div className="p-4 border-t border-primary/10 flex gap-2 pb-[max(1rem,var(--sella-safe-bottom))]">
               <button
                 type="button"
                 onClick={() => setShowAddForm(false)}
@@ -839,8 +839,8 @@ const InventoryPage: React.FC = () => {
       {editingId && (
         <div className="fixed inset-0 z-[85] sella-overlay flex items-end sm:items-center justify-center p-0 sm:p-4">
           <div className="sella-sheet-glass w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl">
-            <div className="sella-sheet-top px-4 pb-3 border-b border-[#1A6FFF]/10 flex items-center justify-between">
-              <h2 className="font-bold text-[#0B3FCC] dark:text-[#E8F2FF]">Hindura stock / igiciro</h2>
+            <div className="sella-sheet-top px-4 pb-3 border-b border-primary/10 flex items-center justify-between">
+              <h2 className="font-bold text-primary">Hindura stock / igiciro</h2>
               <button
                 type="button"
                 onClick={() => setEditingId(null)}
@@ -897,7 +897,7 @@ const InventoryPage: React.FC = () => {
                 />
               </div>
             </div>
-            <div className="p-4 border-t border-[#1A6FFF]/10 flex gap-2 pb-[max(1rem,var(--sella-safe-bottom))]">
+            <div className="p-4 border-t border-primary/10 flex gap-2 pb-[max(1rem,var(--sella-safe-bottom))]">
               <button
                 type="button"
                 onClick={() => setEditingId(null)}

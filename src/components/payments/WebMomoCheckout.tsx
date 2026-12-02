@@ -335,15 +335,15 @@ export const WebMomoCheckout: React.FC<WebMomoCheckoutProps> = ({
     : tc("pay_now_btn");
 
   return (
-    <div className="w-full px-4 pb-8 pt-5 text-[#1A1A1A]">
+    <div className="w-full px-4 pb-8 pt-5 text-foreground">
       <div className="mx-auto w-full max-w-md">
-        <p className="text-[13px] font-semibold uppercase tracking-wide text-[#6B6256]">
+        <p className="text-[13px] font-semibold uppercase tracking-wide text-muted-foreground">
           {companyName}
         </p>
         <h2 className="mt-1 text-[28px] font-bold leading-tight tracking-tight">
           {tc("pay_title")}
         </h2>
-        <p className="mt-2 text-[15px] leading-snug text-[#4A433A]">{tc("pin_hint")}</p>
+        <p className="mt-2 text-[15px] leading-snug text-foreground">{tc("pin_hint")}</p>
 
         <div className="mt-5 grid grid-cols-2 gap-2 rounded-2xl bg-white p-1 shadow-sm">
           {(["monthly", "yearly"] as const).map((item) => (
@@ -352,7 +352,7 @@ export const WebMomoCheckout: React.FC<WebMomoCheckoutProps> = ({
               type="button"
               onClick={() => setInterval(item)}
               className={`min-h-11 rounded-xl text-sm font-semibold transition-colors ${
-                interval === item ? "bg-[#1A1A1A] text-white" : "text-[#4A433A]"
+                interval === item ? "bg-primary text-primary-foreground" : "text-foreground"
               }`}
             >
               {item === "monthly" ? tc("monthly") : tc("yearly_tag")}
@@ -375,13 +375,13 @@ export const WebMomoCheckout: React.FC<WebMomoCheckoutProps> = ({
                 onClick={() => setPlan(item.id)}
                 className={`flex w-full items-center justify-between gap-3 rounded-2xl border px-4 py-3.5 text-left transition-colors ${
                   active
-                    ? "border-[#1A1A1A] bg-white"
+                    ? "border-primary bg-card"
                     : "border-transparent bg-white/70"
                 }`}
               >
                 <span>
                   <span className="block text-base font-bold">{item.title}</span>
-                  <span className="mt-0.5 block text-[13px] leading-snug text-[#6B6256]">
+                  <span className="mt-0.5 block text-[13px] leading-snug text-muted-foreground">
                     {item.desc}
                   </span>
                 </span>
@@ -396,8 +396,8 @@ export const WebMomoCheckout: React.FC<WebMomoCheckoutProps> = ({
         <label className="mt-5 block text-sm font-semibold" htmlFor="momo-phone">
           {tc("phone_input_label")}
         </label>
-        <div className="mt-2 flex min-h-14 items-center rounded-2xl border border-black/10 bg-white px-3 focus-within:border-[#1A1A1A]">
-          <span className="pr-2 text-sm font-semibold text-[#6B6256]">+250</span>
+        <div className="mt-2 flex min-h-14 items-center rounded-2xl border border-border bg-card px-3 focus-within:border-primary">
+          <span className="pr-2 text-sm font-semibold text-muted-foreground">+250</span>
           <input
             id="momo-phone"
             type="tel"
@@ -406,12 +406,12 @@ export const WebMomoCheckout: React.FC<WebMomoCheckoutProps> = ({
             value={phone}
             onChange={handlePhoneChange}
             placeholder="078 000 0000"
-            className="h-14 w-full bg-transparent text-[18px] font-semibold tracking-wide outline-none placeholder:font-normal placeholder:text-[#B7AFA4]"
+            className="h-14 w-full bg-transparent text-[18px] font-semibold tracking-wide outline-none placeholder:font-normal placeholder:text-muted-foreground"
           />
           {operator ? (
             <span
               className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] font-bold ${
-                airtel ? "bg-[#ED1C24] text-white" : "bg-[#FFCC00] text-[#1A1A1A]"
+                airtel ? "bg-[#ED1C24] text-white" : "bg-[#FFCC00] text-foreground"
               }`}
             >
               {airtel ? "Airtel" : "MTN"}
@@ -420,7 +420,7 @@ export const WebMomoCheckout: React.FC<WebMomoCheckoutProps> = ({
         </div>
 
         {errorMessage ? (
-          <div className="mt-3 flex items-start gap-2 rounded-2xl bg-[#FEF2F2] px-3 py-2.5 text-sm text-[#9F1239]">
+          <div className="mt-3 flex items-start gap-2 rounded-2xl bg-rose-50 px-3 py-2.5 text-sm text-rose-800">
             <AlertCircle size={16} className="mt-0.5 shrink-0" />
             <span>{errorMessage}</span>
           </div>
@@ -430,13 +430,13 @@ export const WebMomoCheckout: React.FC<WebMomoCheckoutProps> = ({
           type="button"
           onClick={handleStartPayment}
           className={`mt-5 flex min-h-14 w-full items-center justify-center rounded-2xl text-[17px] font-bold transition-transform duration-150 ease-out active:scale-[0.98] ${
-            airtel ? "bg-[#ED1C24] text-white" : "bg-[#FFCC00] text-[#1A1A1A]"
+            airtel ? "bg-[#ED1C24] text-white" : "bg-[#FFCC00] text-foreground"
           }`}
         >
           {payLabel} · {formatRwf(amount)}
         </button>
 
-        <p className="mt-3 text-center text-[13px] leading-snug text-[#6B6256]">
+        <p className="mt-3 text-center text-[13px] leading-snug text-muted-foreground">
           {rw
             ? "Ubutumwa buzaza ako kanya. Injiza PIN. Nta karita."
             : "The message arrives right away. Enter your PIN. No card."}
@@ -446,7 +446,7 @@ export const WebMomoCheckout: React.FC<WebMomoCheckoutProps> = ({
           <button
             type="button"
             onClick={handleCopyUssd}
-            className="mx-auto mt-3 flex items-center gap-1.5 text-[13px] font-semibold text-[#1A1A1A]"
+            className="mx-auto mt-3 flex items-center gap-1.5 text-[13px] font-semibold text-foreground"
           >
             {copiedUssd ? <Check size={14} /> : <Copy size={14} />}
             <span>
@@ -457,7 +457,7 @@ export const WebMomoCheckout: React.FC<WebMomoCheckoutProps> = ({
           <button
             type="button"
             onClick={handleCopyMerchant}
-            className="mx-auto mt-3 flex items-center gap-1.5 text-[13px] font-semibold text-[#1A1A1A]"
+            className="mx-auto mt-3 flex items-center gap-1.5 text-[13px] font-semibold text-foreground"
           >
             {copiedCode ? <Check size={14} /> : <Copy size={14} />}
             <span>
@@ -483,7 +483,7 @@ export const WebMomoCheckout: React.FC<WebMomoCheckoutProps> = ({
               animate={{ y: 0, opacity: 1 }}
               exit={{ y: 16, opacity: 0 }}
               transition={{ type: "spring", stiffness: 320, damping: 28 }}
-              className="relative w-full max-w-md rounded-3xl bg-white p-6 text-[#1A1A1A] shadow-2xl"
+              className="relative w-full max-w-md rounded-3xl bg-card p-6 text-foreground shadow-2xl"
             >
               <button
                 type="button"
@@ -494,7 +494,7 @@ export const WebMomoCheckout: React.FC<WebMomoCheckoutProps> = ({
                     else navigate("/dashboard");
                   }
                 }}
-                className="absolute right-4 top-4 flex h-11 w-11 items-center justify-center rounded-full bg-[#F4F1EA]"
+                className="absolute right-4 top-4 flex h-11 w-11 items-center justify-center rounded-full bg-muted"
                 aria-label={rw ? "Funga" : "Close"}
               >
                 <X size={18} />
@@ -502,11 +502,11 @@ export const WebMomoCheckout: React.FC<WebMomoCheckoutProps> = ({
 
               {activeStatus === "confirmed" ? (
                 <div className="pt-2 text-center">
-                  <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-[#E8F8EF] text-[#067647]">
+                  <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-green-50 text-green-700">
                     <CheckCircle2 size={34} />
                   </div>
                   <h3 className="mt-4 text-2xl font-bold">{tc("success_title")}</h3>
-                  <p className="mt-2 text-sm leading-relaxed text-[#4A433A]">{tc("success_desc")}</p>
+                  <p className="mt-2 text-sm leading-relaxed text-foreground">{tc("success_desc")}</p>
                   <p className="mt-3 text-sm font-semibold tabular-nums">{formatRwf(amount)}</p>
                   <button
                     type="button"
@@ -514,32 +514,32 @@ export const WebMomoCheckout: React.FC<WebMomoCheckoutProps> = ({
                       if (onSuccess) onSuccess();
                       else navigate("/dashboard");
                     }}
-                    className="mt-5 flex min-h-14 w-full items-center justify-center rounded-2xl bg-[#1A1A1A] text-base font-bold text-white active:scale-[0.98]"
+                    className="mt-5 flex min-h-14 w-full items-center justify-center rounded-2xl bg-primary text-base font-bold text-primary-foreground active:scale-[0.98]"
                   >
                     {tc("proceed_dashboard")}
                   </button>
                 </div>
               ) : activeStatus === "failed" ? (
                 <div className="pt-2 text-center">
-                  <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-[#FEF2F2] text-[#BE123C]">
+                  <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-rose-50 text-rose-700">
                     <AlertCircle size={34} />
                   </div>
                   <h3 className="mt-4 text-xl font-bold">{tc("failed_title")}</h3>
-                  <p className="mt-2 text-sm leading-relaxed text-[#9F1239]">
+                  <p className="mt-2 text-sm leading-relaxed text-rose-800">
                     {errorMessage || tc("failed_desc")}
                   </p>
                   <div className="mt-5 grid grid-cols-2 gap-2">
                     <button
                       type="button"
                       onClick={() => setInternalStatus("idle")}
-                      className="min-h-12 rounded-2xl border border-black/10 text-sm font-semibold"
+                      className="min-h-12 rounded-2xl border border-border text-sm font-semibold"
                     >
                       {tc("change_phone")}
                     </button>
                     <button
                       type="button"
                       onClick={handleStartPayment}
-                      className="min-h-12 rounded-2xl bg-[#FFCC00] text-sm font-bold text-[#1A1A1A]"
+                      className="min-h-12 rounded-2xl bg-[#FFCC00] text-sm font-bold text-foreground"
                     >
                       {tc("try_again")}
                     </button>
@@ -547,22 +547,22 @@ export const WebMomoCheckout: React.FC<WebMomoCheckoutProps> = ({
                 </div>
               ) : (
                 <div className="pt-2 text-center">
-                  <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-[#FFCC00] text-[#1A1A1A]">
+                  <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-[#FFCC00] text-foreground">
                     <Smartphone size={30} />
                   </div>
                   <h3 className="mt-4 text-2xl font-bold">{tc("check_phone_title")}</h3>
                   <p className="mt-2 text-[15px] font-semibold">{tc("enter_pin")}</p>
-                  <p className="mt-2 text-sm leading-relaxed text-[#4A433A]">
+                  <p className="mt-2 text-sm leading-relaxed text-foreground">
                     {tc("prompt_sent_text", {
                       code: merchantCode,
                       phone: maskPhone(phone),
                     })}
                   </p>
-                  <p className="mt-4 rounded-2xl bg-[#F4F1EA] px-3 py-3 text-sm">
+                  <p className="mt-4 rounded-2xl bg-muted px-3 py-3 text-sm">
                     {tc("if_prompt_missing")}{" "}
                     <span className="font-bold">{operator ? operator.pushPrompt : "*182*7*1#"}</span>
                   </p>
-                  <div className="mt-4 flex items-center justify-center gap-2 text-sm text-[#6B6256]">
+                  <div className="mt-4 flex items-center justify-center gap-2 text-sm text-muted-foreground">
                     <Loader2 size={16} className="animate-spin" />
                     <span>{rw ? "Tegereza PIN…" : "Waiting for the PIN…"}</span>
                   </div>

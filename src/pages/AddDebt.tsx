@@ -484,7 +484,7 @@ const NewSalePage: React.FC = () => {
             }}
             className="w-full rounded-2xl border-2 border-dashed border-primary/35 bg-primary/5 px-4 py-5 flex items-center gap-3 text-left sella-press"
           >
-            <div className="w-12 h-12 rounded-2xl bg-[#1D4ED8] text-white flex items-center justify-center">
+            <div className="w-12 h-12 rounded-2xl bg-primary text-primary-foreground flex items-center justify-center">
               <Package size={22} />
             </div>
             <div className="min-w-0 flex-1">
@@ -726,10 +726,12 @@ const NewSalePage: React.FC = () => {
                 </p>
               </div>
               <div
-                className="rounded-xl border p-2.5"
+                className={cn(
+                  "rounded-xl border p-2.5",
+                  remaining > 0 ? "border-amber-300" : "border-green-300"
+                )}
                 style={{
                   background: remaining > 0 ? UI.creditBg : UI.cashBg,
-                  borderColor: remaining > 0 ? "#FCD34D" : "#86EFAC",
                 }}
               >
                 <p
@@ -799,9 +801,9 @@ const NewSalePage: React.FC = () => {
       {catalogOpen && (
         <div className="fixed inset-0 z-[70] sella-overlay flex items-end sm:items-center justify-center p-0 sm:p-4">
           <div className="sella-catalog-sheet sella-sheet-glass w-full sm:max-w-lg h-[min(92dvh,100%)] rounded-t-3xl sm:rounded-3xl animate-fade-in">
-            <div className="sella-sheet-top px-4 pb-3 border-b border-[#1A6FFF]/10 flex items-center justify-between gap-2">
+            <div className="sella-sheet-top px-4 pb-3 border-b border-primary/10 flex items-center justify-between gap-2">
               <div>
-                <h2 className="font-bold text-lg text-[#0B3FCC]">{labels.productsTitle}</h2>
+                <h2 className="font-bold text-lg text-primary">{labels.productsTitle}</h2>
                 <p className="text-[11px] text-muted-foreground">
                   {labels.productsSubtitle}
                 </p>
@@ -814,12 +816,12 @@ const NewSalePage: React.FC = () => {
                 <X size={18} />
               </button>
             </div>
-            <div className="px-4 py-3 space-y-2 border-b border-[#1A6FFF]/10">
+            <div className="px-4 py-3 space-y-2 border-b border-primary/10">
               <div className="relative">
                 <Search
                   size={16}
                   aria-hidden="true"
-                  className="pointer-events-none absolute left-3 top-1/2 z-10 -translate-y-1/2 text-[#0B3FCC]/55"
+                  className="pointer-events-none absolute left-3 top-1/2 z-10 -translate-y-1/2 text-primary/55"
                 />
                 <Input
                   className="sella-input-glass pl-9 h-11"
@@ -934,7 +936,7 @@ const NewSalePage: React.FC = () => {
             <div className="relative z-10 flex items-start justify-between gap-2">
               <div>
                 <p className="text-xs text-muted-foreground">Umubare</p>
-                <h3 className="font-bold text-lg leading-tight text-[#0B3FCC]">
+                <h3 className="font-bold text-lg leading-tight text-primary">
                   {qtyItem.item_name}
                 </h3>
                 <p className="text-sm text-primary font-semibold mt-0.5">

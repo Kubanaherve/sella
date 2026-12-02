@@ -740,7 +740,7 @@ const DebtsPage = () => {
   return (
     <div className="sella-page">
       <PageHeader
-        title={labels.debtList}
+        title={ui("Amadeni", "Debts")}
         hideBack
         right={
           <div className="flex items-center gap-2">
@@ -749,7 +749,7 @@ const DebtsPage = () => {
               disabled={isDownloading}
               size="sm"
               variant="outline"
-              className="h-8 px-3 text-xs gap-1 border-primary/40 text-primary hover:bg-primary/5"
+              className="h-11 min-w-11 px-3 text-xs gap-1 border-primary/40 text-primary hover:bg-primary/5"
             >
               <FileText size={14} />
               PDF
@@ -757,10 +757,11 @@ const DebtsPage = () => {
             <Button
               onClick={() => navigate("/new-sale")}
               size="sm"
-              className="btn-navy h-8 px-2.5 text-xs max-w-[9.5rem]"
+              className="btn-navy h-11 min-w-11 px-2.5 text-xs max-w-[9.5rem]"
+              aria-label={ui("Ongeraho ideni", "Add debt")}
             >
               <Plus size={14} className="mr-1 shrink-0" />
-              <span className="truncate">Add</span>
+              <span className="truncate">{ui("Ongeraho", "Add")}</span>
             </Button>
           </div>
         }
@@ -822,7 +823,7 @@ const DebtsPage = () => {
                 onClick={() => setSelectedCustomer(customer)}
               >
                 <div className="flex items-center gap-3">
-                  <div className="w-11 h-11 rounded-2xl bg-[#EEF4FF] text-[#1D4ED8] font-bold flex items-center justify-center shrink-0">
+                  <div className="w-11 h-11 rounded-2xl bg-primary/10 text-primary font-bold flex items-center justify-center shrink-0">
                     {(customer.name || "?").charAt(0).toUpperCase()}
                   </div>
                   <div className="min-w-0 flex-1">
@@ -958,7 +959,7 @@ const DebtsPage = () => {
                   reminderStatus === "preparing" || reminderStatus === "opening"
                 }
                 onClick={() => void handleWhatsAppReminder(selectedCustomer)}
-                className="w-full min-h-[58px] rounded-2xl bg-[#25D366] text-white text-[16px] font-extrabold flex items-center justify-center gap-2.5 shadow-md active:scale-[0.98] disabled:opacity-70"
+                className="w-full min-h-[58px] rounded-2xl bg-green-700 text-white text-[16px] font-extrabold flex items-center justify-center gap-2.5 shadow-md active:scale-[0.98] disabled:opacity-70"
               >
                 <WhatsAppIcon size={22} className="text-white shrink-0" />
                 Ohereza PDF kuri WhatsApp
@@ -973,7 +974,7 @@ const DebtsPage = () => {
                       onClick={() => handleSMS(selectedCustomer)}
                       className="flex flex-col items-center gap-1.5 active:scale-95"
                     >
-                      <span className="w-12 h-12 rounded-[14px] bg-[#0284C7] text-white flex items-center justify-center shadow-sm">
+                      <span className="w-12 h-12 rounded-[14px] bg-primary text-primary-foreground flex items-center justify-center shadow-sm">
                         <SmsIcon size={20} className="text-white" />
                       </span>
                       <span className="text-[11px] font-bold text-slate-700 text-center leading-tight">
@@ -985,7 +986,7 @@ const DebtsPage = () => {
                       onClick={() => handleCall(selectedCustomer.phone!)}
                       className="flex flex-col items-center gap-1.5 active:scale-95"
                     >
-                      <span className="w-12 h-12 rounded-[14px] bg-[#1A6FFF] text-white flex items-center justify-center shadow-sm">
+                      <span className="w-12 h-12 rounded-[14px] bg-primary text-primary-foreground flex items-center justify-center shadow-sm">
                         <Phone size={20} />
                       </span>
                       <span className="text-[11px] font-bold text-slate-700 text-center leading-tight">
@@ -999,7 +1000,7 @@ const DebtsPage = () => {
                   onClick={() => openPayment(selectedCustomer)}
                   className="flex flex-col items-center gap-1.5 active:scale-95"
                 >
-                  <span className="w-12 h-12 rounded-[14px] bg-[#16A34A] text-white flex items-center justify-center shadow-sm">
+                  <span className="w-12 h-12 rounded-[14px] bg-green-700 text-white flex items-center justify-center shadow-sm">
                     <Check size={20} />
                   </span>
                   <span className="text-[11px] font-bold text-slate-700 text-center leading-tight">
@@ -1019,7 +1020,7 @@ const DebtsPage = () => {
                   const unpaid = paid <= 0;
                   return (
                     <>
-                      <div className="bg-[#0B4FD9] px-3 py-2.5 flex items-center justify-between text-white">
+                      <div className="bg-primary px-3 py-2.5 flex items-center justify-between text-primary-foreground">
                         <div className="flex items-center gap-2">
                           <BrandMark variant="icon" size="xs" framed={false} />
                           <span className="font-bold text-sm">INVOICE</span>

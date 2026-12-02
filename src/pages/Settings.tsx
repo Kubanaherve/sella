@@ -164,14 +164,14 @@ export default function SettingsPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#FAFAFA] text-[#111827] font-sans selection:bg-[#0F172A] selection:text-white">
+    <div className="min-h-screen bg-background text-foreground font-sans selection:bg-primary selection:text-primary-foreground">
       {/* Header */}
       <AccountHeader
         title={ui("Igenamiterere", "Account settings")}
         right={
           <Link
               to="/billing"
-              className="text-xs font-semibold text-[#0F172A] bg-[#FAFAFA] hover:bg-white px-3 py-1.5 rounded-lg border border-[#E5E7EB] transition-colors flex items-center gap-1.5"
+              className="text-xs font-semibold text-foreground bg-background hover:bg-card px-3 py-1.5 rounded-lg border border-border transition-colors flex items-center gap-1.5"
             >
               <CreditCard size={14} />
               {ui("Kwishyura", "Billing")}
@@ -181,8 +181,8 @@ export default function SettingsPage() {
 
       <main className="max-w-4xl mx-auto px-4 sm:px-6 py-8 space-y-8">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-[#0F172A]">{ui("Konti n'Igenamiterere", "Account & Settings")}</h1>
-          <p className="text-sm text-[#6B7280] mt-1">
+          <h1 className="text-2xl font-bold tracking-tight text-foreground">{ui("Konti n'Igenamiterere", "Account & Settings")}</h1>
+          <p className="text-sm text-muted-foreground mt-1">
             {ui("Hindura umwirondoro w'iduka, amakuru yawe, n'ubuzima bw'amakuru.", "Manage your shop identity, profile credentials, and data privacy options.")}
           </p>
         </div>
@@ -195,7 +195,7 @@ export default function SettingsPage() {
             </div>
             <Link
               to="/login"
-              className="px-4 py-2 bg-[#0F172A] hover:bg-[#1E293B] text-white font-semibold rounded-lg shrink-0 shadow-xs"
+              className="px-4 py-2 bg-primary hover:bg-primary/90 text-primary-foreground font-semibold rounded-lg shrink-0 shadow-xs"
             >
               {ui("Injira", "Sign in")}
             </Link>
@@ -203,11 +203,11 @@ export default function SettingsPage() {
         )}
 
         {/* Profile Card */}
-        <div className="bg-white rounded-2xl border border-[#E5E7EB] p-6 sm:p-8 shadow-xs space-y-6">
-          <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-[#E5E7EB]">
+        <div className="bg-card rounded-2xl border border-border p-6 sm:p-8 shadow-xs space-y-6">
+          <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-border">
             <div>
-              <h2 className="text-base font-bold text-[#0F172A]">{ui("Amakuru y'iduka", "Shop information")}</h2>
-              <p className="text-xs text-[#6B7280]">
+              <h2 className="text-base font-bold text-foreground">{ui("Amakuru y'iduka", "Shop information")}</h2>
+              <p className="text-xs text-muted-foreground">
                 {ui("Izina n'amakuru abakiriya n'abakozi babona.", "The name and details customers and staff see.")}
               </p>
             </div>
@@ -215,13 +215,13 @@ export default function SettingsPage() {
             {shopCode && (
               <div className="flex items-center gap-2">
                 <div className="text-right">
-                  <div className="text-[11px] font-semibold uppercase text-[#6B7280]">{ui("Kode y'iduka", "Shop code")}</div>
-                  <div className="text-sm font-mono font-bold text-[#0F172A] whitespace-nowrap">{shopCode}</div>
+                  <div className="text-[11px] font-semibold uppercase text-muted-foreground">{ui("Kode y'iduka", "Shop code")}</div>
+                  <div className="text-sm font-mono font-bold text-foreground whitespace-nowrap">{shopCode}</div>
                 </div>
                 <button
                   type="button"
                   onClick={handleCopyCode}
-                  className="min-h-11 min-w-11 inline-flex items-center justify-center rounded-lg border border-[#E5E7EB] hover:bg-[#FAFAFA] text-[#6B7280] hover:text-[#111827] transition-colors"
+                  className="min-h-11 min-w-11 inline-flex items-center justify-center rounded-lg border border-border hover:bg-background text-muted-foreground hover:text-foreground transition-colors"
                   aria-label={ui("Koporora kode y'iduka", "Copy shop code")}
                 >
                   {copiedCode ? <Check size={16} className="text-emerald-600" /> : <Copy size={16} />}
@@ -233,11 +233,11 @@ export default function SettingsPage() {
           <form onSubmit={handleSaveProfile} className="space-y-4">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="space-y-1.5">
-                <label className="block text-xs font-semibold text-[#111827]">
+                <label className="block text-xs font-semibold text-foreground">
                   {ui("Izina ry'iduka", "Shop / Business Name")}
                 </label>
                 <div className="relative">
-                  <Store className="absolute left-3.5 top-3 text-[#6B7280]" size={16} />
+                  <Store className="absolute left-3.5 top-3 text-muted-foreground" size={16} />
                   <Input
                     type="text"
                     value={businessName}
@@ -245,7 +245,7 @@ export default function SettingsPage() {
                       editedRef.current = true;
                       setBusinessName(e.target.value);
                     }}
-                    className="pl-10 h-11 text-sm bg-white border-[#E5E7EB] rounded-xl focus-visible:ring-1 focus-visible:ring-[#0F172A]"
+                    className="pl-10 h-11 text-sm bg-card border-border rounded-xl focus-visible:ring-1 focus-visible:ring-primary"
                     disabled={saving}
                     required
                   />
@@ -253,11 +253,11 @@ export default function SettingsPage() {
               </div>
 
               <div className="space-y-1.5">
-                <label className="block text-xs font-semibold text-[#111827]">
+                <label className="block text-xs font-semibold text-foreground">
                   {ui("Amazina ya nyir'iduka", "Owner / Manager Name")}
                 </label>
                 <div className="relative">
-                  <User className="absolute left-3.5 top-3 text-[#6B7280]" size={16} />
+                  <User className="absolute left-3.5 top-3 text-muted-foreground" size={16} />
                   <Input
                     type="text"
                     value={ownerName}
@@ -265,7 +265,7 @@ export default function SettingsPage() {
                       editedRef.current = true;
                       setOwnerName(e.target.value);
                     }}
-                    className="pl-10 h-11 text-sm bg-white border-[#E5E7EB] rounded-xl focus-visible:ring-1 focus-visible:ring-[#0F172A]"
+                    className="pl-10 h-11 text-sm bg-card border-border rounded-xl focus-visible:ring-1 focus-visible:ring-primary"
                     disabled={saving}
                     required
                   />
@@ -275,41 +275,41 @@ export default function SettingsPage() {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="space-y-1.5">
-                <label className="block text-xs font-semibold text-[#111827]">
+                <label className="block text-xs font-semibold text-foreground">
                   {ui("Telefoni yanditse", "Registered Phone Number")}
                 </label>
                 <div className="relative">
-                  <Phone className="absolute left-3.5 top-3 text-[#6B7280]" size={16} />
+                  <Phone className="absolute left-3.5 top-3 text-muted-foreground" size={16} />
                   <Input
                     type="text"
                     value={phone}
                     disabled
-                    className="pl-10 h-11 text-sm bg-[#FAFAFA] border-[#E5E7EB] rounded-xl text-[#6B7280]"
+                    className="pl-10 h-11 text-sm bg-background border-border rounded-xl text-muted-foreground"
                   />
                 </div>
               </div>
 
               <div className="space-y-1.5">
-                <label className="block text-xs font-semibold text-[#111827]">
+                <label className="block text-xs font-semibold text-foreground">
                   {ui("Imeyili yanditse", "Registered Email Address")}
                 </label>
                 <div className="relative">
-                  <Mail className="absolute left-3.5 top-3 text-[#6B7280]" size={16} />
+                  <Mail className="absolute left-3.5 top-3 text-muted-foreground" size={16} />
                   <Input
                     type="text"
                     value={email}
                     disabled
-                    className="pl-10 h-11 text-sm bg-[#FAFAFA] border-[#E5E7EB] rounded-xl text-[#6B7280]"
+                    className="pl-10 h-11 text-sm bg-background border-border rounded-xl text-muted-foreground"
                   />
                 </div>
               </div>
             </div>
 
             <div className="space-y-1.5">
-              <label className="block text-xs font-semibold text-[#111827]">
+              <label className="block text-xs font-semibold text-foreground">
                 {ui("Icyiciro cy'ubucuruzi", "Commercial Sector / Category")}
               </label>
-              <div className="p-3 rounded-xl bg-[#FAFAFA] border border-[#E5E7EB] text-xs font-medium text-[#111827]">
+              <div className="p-3 rounded-xl bg-background border border-border text-xs font-medium text-foreground">
                 {businessCategoryLabel(category, getAppLanguage() === "en" ? "en" : "rw")}
               </div>
             </div>
@@ -318,7 +318,7 @@ export default function SettingsPage() {
               <Button
                 type="submit"
                 disabled={saving}
-                className="bg-[#0F172A] hover:bg-[#1E293B] text-white text-xs font-semibold h-10 px-5 rounded-xl shadow-xs"
+                className="bg-primary hover:bg-primary/90 text-primary-foreground text-xs font-semibold h-10 px-5 rounded-xl shadow-xs"
               >
                 {saving ? (
                   <span className="flex items-center gap-1.5">
@@ -340,20 +340,20 @@ export default function SettingsPage() {
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <Link
             to="/receipt-settings"
-            className="p-5 rounded-2xl border border-[#E5E7EB] bg-white hover:bg-[#FAFAFA] transition-colors space-y-1.5 block shadow-xs"
+            className="p-5 rounded-2xl border border-border bg-card hover:bg-background transition-colors space-y-1.5 block shadow-xs"
           >
-            <div className="font-semibold text-sm text-[#0F172A]">{ui("Resi n'icapiro", "Receipts and printing")}</div>
-            <p className="text-xs text-[#6B7280] leading-relaxed">
+            <div className="font-semibold text-sm text-foreground">{ui("Resi n'icapiro", "Receipts and printing")}</div>
+            <p className="text-xs text-muted-foreground leading-relaxed">
               {ui("Ikirango, ubutumwa bwo hasi n'amabwiriza yo gusubiza ibicuruzwa kuri resi.", "Logo, footer note and return policy on printed and digital receipts.")}
             </p>
           </Link>
 
           <Link
             to="/staff"
-            className="p-5 rounded-2xl border border-[#E5E7EB] bg-white hover:bg-[#FAFAFA] transition-colors space-y-1.5 block shadow-xs"
+            className="p-5 rounded-2xl border border-border bg-card hover:bg-background transition-colors space-y-1.5 block shadow-xs"
           >
-            <div className="font-semibold text-sm text-[#0F172A]">{ui("Abakozi na PIN zabo", "Staff and cashier PINs")}</div>
-            <p className="text-xs text-[#6B7280] leading-relaxed">
+            <div className="font-semibold text-sm text-foreground">{ui("Abakozi na PIN zabo", "Staff and cashier PINs")}</div>
+            <p className="text-xs text-muted-foreground leading-relaxed">
               {ui("Ongeraho abakozi kandi ubahe PIN y'imibare 4.", "Add staff and give each cashier a 4-digit PIN.")}
             </p>
           </Link>
@@ -366,8 +366,8 @@ export default function SettingsPage() {
               <ShieldAlert size={20} />
             </div>
             <div className="space-y-1">
-              <h2 className="text-base font-bold text-[#0F172A]">{ui("Siba konti n'amakuru yose", "Delete Account & Erase All Data")}</h2>
-              <p className="text-xs text-[#6B7280] leading-relaxed">
+              <h2 className="text-base font-bold text-foreground">{ui("Siba konti n'amakuru yose", "Delete Account & Erase All Data")}</h2>
+              <p className="text-xs text-muted-foreground leading-relaxed">
                 {ui(
                   "Siba konti y'iduka n'amakuru yose: abakiriya, ideni, ububiko n'amateka y'igurisha.",
                   "Delete your shop account and everything in it: customers, credit records, stock and sales history."
@@ -414,7 +414,7 @@ export default function SettingsPage() {
               <Trash2 size={18} aria-hidden="true" />
               <span>{ui("Emeza gusiba burundu", "Confirm permanent deletion")}</span>
             </DialogTitle>
-            <DialogDescription className="text-xs text-[#6B7280] leading-relaxed">
+            <DialogDescription className="text-xs text-muted-foreground leading-relaxed">
               {ui(
                 `Ibi bisiba konti ya ${businessName || "iduka"}, abakiriya, ideni, ububiko n'amateka y'igurisha.`,
                 `This deletes ${businessName || "your shop"}, its customers, credit records, stock and sales history.`
@@ -430,7 +430,7 @@ export default function SettingsPage() {
 
           <form onSubmit={handlePermanentAccountDeletion} className="space-y-4">
             <div className="space-y-1.5">
-              <label htmlFor="delete-confirm" className="block text-xs font-semibold text-[#111827]">
+              <label htmlFor="delete-confirm" className="block text-xs font-semibold text-foreground">
                 {ui("Andika", "Type")} <span className="font-mono text-red-600 font-bold">DELETE</span>{" "}
                 {ui("kugira ngo wemeze", "to confirm")}
               </label>
@@ -443,7 +443,7 @@ export default function SettingsPage() {
                 value={deleteConfirmationText}
                 onChange={(e) => setDeleteConfirmationText(e.target.value)}
                 disabled={deleting}
-                className="h-11 text-sm bg-white border-[#E5E7EB] rounded-xl focus-visible:ring-1 focus-visible:ring-red-500 font-mono"
+                className="h-11 text-sm bg-card border-border rounded-xl focus-visible:ring-1 focus-visible:ring-destructive font-mono"
                 required
               />
             </div>
@@ -454,7 +454,7 @@ export default function SettingsPage() {
                 variant="outline"
                 onClick={() => setDeleteModalOpen(false)}
                 disabled={deleting}
-                className="h-11 text-sm border-[#E5E7EB] bg-white"
+                className="h-11 text-sm border-border bg-card"
               >
                 {ui("Reka", "Cancel")}
               </Button>

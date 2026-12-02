@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { cn } from "@/lib/utils";
-import { formatCurrency } from "@/lib/kinyarwanda";
+import { formatCurrency, formatDateRw } from "@/lib/kinyarwanda";
 import { getDateKeyFromIso, isDateInFilter } from "@/lib/reporting";
 import { getDailyReports, listRecentSales, resetSalesMoney, setAppSetting } from "@/db/api";
 import type { SalePaymentStatus } from "@/db/types";
@@ -38,31 +38,6 @@ const FILTER_OPTIONS: { value: FilterOption; label: string }[] = [
   { value: "week", label: "Icyumweru" },
   { value: "month", label: "Ukwezi" },
   { value: "all", label: "Byose" },
-];
-
-const WEEKDAY_LABELS = [
-  "Ku Cyumweru",
-  "Kuwa Mbere",
-  "Kuwa Kabiri",
-  "Kuwa Gatatu",
-  "Kuwa Kane",
-  "Kuwa Gatanu",
-  "Kuwa Gatandatu",
-];
-
-const MONTH_LABELS = [
-  "Mutarama",
-  "Gashyantare",
-  "Werurwe",
-  "Mata",
-  "Gicurasi",
-  "Kamena",
-  "Nyakanga",
-  "Kanama",
-  "Nzeri",
-  "Ukwakira",
-  "Ugushyingo",
-  "Ukuboza",
 ];
 
 const ReportsPage = () => {
@@ -187,9 +162,7 @@ const ReportsPage = () => {
 
   const formatDateLabel = (dateStr: string) => {
     const date = new Date(`${dateStr}T00:00:00`);
-    return `${WEEKDAY_LABELS[date.getDay()]}, ${date.getDate()} ${
-      MONTH_LABELS[date.getMonth()]
-    } ${date.getFullYear()}`;
+    return formatDateRw(date, { weekday: true, year: true });
   };
 
   const downloadCSV = () => {
@@ -305,7 +278,7 @@ const ReportsPage = () => {
         </div>
 
         <div className="sella-sales-kpis">
-        <div className="rounded-2xl border border-[#1D4ED8] bg-[#1D4ED8] p-4 text-white">
+        <div className="rounded-2xl border border-primary bg-primary p-4 text-primary-foreground">
           <div className="flex items-center gap-2 mb-1">
             <TrendingUp size={16} className="text-white/80" />
             <span className="text-xs text-white/75 font-semibold">
@@ -414,7 +387,7 @@ const ReportsPage = () => {
                     </span>
                   </div>
 
-                  <span className="text-sm font-bold text-primary dark:text-[#5AC8FA]">
+                  <span className="text-sm font-bold text-primary">
                     {formatCurrency(report.expectedTotal)}
                   </span>
                 </div>

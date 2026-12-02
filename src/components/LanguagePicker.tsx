@@ -29,7 +29,7 @@ export function LanguagePicker({ compact = false }: { compact?: boolean }) {
             onClick={() => choose(item.id)}
             className={`min-h-[44px] rounded-xl text-sm font-bold transition-all ${
               lang === item.id
-                ? "bg-[#0B4FD9] text-white shadow-md shadow-[#0B4FD9]/30"
+                ? "bg-primary text-primary-foreground shadow-md shadow-primary/30"
                 : "bg-muted text-muted-foreground hover:text-foreground"
             }`}
           >

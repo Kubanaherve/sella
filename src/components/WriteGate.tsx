@@ -57,7 +57,7 @@ export function WriteGate({
               variant="outline"
               size="sm"
               onClick={() => setModalOpen(true)}
-              className="text-xs min-h-11 px-3 font-medium border-[#E5E7EB]"
+              className="text-xs min-h-11 px-3 font-medium border-border"
             >
               View account status
             </Button>

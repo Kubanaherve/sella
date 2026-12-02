@@ -272,17 +272,17 @@ export function SaleComplete({ data, onClose }: Props) {
               </Button>
               <Button
                 variant="outline"
-                className="h-11 gap-2 bg-[#25D366]/10 border-[#25D366]/30 text-[#128C7E] dark:text-[#25D366] hover:bg-[#25D366]/20 font-semibold"
+                className="h-11 gap-2 bg-[#25D366]/10 border-[#25D366]/30 text-[#128C7E] hover:bg-[#25D366]/20 font-semibold"
                 onClick={shareWhatsApp}
               >
                 <WhatsAppIcon size={18} className="text-[#25D366] shrink-0" /> WhatsApp
               </Button>
               <Button
                 variant="outline"
-                className="h-11 gap-2 bg-[#0284C7]/10 border-[#0284C7]/30 text-[#0284C7] dark:text-[#38BDF8] hover:bg-[#0284C7]/20 font-semibold"
+                className="h-11 gap-2 bg-primary/10 border-primary/30 text-primary hover:bg-primary/20 font-semibold"
                 onClick={shareSms}
               >
-                <SmsIcon size={18} className="text-[#0284C7] shrink-0" /> SMS
+                <SmsIcon size={18} className="text-primary shrink-0" /> SMS
               </Button>
               <Button className="h-11 btn-navy col-span-2" onClick={generateWithAnim}>
                 <FileText size={15} className="mr-1.5" /> PDF
@@ -312,7 +312,7 @@ export function SaleComplete({ data, onClose }: Props) {
           <div style={{ fontSize: "14px", fontWeight: "900", letterSpacing: "0.5px" }}>
             {data.shopName.toUpperCase()}
           </div>
-          <div style={{ fontSize: "9px", color: "#333333" }}>
+          <div style={{ fontSize: "9px", color: "hsl(var(--foreground))" }}>
             RESI YA SELLA • POS RECEIPT
           </div>
           <div style={{ fontSize: "9px" }}>
@@ -369,7 +369,7 @@ export function SaleComplete({ data, onClose }: Props) {
 
         <div className="slip-divider" />
 
-        <div style={{ textAlign: "center", fontSize: "8.5px", marginTop: "8px", color: "#444444" }}>
+        <div style={{ textAlign: "center", fontSize: "8.5px", marginTop: "8px", color: "hsl(var(--foreground))" }}>
           <div>Murakoze guhaha muri {data.shopName}!</div>
           <div>Powered by Sella • KUBANA FRIEND TECHNOLOGIES</div>
         </div>
