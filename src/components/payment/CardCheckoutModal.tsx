@@ -169,7 +169,7 @@ export default function CardCheckoutModal({
               {b.id === "visa" && <VisaLogo className="h-5" />}
               {b.id === "mastercard" && <MastercardLogo className="h-7" />}
               {b.id === "amex" && <AmexLogo className="h-5" />}
-              <span className="text-[10px] font-semibold">{b.label}</span>
+              <span className="text-[11px] font-semibold">{b.label}</span>
             </button>
           ))}
         </div>
@@ -198,7 +198,7 @@ export default function CardCheckoutModal({
               </p>
               <div className="mt-6 flex items-end justify-between gap-3">
                 <div className="min-w-0">
-                  <p className="text-[9px] uppercase tracking-wider text-white/65">
+                  <p className="text-[11px] uppercase tracking-wider text-white/65">
                     Card holder
                   </p>
                   <p className="truncate text-sm font-semibold tracking-wide text-white">
@@ -206,7 +206,7 @@ export default function CardCheckoutModal({
                   </p>
                 </div>
                 <div className="shrink-0 text-right">
-                  <p className="text-[9px] uppercase tracking-wider text-white/65">
+                  <p className="text-[11px] uppercase tracking-wider text-white/65">
                     Valid thru
                   </p>
                   <p className="text-sm font-semibold text-white">
@@ -226,11 +226,11 @@ export default function CardCheckoutModal({
                     {card.cvv || (brand === "amex" ? "••••" : "•••")}
                   </span>
                 </div>
-                <span className="text-[10px] font-bold uppercase text-white/80">
+                <span className="text-[11px] font-bold uppercase text-white/80">
                   CVC
                 </span>
               </div>
-              <p className="mt-4 px-4 text-[10px] leading-relaxed text-white/55">
+              <p className="mt-4 px-4 text-[11px] leading-relaxed text-white/55">
                 Security code is on the back
                 {brand === "amex" ? " (or front for Amex)" : ""}. Encrypted to
                 Flutterwave — never stored on Sella.

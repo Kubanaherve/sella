@@ -9,7 +9,6 @@ import { useAuth } from "@/contexts/AuthContext";
 import { OfflineBanner } from "@/components/OfflineBanner";
 import { PageTransition } from "@/components/PageTransition";
 import { BrandMark } from "@/components/BrandMark";
-import { ThemeToggle } from "@/components/ThemeToggle";
 import { labels } from "@/lib/kinyarwanda";
 import { useAppLanguage } from "@/i18n/useAppLanguage";
 import { isNativeApp, showWebOnlyTools } from "@/lib/platform";
@@ -299,7 +298,6 @@ export function DesktopShell() {
             >
               ?
             </button>
-            <ThemeToggle compact className="h-9 w-9 rounded-xl" />
           </div>
         </header>
         <OfflineBanner />

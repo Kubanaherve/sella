@@ -262,7 +262,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({ isOpen, onClose })
                   >
                     <Store size={16} className="mb-1" />
                     <p className="font-semibold text-xs">Kwidurira mu Iduka</p>
-                    <p className="text-[10px] text-muted-foreground mt-0.5">Pickup at store (Ubuntu)</p>
+                    <p className="text-[11px] text-muted-foreground mt-0.5">Pickup at store (Ubuntu)</p>
                   </button>
 
                   <button
@@ -276,7 +276,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({ isOpen, onClose })
                   >
                     <Truck size={16} className="mb-1" />
                     <p className="font-semibold text-xs">Kukugezaho</p>
-                    <p className="text-[10px] text-muted-foreground mt-0.5">Delivery to address</p>
+                    <p className="text-[11px] text-muted-foreground mt-0.5">Delivery to address</p>
                   </button>
                 </div>
 
@@ -322,7 +322,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({ isOpen, onClose })
                       }`}
                     >
                       <p className="font-semibold text-xs">{m.label}</p>
-                      <p className="text-[10px] text-muted-foreground">{m.sub}</p>
+                      <p className="text-[11px] text-muted-foreground">{m.sub}</p>
                     </button>
                   ))}
                 </div>

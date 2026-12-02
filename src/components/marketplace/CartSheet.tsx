@@ -84,7 +84,7 @@ export const CartSheet: React.FC<CartSheetProps> = ({ onProceedToCheckout }) => 
                 >
                   <div className="flex-1 min-w-0">
                     <p className="font-semibold text-xs truncate">{item.itemName}</p>
-                    <p className="text-[10px] text-muted-foreground truncate">
+                    <p className="text-[11px] text-muted-foreground truncate">
                       {item.shopName} {item.variation ? `· ${item.variation}` : ""}
                     </p>
                     <p className="text-xs font-bold text-primary mt-0.5 tabular-nums">

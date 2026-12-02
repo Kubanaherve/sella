@@ -302,9 +302,17 @@
 }
 
 @layer components {
+  /* The shell paints its own surface. index.html keeps html/body/#root black
+     for the launch handoff, so a transparent shell showed black behind every
+     signed-in screen. */
   .sella-app-shell {
-    @apply relative bg-transparent;
+    @apply relative;
+    background-color: #FAFAFA;
     min-height: 100dvh;
+  }
+
+  html.dark .sella-app-shell {
+    background-color: #111827;
   }
 
   .sella-app-content {
@@ -387,8 +395,10 @@
     @apply relative flex flex-col items-center justify-center gap-1 text-[11px] font-medium tracking-tight text-neutral-500 hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-neutral-100;
     min-height: 44px; /* Accessible 44px touch target */
     border-radius: 0.75rem;
-    padding: 0.25rem 0.5rem;
-    transition: all 150ms ease;
+    /* Narrow side padding: five Kinyarwanda labels must fit at 360px. */
+    padding: 0.25rem 0.125rem;
+    min-width: 0;
+    transition: background-color 150ms ease, color 150ms ease, transform 150ms ease;
   }
 
   .sella-tab:active {
@@ -400,7 +410,7 @@
   }
 
   .sella-tab-active {
-    @apply text-primary font-semibold;
+    @apply text-primary;
     background: #F4F4F5;
   }
 
@@ -1140,8 +1150,9 @@
 .sella-btn-confirm {
   @apply w-full font-bold text-white rounded-2xl flex items-center justify-center gap-2;
   min-height: 52px;
-  background: #16a34a;
-  box-shadow: 0 10px 24px rgba(22, 163, 74, 0.35);
+  /* green-700: 5:1 with white text (green-600 was 3.3:1, below WCAG AA). */
+  background: #15803d;
+  box-shadow: 0 10px 24px rgba(21, 128, 61, 0.3);
   transition: transform var(--sella-motion-button) var(--sella-ease), opacity 140ms ease;
 }
 .sella-btn-confirm:active:not(:disabled) {
@@ -1258,8 +1269,11 @@
 
 /* ── In-app page transitions (glass / light bloom) ─────────────────── */
 /* Opacity only — filter/transform create containing blocks that trap fixed UI. */
+/* `backwards`, not `both`: a forwards-filled opacity animation keeps a
+   stacking context on every page, which trapped page sheets and modals
+   (z-80) underneath the fixed tab bar and FAB (z-50). */
 .sella-page-enter {
-  animation: sella-page-enter var(--sella-motion-nav) var(--sella-ease) both;
+  animation: sella-page-enter var(--sella-motion-nav) var(--sella-ease) backwards;
 }
 
 @keyframes sella-page-enter {
@@ -2076,6 +2090,29 @@ html.sella-desktop :focus-visible {
   font-size: 0.8125rem !important;
   line-height: 1.4 !important;
   opacity: 0.85;
+}
+
+/* Close button sits inside the toast on the right, not on its top-left corner. */
+.sella-glass-toast {
+  padding-inline-end: 2.75rem !important;
+}
+
+.sella-glass-toast [data-close-button] {
+  inset-inline-start: auto !important;
+  inset-inline-end: 0.5rem !important;
+  top: 50% !important;
+  transform: translateY(-50%) !important;
+  width: 2rem !important;
+  height: 2rem !important;
+  border: 0 !important;
+  background: transparent !important;
+  color: currentColor !important;
+  opacity: 0.55;
+}
+
+.sella-glass-toast [data-close-button]:hover,
+.sella-glass-toast [data-close-button]:focus-visible {
+  opacity: 1;
 }
 
 .sella-glass-toast--success {

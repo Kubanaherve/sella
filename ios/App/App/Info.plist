@@ -67,10 +67,10 @@
 	<key>UIViewControllerBasedStatusBarAppearance</key>
 	<true/>
 	<key>NSCameraUsageDescription</key>
-	<string>Sella needs camera access to photograph MoMo or bank payment receipts for subscription verification.</string>
+	<string>Sella uses the camera only if you choose to take a photo while attaching a file.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>Sella needs photo library access so you can upload payment receipt images.</string>
+	<string>Sella opens your photo library only when you choose a file to attach.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
-	<string>Sella may save receipt images you capture for your shop records.</string>
+	<string>Sella saves receipts or reports to your photo library only when you ask it to.</string>
 </dict>
 </plist>

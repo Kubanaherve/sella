@@ -54,7 +54,7 @@ export function DeviceManager() {
     <div className="glass-card rounded-2xl border border-border/60 p-4 space-y-3 text-sm">
       <div className="flex items-center justify-between">
         <p className="font-semibold">Security & connected devices</p>
-        <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-full border border-emerald-500/20">
+        <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-full border border-emerald-500/20">
           <ShieldCheck size={12} />
           Active Session
         </span>

@@ -152,7 +152,7 @@ export default function CustomerOrdersPage() {
             {/* Order Header */}
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/50 pb-4">
               <div>
-                <span className="text-[10px] uppercase font-bold text-muted-foreground tracking-wider">
+                <span className="text-[11px] uppercase font-bold text-muted-foreground tracking-wider">
                   Komande
                 </span>
                 <h2 className="text-lg font-black font-mono text-primary">{order.order_number}</h2>
@@ -163,14 +163,14 @@ export default function CustomerOrdersPage() {
               </div>
 
               <div className="text-right">
-                <span className="text-[10px] uppercase font-bold text-muted-foreground tracking-wider">
+                <span className="text-[11px] uppercase font-bold text-muted-foreground tracking-wider">
                   Yose hamwe
                 </span>
                 <p className="text-lg font-black text-slate-900 dark:text-white tabular-nums">
                   {formatCurrency(order.total_amount)}
                 </p>
                 <span
-                  className={`text-[10px] font-bold px-2 py-0.5 rounded-full inline-block mt-0.5 ${
+                  className={`text-[11px] font-bold px-2 py-0.5 rounded-full inline-block mt-0.5 ${
                     order.payment_status === "paid"
                       ? "bg-emerald-500/10 text-emerald-600"
                       : "bg-amber-500/10 text-amber-600"
@@ -198,7 +198,7 @@ export default function CustomerOrdersPage() {
                         } ${isCurrent ? "ring-2 ring-primary/40 ring-offset-1" : ""}`}
                       />
                       <p
-                        className={`text-[10px] font-bold leading-tight ${
+                        className={`text-[11px] font-bold leading-tight ${
                           isDone ? "text-primary" : "text-muted-foreground"
                         }`}
                       >
@@ -271,7 +271,7 @@ export default function CustomerOrdersPage() {
                       <div>
                         <p className="font-semibold">{item.item_name}</p>
                         {item.selected_variation && (
-                          <p className="text-[10px] text-muted-foreground">
+                          <p className="text-[11px] text-muted-foreground">
                             {item.selected_variation}
                           </p>
                         )}
@@ -319,7 +319,7 @@ export default function CustomerOrdersPage() {
                         {ro.shop_name} · {formatCurrency(ro.total_amount)}
                       </p>
                     </div>
-                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-primary/10 text-primary uppercase">
+                    <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-primary/10 text-primary uppercase">
                       {ro.status}
                     </span>
                   </button>

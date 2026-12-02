@@ -3,6 +3,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { formatRwf } from "@/lib/plans";
 import { listMyPayments, type BillingHistoryRow } from "@/services/billing";
 import { downloadInvoicePdf } from "@/lib/invoicePdf";
+import { buildSubscriptionReceipt } from "@/lib/subscriptionReceipt";
 import { Download, FileCheck, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -38,35 +39,9 @@ export function BillingHistory() {
       const shopPhone =
         (profile && "phone" in profile && profile.phone) || "";
 
-      await downloadInvoicePdf({
-        kind: "receipt",
-        shopName: "KUBANA FRIEND TECHNOLOGIES (Sella)",
-        shopPhone: "+250 788 123 456",
-        shopEmail: "hello@sella.app",
-        shopLocation: "Kigali, Rwanda",
-        invoiceNumber: row.reference_id || `REC-${row.id.slice(0, 8).toUpperCase()}`,
-        createdAt: row.created_at,
-        customerName: `${shopName} (${ownerName})`,
-        customerPhone: shopPhone,
-        customerLocation: "Rwanda",
-        paymentMethodLabel: row.payment_method.replace(/_/g, " ").toUpperCase(),
-        paymentReference: row.reference_id || row.id,
-        total: Number(row.amount),
-        paid: Number(row.amount),
-        remaining: 0,
-        items: [
-          {
-            description: `Sella Cloud SaaS Subscription — ${
-              row.plan_tier === "annual" ? "Annual Plan" : "Monthly Plan"
-            }`,
-            quantity: 1,
-            unitPrice: Number(row.amount),
-            total: Number(row.amount),
-          },
-        ],
-        note: "Murakoze gukoresha Sella. Official electronic tax receipt issued by KUBANA FRIEND TECHNOLOGIES.",
-        language: "rw",
-      });
+      await downloadInvoicePdf(
+        buildSubscriptionReceipt(row, { shopName, ownerName, phone: shopPhone }, "rw")
+      );
       toast.success("Inyemezabwishyu yakoporowe (Receipt downloaded)");
     } catch (err) {
       console.error(err);
@@ -80,7 +55,7 @@ export function BillingHistory() {
     <div className="glass-card rounded-2xl border border-border/60 p-4 space-y-3 text-sm">
       <div className="flex items-center justify-between">
         <p className="font-semibold">Payment history & receipts</p>
-        <span className="text-[10px] uppercase font-bold text-muted-foreground tracking-wider">
+        <span className="text-[11px] uppercase font-bold text-muted-foreground tracking-wider">
           Official Ledger
         </span>
       </div>
@@ -107,7 +82,7 @@ export function BillingHistory() {
               <div className="flex justify-between items-center gap-2 font-semibold">
                 <span>{formatRwf(Number(row.amount))}</span>
                 <span
-                  className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider ${
+                  className={`px-2 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wider ${
                     row.status === "completed"
                       ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30"
                       : "bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/30"

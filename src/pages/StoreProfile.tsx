@@ -126,7 +126,7 @@ export default function StoreProfilePage() {
             <ShoppingBag size={14} />
             <span>Agaseke</span>
             {totalCount > 0 && (
-              <span className="w-4 h-4 rounded-full bg-emerald-500 text-white text-[9px] flex items-center justify-center font-bold">
+              <span className="w-4 h-4 rounded-full bg-emerald-700 text-white text-[11px] flex items-center justify-center font-bold">
                 {totalCount}
               </span>
             )}
@@ -297,12 +297,12 @@ export default function StoreProfilePage() {
                   </div>
 
                   <div>
-                    <span className="text-[10px] text-muted-foreground">
+                    <span className="text-[11px] text-muted-foreground">
                       {p.category || p.unit || "pcs"}
                     </span>
                     <h3 className="font-bold text-xs line-clamp-2 mt-0.5">{p.item_name}</h3>
                     {p.variant_label && (
-                      <span className="inline-block mt-1 text-[9px] px-1.5 py-0.5 rounded bg-muted font-mono">
+                      <span className="inline-block mt-1 text-[11px] px-1.5 py-0.5 rounded bg-muted font-mono">
                         {p.variant_label}
                       </span>
                     )}
@@ -316,7 +316,7 @@ export default function StoreProfilePage() {
                       size="sm"
                       disabled={!inStock}
                       onClick={() => handleAddToCart(p)}
-                      className="h-7 px-2.5 rounded-lg btn-navy text-[10px] font-bold"
+                      className="h-7 px-2.5 rounded-lg btn-navy text-[11px] font-bold"
                     >
                       {inStock ? "Gura" : "Byashize"}
                     </Button>

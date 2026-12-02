@@ -22,6 +22,7 @@ function upsertMeta(attr: "name" | "property", key: string, content: string) {
 export function Seo({ title, description, path }: SeoProps) {
   useEffect(() => {
     const url = canonicalUrl(path);
+    const previousLang = document.documentElement.lang;
     const activeLang = getAppLanguage();
     document.title = title;
     document.documentElement.lang = activeLang === "zh" ? "zh-Hans" : activeLang;

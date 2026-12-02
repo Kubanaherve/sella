@@ -8,7 +8,8 @@ import { Button } from "@/components/ui/button";
 import { AccountStatusModal } from "@/components/AccountStatusModal";
 
 interface WriteGateProps {
-  children: ReactNode;
+  /** Omit to render only the locked banner when writes are blocked. */
+  children?: ReactNode;
   actionLabel?: string;
 }
 
@@ -39,7 +40,7 @@ export function WriteGate({
               <p className="font-semibold text-neutral-900 dark:text-neutral-100 tracking-tight">
                 {actionLabel} requires active Pro access
               </p>
-              <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-amber-500/10 text-amber-800 dark:text-amber-300 border border-amber-500/20">
+              <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-amber-500/10 text-amber-800 dark:text-amber-300 border border-amber-500/20">
                 {statusText}
               </span>
             </div>

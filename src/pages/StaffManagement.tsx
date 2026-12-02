@@ -261,9 +261,10 @@ export const StaffManagementPage: React.FC = () => {
           <Button
             size="sm"
             onClick={() => setAddModalOpen(true)}
-            className="btn-navy gap-1.5 h-9"
+            className="btn-navy gap-1.5 h-11 min-w-11"
+            aria-label="Ongera Umukozi"
           >
-            <UserPlus size={16} />
+            <UserPlus size={16} aria-hidden="true" />
             <span className="hidden sm:inline">Ongera Umukozi</span>
           </Button>
         }
@@ -290,6 +291,7 @@ export const StaffManagementPage: React.FC = () => {
               onClick={copyShopCode}
               className="p-1 hover:text-primary transition-colors text-muted-foreground"
               title="Kopi Shop Code"
+                aria-label="Kopi Shop Code"
             >
               {copiedCode ? <Check size={16} className="text-emerald-500" /> : <Copy size={16} />}
             </button>
@@ -374,7 +376,7 @@ export const StaffManagementPage: React.FC = () => {
                         <div className="flex items-center gap-2 flex-wrap">
                           <p className="font-bold text-sm text-foreground">{staff.name}</p>
                           <span
-                            className={`text-[10px] font-bold px-2 py-0.5 rounded-full uppercase tracking-wider ${
+                            className={`text-[11px] font-bold px-2 py-0.5 rounded-full uppercase tracking-wider ${
                               isActive
                                 ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/20"
                                 : "bg-rose-500/15 text-rose-700 dark:text-rose-300 border border-rose-500/20"
@@ -382,7 +384,7 @@ export const StaffManagementPage: React.FC = () => {
                           >
                             {isActive ? "Ku Kazi (Active)" : "Yahagaritswe"}
                           </span>
-                          <span className="text-[10px] bg-muted px-2 py-0.5 rounded-md text-muted-foreground capitalize">
+                          <span className="text-[11px] bg-muted px-2 py-0.5 rounded-md text-muted-foreground capitalize">
                             {staff.role}
                           </span>
                         </div>
@@ -403,7 +405,7 @@ export const StaffManagementPage: React.FC = () => {
                       <p className="text-sm font-extrabold text-foreground tabular-nums">
                         {formatCurrency(staff.total_sales_volume || 0)}
                       </p>
-                      <p className="text-[10px] text-muted-foreground">
+                      <p className="text-[11px] text-muted-foreground">
                         {staff.total_sales_count || 0} igurisha ryose
                       </p>
                     </div>

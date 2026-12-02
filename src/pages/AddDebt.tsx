@@ -11,6 +11,7 @@ import { WriteGate } from "@/components/WriteGate";
 import type { InventoryItem, PaymentMethod, SalePaymentSlice } from "@/db/types";
 import { formatCurrency, labels } from "@/lib/kinyarwanda";
 import { lineTotal, sumRwf, toRwf } from "@/lib/money";
+import { choosePaymentMethod } from "@/lib/paySlices";
 import { calendarDateKeyInKigali } from "@/lib/dates";
 import {
   ArrowLeft,
@@ -270,6 +271,10 @@ const NewSalePage: React.FC = () => {
     );
   };
 
+  const choosePayMethod = (idx: number, method: PaymentMethod) => {
+    setPaySlices((prev) => choosePaymentMethod(prev, idx, method, orderTotal));
+  };
+
   const requestConfirm = () => {
     if (!canWrite) {
       toast.error(labels.subscriptionExpired);
@@ -502,54 +507,54 @@ const NewSalePage: React.FC = () => {
           ) : (
             <section className="sella-list-card overflow-hidden divide-y divide-border/60">
               {cart.map((c) => (
-                <div
-                  key={c.id}
-                  className="p-3.5 flex flex-wrap items-center gap-x-3 gap-y-2"
-                >
-                  <div className="w-11 h-11 rounded-xl bg-primary/10 text-primary font-bold flex items-center justify-center shrink-0">
-                    {c.name.slice(0, 1).toUpperCase()}
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <p className="text-sm font-semibold truncate">{c.name}</p>
-                    <p className="text-[11px] text-muted-foreground">
-                      {formatCurrency(c.unitPrice)} × {c.quantity}
-                    </p>
-                  </div>
-                  <div className="flex items-center gap-1 ml-auto">
-                    <button
-                      type="button"
-                      className="w-8 h-8 rounded-lg bg-muted flex items-center justify-center"
-                      onClick={() => setQty(c.id, c.quantity - 1)}
-                    >
-                      <Minus size={14} />
-                    </button>
-                    <input
-                      className="w-10 text-center text-sm font-bold bg-transparent"
-                      value={c.quantity}
-                      inputMode="numeric"
-                      onChange={(e) =>
-                        setQty(c.id, Number(e.target.value.replace(/\D/g, "")) || 0)
-                      }
-                    />
-                    <button
-                      type="button"
-                      className="w-8 h-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center"
-                      onClick={() => setQty(c.id, c.quantity + 1)}
-                    >
-                      <Plus size={14} />
-                    </button>
-                  </div>
-                  <div className="text-right shrink-0 min-w-[4.5rem]">
-                    <p className="text-sm font-bold tabular-nums">
+                // Two rows so the product name gets the full width at 360px:
+                // name + line total on top, unit price + controls below.
+                <div key={c.id} className="p-3.5 space-y-2">
+                  <div className="flex items-start justify-between gap-3">
+                    <p className="text-sm font-semibold leading-snug min-w-0 break-words">{c.name}</p>
+                    <p className="text-sm font-bold tabular-nums shrink-0">
                       {formatCurrency(lineTotal(c.unitPrice, c.quantity))}
                     </p>
-                    <button
-                      type="button"
-                      className="text-[10px] text-rose-500 font-medium"
-                      onClick={() => setQty(c.id, 0)}
-                    >
-                      Siba
-                    </button>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <p className="text-xs text-muted-foreground tabular-nums min-w-0 flex-1 truncate">
+                      {formatCurrency(c.unitPrice)} × {c.quantity}
+                    </p>
+                    <div className="flex items-center gap-1">
+                      <button
+                        type="button"
+                        className="w-11 h-11 rounded-xl bg-muted flex items-center justify-center"
+                        onClick={() => setQty(c.id, c.quantity - 1)}
+                        aria-label={`Gabanya ${c.name}`}
+                      >
+                        <Minus size={16} aria-hidden="true" />
+                      </button>
+                      <input
+                        className="w-11 h-11 text-center text-base font-bold bg-transparent tabular-nums"
+                        value={c.quantity}
+                        inputMode="numeric"
+                        aria-label={`Umubare wa ${c.name}`}
+                        onChange={(e) =>
+                          setQty(c.id, Number(e.target.value.replace(/\D/g, "")) || 0)
+                        }
+                      />
+                      <button
+                        type="button"
+                        className="w-11 h-11 rounded-xl bg-primary/10 text-primary flex items-center justify-center"
+                        onClick={() => setQty(c.id, c.quantity + 1)}
+                        aria-label={`Ongera ${c.name}`}
+                      >
+                        <Plus size={16} aria-hidden="true" />
+                      </button>
+                      <button
+                        type="button"
+                        className="w-11 h-11 rounded-xl text-rose-600 hover:bg-rose-50 flex items-center justify-center"
+                        onClick={() => setQty(c.id, 0)}
+                        aria-label={`Siba ${c.name} mu gatebo`}
+                      >
+                        <Trash2 size={16} aria-hidden="true" />
+                      </button>
+                    </div>
                   </div>
                 </div>
               ))}
@@ -652,13 +657,8 @@ const NewSalePage: React.FC = () => {
                       <button
                         key={m.value}
                         type="button"
-                        onClick={() =>
-                          setPaySlices((prev) =>
-                            prev.map((x, i) =>
-                              i === idx ? { ...x, method: m.value } : x
-                            )
-                          )
-                        }
+                        onClick={() => choosePayMethod(idx, m.value)}
+                        aria-pressed={active}
                         className={cn(
                           "h-11 px-2.5 sm:px-3 rounded-xl text-[11px] sm:text-xs font-bold border-2 transition-transform active:scale-95 shrink-0",
                           active ? "scale-[1.02] shadow-sm" : "opacity-55"
@@ -720,7 +720,7 @@ const NewSalePage: React.FC = () => {
             ))}
             <div className="grid grid-cols-2 gap-2 text-sm pt-1">
               <div className="rounded-xl bg-emerald-50 border border-emerald-100 p-2.5">
-                <p className="text-[10px] text-emerald-700">{labels.payingNow}</p>
+                <p className="text-[11px] text-emerald-700">{labels.payingNow}</p>
                 <p className="font-bold text-emerald-800 tabular-nums">
                   {formatCurrency(Math.min(paidNow, orderTotal))}
                 </p>
@@ -733,7 +733,7 @@ const NewSalePage: React.FC = () => {
                 }}
               >
                 <p
-                  className="text-[10px] font-semibold"
+                  className="text-[11px] font-semibold"
                   style={{ color: remaining > 0 ? UI.credit : UI.cash }}
                 >
                   {remaining > 0 ? "Ideni / Credit" : labels.changeDue}
@@ -818,7 +818,8 @@ const NewSalePage: React.FC = () => {
               <div className="relative">
                 <Search
                   size={16}
-                  className="absolute left-3 top-1/2 -translate-y-1/2 text-[#0B3FCC]/55"
+                  aria-hidden="true"
+                  className="pointer-events-none absolute left-3 top-1/2 z-10 -translate-y-1/2 text-[#0B3FCC]/55"
                 />
                 <Input
                   className="sella-input-glass pl-9 h-11"
@@ -898,7 +899,7 @@ const NewSalePage: React.FC = () => {
                           {item.item_name}
                         </p>
                         <span
-                          className="inline-flex mt-1 text-[10px] font-bold px-2 py-0.5 rounded-full"
+                          className="inline-flex mt-1 text-[11px] font-bold px-2 py-0.5 rounded-full"
                           style={{ background: stock.bg, color: stock.color }}
                         >
                           {stock.label} · {item.quantity}
@@ -1045,13 +1046,13 @@ const NewSalePage: React.FC = () => {
               )}
               <div className="border-t border-border pt-3 grid grid-cols-2 gap-2 text-sm">
                 <div className="rounded-xl bg-emerald-50 p-2.5">
-                  <p className="text-[10px] text-emerald-700">Yishyuye nonaha</p>
+                  <p className="text-[11px] text-emerald-700">Yishyuye nonaha</p>
                   <p className="font-bold text-emerald-800">
                     {formatCurrency(Math.min(paidNow, orderTotal))}
                   </p>
                 </div>
                 <div className="rounded-xl bg-amber-50 p-2.5">
-                  <p className="text-[10px] text-amber-700">
+                  <p className="text-[11px] text-amber-700">
                     {remaining > 0 ? "Ideni" : "Gusubiza"}
                   </p>
                   <p className="font-bold text-amber-800">
@@ -1060,10 +1061,10 @@ const NewSalePage: React.FC = () => {
                 </div>
               </div>
             </div>
-            <div className="relative z-10 px-5 pb-[max(1rem,env(safe-area-inset-bottom))] pt-2 flex gap-2">
+            <div className="relative z-10 px-5 pb-[max(1rem,env(safe-area-inset-bottom))] pt-2 grid grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] gap-2">
               <Button
                 variant="outline"
-                className="sella-btn-glass flex-1 h-12 rounded-xl border-0"
+                className="sella-btn-glass min-w-0 h-12 rounded-xl border-0"
                 onClick={() => setConfirmOpen(false)}
                 disabled={saving}
               >
@@ -1071,7 +1072,7 @@ const NewSalePage: React.FC = () => {
               </Button>
               <button
                 type="button"
-                className="sella-btn-confirm flex-[1.3]"
+                className="sella-btn-confirm min-w-0 px-3"
                 onClick={() => void handleSubmit()}
                 disabled={saving}
               >

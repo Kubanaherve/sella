@@ -117,6 +117,7 @@ export async function signupLocal(input: {
     phone: input.phone.trim(),
     phone_normalized,
     display_name: input.displayName.trim(),
+    owner_name: input.displayName.trim(),
     business_name: businessName,
     email,
     email_normalized: email,
@@ -1201,13 +1202,7 @@ export async function wipeAllBusinessData(ownerPin: string) {
   const profileId = await requireProfileId();
   await db.transaction(
     "rw",
-    db.sales,
-    db.payments,
-    db.debt_items,
-    db.debts,
-    db.clients,
-    db.inventory_items,
-    db.app_settings,
+    [db.sales, db.payments, db.debt_items, db.debts, db.clients, db.inventory_items, db.app_settings],
     async () => {
       await db.sales.filter((s) => ownedByProfile(s, profileId)).delete();
       await db.payments.filter((p) => ownedByProfile(p, profileId)).delete();

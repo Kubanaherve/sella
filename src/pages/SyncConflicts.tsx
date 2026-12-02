@@ -12,7 +12,7 @@ import { toast } from "sonner";
 
 export default function SyncConflictsPage() {
   const { profile } = useAuth();
-  const { isCashier } = useCashierMode();
+  const { isCashierMode: isCashier } = useCashierMode();
   const { askOwnerPin, ownerPinDialog } = useOwnerPin();
   const [ownerKey, setOwnerKey] = useState("");
   const [rows, setRows] = useState<OutboxItem[]>([]);

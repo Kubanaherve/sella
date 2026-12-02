@@ -53,6 +53,32 @@ const PUBLIC_PATHS = new Set([
   "/orders",
 ]);
 
+/** Signed-in routes rendered inside AppShell (see App.tsx). */
+const APP_PATHS = [
+  "/dashboard",
+  "/debts",
+  "/sales",
+  "/inventory",
+  "/orders-manage",
+  "/more",
+  "/assistant",
+  "/clients",
+  "/inbox",
+  "/add-debt",
+  "/new-sale",
+  "/receipt-settings",
+  "/staff",
+  "/sync-conflicts",
+  "/import-customers",
+  "/import-inventory",
+  "/admin",
+  "/notifications",
+];
+
+export function isAppPath(path: string): boolean {
+  return APP_PATHS.some((p) => path === p || path.startsWith(`${p}/`));
+}
+
 export function SubscriptionGuard({ children }: { children: ReactNode }) {
   const { isAuthenticated, isLoading, subscription, mode, canWrite } = useAuth();
   const location = useLocation();
@@ -60,8 +86,11 @@ export function SubscriptionGuard({ children }: { children: ReactNode }) {
   const path = location.pathname;
   const marketing = isMarketingPath(path);
   const isMarketplace = path === "/marketplace" || path.startsWith("/store/") || path.startsWith("/orders");
-  const isPublic = PUBLIC_PATHS.has(path) || marketing || isMarketplace;
-  const isOpen = OPEN_PATHS.has(path) || marketing || isMarketplace;
+  // Unknown paths are not app routes: let them reach the 404 page instead of
+  // bouncing to the home screen.
+  const isPublic =
+    PUBLIC_PATHS.has(path) || marketing || isMarketplace || !isAppPath(path);
+  const isOpen = OPEN_PATHS.has(path) || marketing || isMarketplace || !isAppPath(path);
 
   if (isLoading && !isPublic) {
     return (

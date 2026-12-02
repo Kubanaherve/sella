@@ -215,6 +215,7 @@ export default function MarketplacePage() {
             <input
               type="text"
               placeholder="Shakisha ibicuruzwa, amaduka, ibirango..."
+              aria-label="Shakisha ibicuruzwa n'amaduka"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               className="w-full pl-9 pr-4 h-9 rounded-xl bg-slate-100 dark:bg-slate-800/80 border-none text-xs focus:ring-2 focus:ring-primary focus:outline-none"
@@ -247,7 +248,7 @@ export default function MarketplacePage() {
               <ShoppingBag size={15} />
               <span className="hidden xs:inline">Agaseke</span>
               {totalCount > 0 && (
-                <span className="w-5 h-5 rounded-full bg-emerald-500 text-white text-[10px] flex items-center justify-center font-bold">
+                <span className="w-5 h-5 rounded-full bg-emerald-700 text-white text-[11px] flex items-center justify-center font-bold">
                   {totalCount}
                 </span>
               )}
@@ -269,6 +270,7 @@ export default function MarketplacePage() {
             <input
               type="text"
               placeholder="Shakisha ibicuruzwa, amaduka..."
+              aria-label="Shakisha ibicuruzwa n'amaduka"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               className="w-full pl-9 pr-8 h-9 rounded-xl bg-slate-100 dark:bg-slate-800/80 border-none text-xs focus:ring-2 focus:ring-primary focus:outline-none"
@@ -364,6 +366,7 @@ export default function MarketplacePage() {
             <div className="flex items-center gap-1.5 border-l border-border/60 pl-2.5">
               <ArrowUpDown size={13} className="text-muted-foreground" />
               <select
+                aria-label="Tondeka"
                 value={sortBy}
                 onChange={(e) => setSortBy(e.target.value as SortOption)}
                 className="bg-transparent text-xs font-semibold focus:outline-none cursor-pointer"
@@ -439,7 +442,7 @@ export default function MarketplacePage() {
                         {/* Top Stock Badge */}
                         <div className="absolute top-2 left-2">
                           <span
-                            className={`px-2 py-0.5 rounded-full text-[10px] font-bold tracking-tight backdrop-blur-md ${
+                            className={`px-2 py-0.5 rounded-full text-[11px] font-bold tracking-tight backdrop-blur-md ${
                               inStock
                                 ? "bg-emerald-500/90 text-white"
                                 : "bg-destructive/90 text-white"
@@ -453,7 +456,7 @@ export default function MarketplacePage() {
                       {/* Details & Actions */}
                       <div className="p-3 flex-1 flex flex-col justify-between space-y-2">
                         <div>
-                          <div className="flex items-center justify-between gap-1 text-[10px] text-muted-foreground">
+                          <div className="flex items-center justify-between gap-1 text-[11px] text-muted-foreground">
                             <Link
                               to={`/store/${product.shop_code}`}
                               className="font-medium text-primary hover:underline truncate max-w-[120px]"
@@ -472,7 +475,7 @@ export default function MarketplacePage() {
                           </h3>
 
                           {product.variant_label && (
-                            <span className="inline-block mt-1 px-1.5 py-0.5 rounded text-[9px] bg-slate-100 dark:bg-slate-800 text-muted-foreground font-mono">
+                            <span className="inline-block mt-1 px-1.5 py-0.5 rounded text-[11px] bg-slate-100 dark:bg-slate-800 text-muted-foreground font-mono">
                               {product.variant_label}
                             </span>
                           )}

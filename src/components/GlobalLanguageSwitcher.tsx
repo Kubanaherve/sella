@@ -87,7 +87,7 @@ export function GlobalLanguageSwitcher({
 
       {isOpen && (
         <div className="absolute end-0 mt-1.5 w-48 rounded-2xl border border-slate-200 bg-white/95 backdrop-blur-xl p-1.5 shadow-xl z-50 animate-in fade-in zoom-in-95 duration-150">
-          <div className="px-2 py-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+          <div className="px-2 py-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-400">
             {currentLang === "rw"
               ? "Hitamo Ururimi"
               : currentLang === "zh"
@@ -112,7 +112,7 @@ export function GlobalLanguageSwitcher({
                   }`}
                 >
                   <span className="flex items-center gap-2">
-                    <span className="w-5 text-[10px] font-mono uppercase text-slate-400">
+                    <span className="w-5 text-[11px] font-mono uppercase text-slate-400">
                       {item.id}
                     </span>
                     <span>{item.label}</span>

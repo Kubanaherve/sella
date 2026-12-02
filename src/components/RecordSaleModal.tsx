@@ -191,7 +191,7 @@ export const RecordSaleModal = ({
               placeholder="Hitamo ikintu..."
             />
             {selectedInventoryItem && (
-              <p className="text-[10px] text-muted-foreground mt-1">
+              <p className="text-[11px] text-muted-foreground mt-1">
                 📦 {selectedInventoryItem.quantity} bisigaye • Selling: {formatCurrency(selectedInventoryItem.selling_price)}
                 {isCashierMode
                   ? ""

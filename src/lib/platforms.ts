@@ -116,12 +116,7 @@ export function resolvePlatformCatalog(env: PlatformEnv, visitor: PlatformId): P
   });
 }
 
-export function platformEnvFromImportMeta(env: {
-  VITE_IOS_APP_STORE_URL?: string;
-  VITE_ANDROID_PLAY_STORE_URL?: string;
-  VITE_MACOS_DOWNLOAD_URL?: string;
-  VITE_WINDOWS_DOWNLOAD_URL?: string;
-}): PlatformEnv {
+export function platformEnvFromImportMeta(env: Record<string, string | undefined>): PlatformEnv {
   return {
     ios: env.VITE_IOS_APP_STORE_URL,
     android: env.VITE_ANDROID_PLAY_STORE_URL,

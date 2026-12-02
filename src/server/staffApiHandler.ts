@@ -716,7 +716,7 @@ export async function handleOwnerResetCashierPin(
       { caller, profile, staff, newPin, phoneE164: phone },
       bound.ports
     );
-    if (!result.ok) {
+    if (result.ok === false) {
       return {
         success: false,
         status: result.status,

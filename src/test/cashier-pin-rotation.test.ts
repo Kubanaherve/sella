@@ -148,7 +148,7 @@ describe("cashier credential rotation", () => {
       ports
     );
     expect(failed.ok).toBe(false);
-    if (!failed.ok) expect(failed.credentialRotated).toBe(false);
+    if (failed.ok === false) expect(failed.credentialRotated).toBe(false);
     expect(canSignIn(state.users, "1111")).toBe(true);
     expect(canSignIn(state.users, "2222")).toBe(false);
     expect(state.staff.current_session_id).toBeNull();
@@ -162,7 +162,7 @@ describe("cashier credential rotation", () => {
       ports
     );
     expect(result.ok).toBe(false);
-    if (!result.ok) expect(result.credentialRotated).toBe(true);
+    if (result.ok === false) expect(result.credentialRotated).toBe(true);
     expect(canSignIn(state.users, "1111")).toBe(false);
     expect(canSignIn(state.users, "3333")).toBe(true);
     expect(state.staff.current_session_id).toBeNull();
