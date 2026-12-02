@@ -35,7 +35,7 @@ export default function SupportPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim() || !email.trim() || !message.trim()) {
-      toast.error("Please fill in your name, email, and message");
+      toast.error(t("WEB-305" as CatalogueId));
       return;
     }
 
@@ -44,20 +44,30 @@ export default function SupportPage() {
     // Prepare direct mailto intent so message delivery is guaranteed
     const subjectPrefix =
       subject === "app_review"
-        ? "[App Store Reviewer Help]"
+        ? t("WEB-306" as CatalogueId)
         : subject === "billing"
-        ? "[Billing & Subscription]"
+        ? t("WEB-307" as CatalogueId)
         : subject === "deletion"
-        ? "[Account Deletion Request]"
-        : "[Support Request]";
+        ? t("WEB-308" as CatalogueId)
+        : t("WEB-309" as CatalogueId);
 
-    const mailSubject = `${subjectPrefix} Inquiry from ${name.trim()}`;
-    const mailBody = `Name: ${name.trim()}\nEmail: ${email.trim()}\nTopic: ${subject}\n\nMessage:\n${message.trim()}\n\nSent via Sella Web Support Hub.`;
+    const subjectLabel =
+      subject === "app_review"
+        ? t("WEB-291" as CatalogueId)
+        : subject === "billing"
+        ? t("WEB-290" as CatalogueId)
+        : subject === "pos_inventory"
+        ? t("WEB-292" as CatalogueId)
+        : subject === "deletion"
+        ? t("WEB-293" as CatalogueId)
+        : t("WEB-289" as CatalogueId);
+    const mailSubject = `[${subjectPrefix}] ${t("WEB-310" as CatalogueId, lang, { name: name.trim() })}`;
+    const mailBody = `${t("WEB-132" as CatalogueId)}: ${name.trim()}\n${t("WEB-133" as CatalogueId)}: ${email.trim()}\n${t("WEB-288" as CatalogueId)}: ${subjectLabel}\n\n${t("WEB-134" as CatalogueId)}:\n${message.trim()}\n\n${t("WEB-313" as CatalogueId)}`;
 
     setTimeout(() => {
       setSending(false);
       setSubmitted(true);
-      toast.success("Thank you! Opening your email client to dispatch the message.");
+      toast.success(t("WEB-314" as CatalogueId));
       window.location.href = `mailto:${COMPANY.businessEmail}?subject=${encodeURIComponent(
         mailSubject
       )}&body=${encodeURIComponent(mailBody)}`;
@@ -105,11 +115,10 @@ export default function SupportPage() {
           </div>
           <div className="space-y-1 text-xs leading-relaxed text-[#6B7280]">
             <h3 className="font-bold text-sm text-[#0F172A]">
-              Notice for Apple App Store & Google Play Reviewers
+              {t("WEB-274" as CatalogueId)}
             </h3>
             <p>
-              This official support hub fulfills store review requirements for active customer communication, complaint resolution, and data erasure requests.
-              For reviewer sandbox testing, you can sign in to the web or mobile app using reviewer demo credentials, or test Mobile Money checkout using MTN Sandbox test number{" "}
+              {t("WEB-275" as CatalogueId)}{" "}
               <code className="font-mono font-semibold text-[#0F172A] bg-[#FAFAFA] px-1 py-0.5 rounded border border-[#E5E7EB]">
                 46733123454
               </code>.
@@ -124,8 +133,8 @@ export default function SupportPage() {
               <Mail size={18} />
             </div>
             <div>
-              <div className="font-bold text-sm text-[#0F172A]">Email Support</div>
-              <div className="text-xs text-[#6B7280] mt-1">Direct inquiries & billing questions</div>
+              <div className="font-bold text-sm text-[#0F172A]">{t("WEB-276" as CatalogueId)}</div>
+              <div className="text-xs text-[#6B7280] mt-1">{t("WEB-277" as CatalogueId)}</div>
             </div>
             <a
               href={`mailto:${COMPANY.businessEmail}`}
@@ -140,14 +149,14 @@ export default function SupportPage() {
               <Phone size={18} />
             </div>
             <div>
-              <div className="font-bold text-sm text-[#0F172A]">Shop questions</div>
-              <div className="text-xs text-[#6B7280] mt-1">Sales, stock, customer credit, and billing. Monday – Saturday, 8am – 7pm CAT.</div>
+              <div className="font-bold text-sm text-[#0F172A]">{t("WEB-278" as CatalogueId)}</div>
+              <div className="text-xs text-[#6B7280] mt-1">{t("WEB-279" as CatalogueId)}</div>
             </div>
             <a
               href={`mailto:${COMPANY.businessEmail}`}
               className="text-xs font-semibold text-[#0F172A] hover:underline block pt-1"
             >
-              Email the team
+              {t("WEB-280" as CatalogueId)}
             </a>
           </div>
 
@@ -156,11 +165,11 @@ export default function SupportPage() {
               <MapPin size={18} />
             </div>
             <div>
-              <div className="font-bold text-sm text-[#0F172A]">Kigali Headquarters</div>
+              <div className="font-bold text-sm text-[#0F172A]">{t("WEB-281" as CatalogueId)}</div>
               <div className="text-xs text-[#6B7280] mt-1">{COMPANY.legalName}</div>
             </div>
             <div className="text-xs text-[#6B7280] pt-1">
-              Kigali, Republic of Rwanda
+              {t("WEB-282" as CatalogueId)}
             </div>
           </div>
         </div>
@@ -170,16 +179,16 @@ export default function SupportPage() {
           <div className="max-w-2xl space-y-2 mb-8">
             <h2 className="text-xl font-bold text-[#0F172A]">{t("WEB-131" as CatalogueId)}</h2>
             <p className="text-xs text-[#6B7280] leading-relaxed">
-              Fill in the form below. We typically respond to merchant inquiries within 4 business hours.
+              {t("WEB-283" as CatalogueId)}
             </p>
           </div>
 
           {submitted ? (
             <div className="p-8 rounded-2xl bg-emerald-50 border border-emerald-200 text-center space-y-3">
               <CheckCircle2 size={36} className="text-emerald-600 mx-auto" />
-              <h3 className="text-base font-bold text-emerald-950">Message Initiated</h3>
+              <h3 className="text-base font-bold text-emerald-950">{t("WEB-284" as CatalogueId)}</h3>
               <p className="text-xs text-emerald-800 max-w-md mx-auto leading-relaxed">
-                Your email client has been opened with your inquiry. If your client did not open automatically, please send your note directly to <strong>h.kubana@alustudent.com</strong>.
+                {t("WEB-285" as CatalogueId, lang, { email: COMPANY.businessEmail })}
               </p>
               <div className="pt-2">
                 <Button
@@ -187,7 +196,7 @@ export default function SupportPage() {
                   onClick={() => setSubmitted(false)}
                   className="bg-emerald-800 hover:bg-emerald-900 text-white text-xs"
                 >
-                  Send Another Message
+                  {t("WEB-286" as CatalogueId)}
                 </Button>
               </div>
             </div>
@@ -200,7 +209,7 @@ export default function SupportPage() {
                   </label>
                   <Input
                     type="text"
-                    placeholder="e.g., Alex Nkurunziza"
+                    placeholder={t("WEB-287" as CatalogueId)}
                     value={name}
                     onChange={(e) => setName(e.target.value)}
                     disabled={sending}
@@ -227,7 +236,7 @@ export default function SupportPage() {
 
               <div className="space-y-1.5">
                 <label className="block text-xs font-semibold text-[#111827]">
-                  Inquiry Topic
+                  {t("WEB-288" as CatalogueId)}
                 </label>
                 <select
                   value={subject}
@@ -235,11 +244,11 @@ export default function SupportPage() {
                   disabled={sending}
                   className="w-full h-11 px-3 text-sm bg-white border border-[#E5E7EB] rounded-xl text-[#111827] focus:outline-hidden focus:ring-1 focus:ring-[#0F172A]"
                 >
-                  <option value="general">General Question</option>
-                  <option value="billing">Billing & Mobile Money Payments</option>
-                  <option value="app_review">App Store / Google Play Reviewer Query</option>
-                  <option value="pos_inventory">POS & Inventory Configuration</option>
-                  <option value="deletion">Account & Data Deletion</option>
+                  <option value="general">{t("WEB-289" as CatalogueId)}</option>
+                  <option value="billing">{t("WEB-290" as CatalogueId)}</option>
+                  <option value="app_review">{t("WEB-291" as CatalogueId)}</option>
+                  <option value="pos_inventory">{t("WEB-292" as CatalogueId)}</option>
+                  <option value="deletion">{t("WEB-293" as CatalogueId)}</option>
                 </select>
               </div>
 
@@ -249,7 +258,7 @@ export default function SupportPage() {
                 </label>
                 <textarea
                   rows={5}
-                  placeholder="Describe your inquiry or question in detail..."
+                  placeholder={t("WEB-294" as CatalogueId)}
                   value={message}
                   onChange={(e) => setMessage(e.target.value)}
                   disabled={sending}
@@ -267,7 +276,7 @@ export default function SupportPage() {
                   {sending ? (
                     <span className="flex items-center gap-2">
                       <Loader2 size={14} className="animate-spin" />
-                      <span>Dispatching message…</span>
+                      <span>{t("WEB-295" as CatalogueId)}</span>
                     </span>
                   ) : (
                     <span className="flex items-center gap-2">
@@ -287,24 +296,24 @@ export default function SupportPage() {
             to="/docs"
             className="p-4 rounded-xl border border-[#E5E7EB] bg-white hover:bg-[#FAFAFA] transition-colors block text-xs space-y-1"
           >
-            <div className="font-semibold text-[#0F172A]">Documentation & Guide</div>
-            <p className="text-[#6B7280]">Learn how to record sales, add inventory, and export reports.</p>
+            <div className="font-semibold text-[#0F172A]">{t("WEB-296" as CatalogueId)}</div>
+            <p className="text-[#6B7280]">{t("WEB-297" as CatalogueId)}</p>
           </Link>
 
           <Link
             to="/delete-account"
             className="p-4 rounded-xl border border-[#E5E7EB] bg-white hover:bg-[#FAFAFA] transition-colors block text-xs space-y-1"
           >
-            <div className="font-semibold text-[#0F172A]">Account & Data Erasure</div>
-            <p className="text-[#6B7280]">Self-service and public data deletion requests.</p>
+            <div className="font-semibold text-[#0F172A]">{t("WEB-298" as CatalogueId)}</div>
+            <p className="text-[#6B7280]">{t("WEB-299" as CatalogueId)}</p>
           </Link>
 
           <Link
             to="/terms"
             className="p-4 rounded-xl border border-[#E5E7EB] bg-white hover:bg-[#FAFAFA] transition-colors block text-xs space-y-1"
           >
-            <div className="font-semibold text-[#0F172A]">Terms of Service</div>
-            <p className="text-[#6B7280]">App usage rules, Pro subscriptions, and refund guidelines.</p>
+            <div className="font-semibold text-[#0F172A]">{t("MISC-010" as CatalogueId)}</div>
+            <p className="text-[#6B7280]">{t("WEB-301" as CatalogueId)}</p>
           </Link>
         </section>
       </main>
@@ -312,11 +321,11 @@ export default function SupportPage() {
       {/* Footer */}
       <footer className="border-t border-[#E5E7EB] bg-white py-8 px-4 sm:px-6">
         <div className="max-w-5xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-[#6B7280]">
-          <div>© {new Date().getFullYear()} {COMPANY.legalName}. All rights reserved.</div>
+          <div>© {new Date().getFullYear()} {COMPANY.legalName}. {t("WEB-302" as CatalogueId)}</div>
           <div className="flex gap-4">
-            <Link to="/privacy" className="hover:text-[#0F172A]">Privacy Policy</Link>
-            <Link to="/terms" className="hover:text-[#0F172A]">Terms of Service</Link>
-            <Link to="/delete-account" className="hover:text-[#0F172A]">Data Erasure</Link>
+            <Link to="/privacy" className="hover:text-[#0F172A]">{t("MISC-011" as CatalogueId)}</Link>
+            <Link to="/terms" className="hover:text-[#0F172A]">{t("MISC-010" as CatalogueId)}</Link>
+            <Link to="/delete-account" className="hover:text-[#0F172A]">{t("WEB-304" as CatalogueId)}</Link>
           </div>
         </div>
       </footer>

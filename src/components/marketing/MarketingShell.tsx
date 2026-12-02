@@ -4,7 +4,7 @@ import { Menu, X } from "lucide-react";
 import { BrandMark } from "@/components/BrandMark";
 import { COMPANY } from "@/lib/company";
 import { MARKETING_PATHS } from "@/lib/site";
-import { useTranslation } from "@/i18n";
+import { APP_LANGUAGES, useTranslation } from "@/i18n";
 
 const NAV = [
   { href: "/features", id: "WEB-143" },
@@ -29,7 +29,7 @@ const FOOTER_LABELS: Record<string, string> = {
 
 export function MarketingShell({ children }: { children: ReactNode }) {
   const [open, setOpen] = useState(false);
-  const { t } = useTranslation();
+  const { t, lang, setLang } = useTranslation();
 
   return (
     <div className="min-h-screen bg-[#F8FAFC] dark:bg-[#030712] text-slate-900 dark:text-slate-100 relative overflow-x-hidden selection:bg-[#1A6FFF] selection:text-white">
@@ -55,6 +55,21 @@ export function MarketingShell({ children }: { children: ReactNode }) {
           </nav>
 
           <div className="flex items-center gap-2">
+            <label className="sr-only" htmlFor="marketing-language">
+              {t("WEB-051")}
+            </label>
+            <select
+              id="marketing-language"
+              value={lang}
+              onChange={(event) => setLang(event.target.value as (typeof APP_LANGUAGES)[number]["id"])}
+              className="h-11 w-[96px] rounded-lg border border-slate-200 dark:border-white/10 bg-white dark:bg-slate-950 px-2 text-xs font-semibold"
+            >
+              {APP_LANGUAGES.map((language) => (
+                <option key={language.id} value={language.id}>
+                  {language.label}
+                </option>
+              ))}
+            </select>
             <Link to="/login" className="hidden sm:inline text-xs font-semibold px-3 py-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-white/5">
               {t("WEB-004")}
             </Link>

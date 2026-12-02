@@ -2192,7 +2192,7 @@
     "en": "Sales at the counter"
   },
   "WEB-159": {
-    "rw": "Andika igurisha, gabanya ubwishyu hagati ya cash na MoMo, kandi ukomeze kwakira abakiliya. Igurisha ryishyuwe ku ideni rihuzwa n’umukiliya.",
+    "rw": "Andika igurisha, gabanya ubwishyu hagati y’amafaranga wishyura mu ntoki na MoMo, kandi ukomeze kwakira abakiliya. Igurisha ryishyuwe ku ideni rihuzwa n’umukiliya.",
     "en": "Record a sale, split cash and mobile money, and keep the line moving. Credit sales stay attached to the customer."
   },
   "WEB-160": {
@@ -2328,7 +2328,7 @@
     "en": "Unlock and sell"
   },
   "WEB-193": {
-    "rw": "Igihe cyose ugarutse kuri iryo duka, winjiza PIN. Andika igurisha, wakire cash cyangwa MoMo, cyangwa usige asigaye ari ideni.",
+    "rw": "Igihe cyose ugarutse kuri iryo duka, winjiza PIN. Andika igurisha, wakire amafaranga mu ntoki cyangwa MoMo, cyangwa usige asigaye ari ideni.",
     "en": "Each return opens the PIN pad for that shop. Add a sale, take cash or mobile money, or leave the rest as credit."
   },
   "WEB-194": {
@@ -2646,5 +2646,153 @@
   "WEB-273": {
     "rw": "Apple Silicon na Intel",
     "en": "Apple Silicon & Intel"
+  },
+  "WEB-274": {
+    "rw": "Amakuru agenewe abasuzuma porogaramu za Apple App Store na Google Play",
+    "en": "Notice for Apple App Store & Google Play Reviewers"
+  },
+  "WEB-275": {
+    "rw": "Uru rubuga rwemewe rw’ubufasha rwujuje ibisabwa n’amaduka ya porogaramu byo kuvugana n’abakiliya, gukemura ibibazo no kwakira ubusabe bwo gusiba amakuru. Kugira ngo abasuzuma bagerageze muri sandbox, bashobora kwinjira muri porogaramu yo kuri web cyangwa iya telefoni bakoresheje amakuru yo kwinjira y’igerageza, cyangwa bakagerageza ubwishyu bwa Mobile Money bakoresheje nimero y’igerageza ya MTN Sandbox:",
+    "en": "This official support hub fulfills store review requirements for active customer communication, complaint resolution, and data erasure requests. For reviewer sandbox testing, you can sign in to the web or mobile app using reviewer demo credentials, or test Mobile Money checkout using MTN Sandbox test number"
+  },
+  "WEB-276": {
+    "rw": "Ubufasha kuri imeyili",
+    "en": "Email Support"
+  },
+  "WEB-277": {
+    "rw": "Ibibazo n’ibirebana n’ubwishyu",
+    "en": "Direct inquiries & billing questions"
+  },
+  "WEB-278": {
+    "rw": "Ibibazo by’iduka",
+    "en": "Shop questions"
+  },
+  "WEB-279": {
+    "rw": "Igurisha, sitoki, amadeni y’abakiliya n’ubwishyu. Ku wa Mbere kugeza ku wa Gatandatu, 8:00–19:00 CAT.",
+    "en": "Sales, stock, customer credit, and billing. Monday – Saturday, 8am – 7pm CAT."
+  },
+  "WEB-280": {
+    "rw": "Ohereza imeyili ku ikipe",
+    "en": "Email the team"
+  },
+  "WEB-281": {
+    "rw": "Icyicaro gikuru i Kigali",
+    "en": "Kigali Headquarters"
+  },
+  "WEB-282": {
+    "rw": "Kigali, Repubulika y’u Rwanda",
+    "en": "Kigali, Republic of Rwanda"
+  },
+  "WEB-283": {
+    "rw": "Uzuza iyi fomu. Akenshi dusubiza ibibazo by’abacuruzi mu masaha 4 y’akazi.",
+    "en": "Fill in the form below. We typically respond to merchant inquiries within 4 business hours."
+  },
+  "WEB-284": {
+    "rw": "Ubutumwa bwateguwe",
+    "en": "Message Initiated"
+  },
+  "WEB-285": {
+    "rw": "Porogaramu ya imeyili yafunguwe irimo ubutumwa bwawe. Niba itafungutse ubwayo, ohereza ubutumwa kuri {email}.",
+    "en": "Your email client has been opened with your inquiry. If your client did not open automatically, please send your note directly to {email}."
+  },
+  "WEB-286": {
+    "rw": "Ohereza ubundi butumwa",
+    "en": "Send Another Message"
+  },
+  "WEB-287": {
+    "rw": "Urugero: Alex Nkurunziza",
+    "en": "e.g., Alex Nkurunziza"
+  },
+  "WEB-288": {
+    "rw": "Icyo utwandikiyeho",
+    "en": "Inquiry Topic"
+  },
+  "WEB-289": {
+    "rw": "Ikibazo rusange",
+    "en": "General Question"
+  },
+  "WEB-290": {
+    "rw": "Kwishyura ifatabuguzi na Mobile Money",
+    "en": "Billing & Mobile Money Payments"
+  },
+  "WEB-291": {
+    "rw": "Ikibazo cy’abasuzuma Apple App Store / Google Play",
+    "en": "App Store / Google Play Reviewer Query"
+  },
+  "WEB-292": {
+    "rw": "Imiterere ya POS na sitoki",
+    "en": "POS & Inventory Configuration"
+  },
+  "WEB-293": {
+    "rw": "Gusiba konti n’amakuru",
+    "en": "Account & Data Deletion"
+  },
+  "WEB-294": {
+    "rw": "Sobanura ikibazo cyangwa icyo ushaka kubaza mu buryo burambuye…",
+    "en": "Describe your inquiry or question in detail..."
+  },
+  "WEB-295": {
+    "rw": "Ubutumwa burimo koherezwa…",
+    "en": "Dispatching message…"
+  },
+  "WEB-296": {
+    "rw": "Igitabo n’amabwiriza",
+    "en": "Documentation & Guide"
+  },
+  "WEB-297": {
+    "rw": "Menya uko wandika igurisha, wongeramo ibicuruzwa muri sitoki no kohereza raporo.",
+    "en": "Learn how to record sales, add inventory, and export reports."
+  },
+  "WEB-298": {
+    "rw": "Gusiba konti n’amakuru",
+    "en": "Account & Data Erasure"
+  },
+  "WEB-299": {
+    "rw": "Siba konti n’amakuru yawe ubwawe cyangwa utange ubusabe bwo kubisiba.",
+    "en": "Self-service and public data deletion requests."
+  },
+  "WEB-301": {
+    "rw": "Amabwiriza yo gukoresha porogaramu, ifatabuguzi rya Pro n’uko amafaranga asubizwa.",
+    "en": "App usage rules, Pro subscriptions, and refund guidelines."
+  },
+  "WEB-302": {
+    "rw": "Uburenganzira bwose burabitswe.",
+    "en": "All rights reserved."
+  },
+  "WEB-304": {
+    "rw": "Gusiba amakuru",
+    "en": "Data Erasure"
+  },
+  "WEB-305": {
+    "rw": "Uzuza amazina yawe, imeyili n’ubutumwa.",
+    "en": "Please fill in your name, email, and message"
+  },
+  "WEB-306": {
+    "rw": "Ubufasha bw’abasuzuma App Store",
+    "en": "App Store Reviewer Help"
+  },
+  "WEB-307": {
+    "rw": "Ifatabuguzi n’ubwishyu",
+    "en": "Billing & Subscription"
+  },
+  "WEB-308": {
+    "rw": "Ubusabe bwo gusiba konti",
+    "en": "Account Deletion Request"
+  },
+  "WEB-309": {
+    "rw": "Ubusabe bw’ubufasha",
+    "en": "Support Request"
+  },
+  "WEB-310": {
+    "rw": "Ikibazo cyatanzwe na {name}",
+    "en": "Inquiry from {name}"
+  },
+  "WEB-313": {
+    "rw": "Byoherejwe binyuze ku rubuga rw’ubufasha rwa Sella.",
+    "en": "Sent via Sella Web Support Hub."
+  },
+  "WEB-314": {
+    "rw": "Murakoze! Turimo gufungura porogaramu ya imeyili kugira ngo wohereze ubutumwa.",
+    "en": "Thank you! Opening your email client to dispatch the message."
   }
 }

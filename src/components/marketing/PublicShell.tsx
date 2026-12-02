@@ -25,8 +25,8 @@ export function PublicShell({ children }: { children: ReactNode }) {
         {lang === "rw" ? "Simbuka ku birimo" : "Skip to content"}
       </a>
       <header className="sticky top-0 z-30 border-b border-[#E6E6E6] bg-white">
-        <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-3 px-4">
-          <Link to="/" className="flex items-center gap-2" aria-label="Sella">
+        <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-2 px-4">
+          <Link to="/" className="flex shrink-0 items-center gap-2" aria-label="Sella">
             <BrandMark variant="icon" size="sm" framed={false} />
             <span className="text-[15px] font-semibold tracking-tight">Sella</span>
           </Link>
@@ -37,31 +37,31 @@ export function PublicShell({ children }: { children: ReactNode }) {
               </Link>
             ))}
           </nav>
-          <div className="flex items-center gap-2">
+          <div className="flex shrink-0 items-center gap-2">
             <label className="sr-only" htmlFor="site-lang">{t("WEB-051" as CatalogueId)}</label>
             <select
               id="site-lang"
               value={lang}
               onChange={(event) => setAppLanguage(event.target.value as AppLanguage)}
-              className="h-10 rounded-md border border-[#E6E6E6] bg-white px-2 text-[13px]"
+              className="h-11 w-[108px] shrink-0 rounded-md border border-[#E6E6E6] bg-white px-2 text-[13px]"
             >
               {APP_LANGUAGES.map((item) => (
                 <option key={item.id} value={item.id}>{item.label}</option>
               ))}
             </select>
             {!native && (
-              <Link to="/login" className="hidden h-10 items-center px-2 text-[13px] font-medium sm:inline-flex">
+              <Link to="/login" className="hidden h-10 shrink-0 items-center px-2 text-[13px] font-medium sm:inline-flex">
                 {t("WEB-004" as CatalogueId)}
               </Link>
             )}
             {!native && (
-              <Link to="/signup" className="inline-flex h-10 items-center rounded-md bg-[#0B3FCC] px-3 text-[13px] font-semibold text-white">
+              <Link to="/signup" className="hidden h-10 shrink-0 items-center rounded-md bg-[#0B3FCC] px-3 text-[13px] font-semibold text-white sm:inline-flex">
                 {t("WEB-005" as CatalogueId)}
               </Link>
             )}
             <button
               type="button"
-              className="inline-flex h-11 w-11 items-center justify-center md:hidden"
+              className="inline-flex h-11 min-h-11 w-11 min-w-11 shrink-0 items-center justify-center md:hidden"
               aria-expanded={open}
               aria-label={open ? t("WEB-053" as CatalogueId) : t("WEB-052" as CatalogueId)}
               onClick={() => setOpen((value) => !value)}
@@ -79,6 +79,11 @@ export function PublicShell({ children }: { children: ReactNode }) {
             ))}
             {!native && (
               <Link to="/login" className="py-2" onClick={() => setOpen(false)}>{t("WEB-004" as CatalogueId)}</Link>
+            )}
+            {!native && (
+              <Link to="/signup" className="py-2 font-semibold text-[#0B3FCC]" onClick={() => setOpen(false)}>
+                {t("WEB-005" as CatalogueId)}
+              </Link>
             )}
           </nav>
         )}
