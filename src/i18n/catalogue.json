@@ -2626,5 +2626,25 @@
   "WEB-268": {
     "rw": "Byatanzwe na",
     "en": "From"
+  },
+  "WEB-269": {
+    "rw": "Sella Pro",
+    "en": "Sella Pro"
+  },
+  "WEB-270": {
+    "rw": "{company} · Kigali",
+    "en": "{company} · Kigali"
+  },
+  "WEB-271": {
+    "rw": "iOS 15.0+",
+    "en": "iOS 15.0+"
+  },
+  "WEB-272": {
+    "rw": "Android 8.0+",
+    "en": "Android 8.0+"
+  },
+  "WEB-273": {
+    "rw": "Apple Silicon na Intel",
+    "en": "Apple Silicon & Intel"
   }
 }

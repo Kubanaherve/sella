@@ -1,8 +1,10 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { CheckCircle2, ShieldCheck, Store, Users, ArrowRight } from "lucide-react";
+import { useTranslation } from "@/i18n";
 import { useAppLanguage } from "@/i18n/useAppLanguage";
 import type { AppLanguage } from "@/lib/appLanguage";
+import { COMPANY } from "@/lib/company";
 import { getAnnualPriceRwf, getMonthlyPriceRwf } from "@/lib/entitlements";
 import { formatRwf, trialLengthDays } from "@/lib/plans";
 import { isNativeApp } from "@/lib/platform";
@@ -10,6 +12,7 @@ import { accountHost } from "@/lib/site";
 
 export function PricingCards() {
   const lang = useAppLanguage();
+  const { t } = useTranslation();
   const [yearly, setYearly] = useState(false);
   const native = isNativeApp();
 
@@ -146,7 +149,7 @@ export function PricingCards() {
 
             <div>
               <div className="text-3xl font-mono font-extrabold text-slate-900 tabular-nums">
-                0 RWF
+                {formatRwf(0)}
               </div>
               <p className="text-xs text-slate-500 mt-1">
                 {msg({
@@ -426,7 +429,7 @@ export function PricingCards() {
           <div className="space-y-4">
             <div className="flex items-center justify-between">
               <span className="text-xs font-bold uppercase tracking-wider text-[#0B3FCC] bg-blue-50 px-2.5 py-1 rounded-md border border-blue-200">
-                Sella Pro
+                {t("WEB-269")}
               </span>
             </div>
 
@@ -581,7 +584,7 @@ export function PricingCards() {
           </span>
         </div>
         <div className="text-[11px] text-slate-500 font-mono">
-          KUBANA FRIEND TECHNOLOGIES · Kigali
+          {t("WEB-270", { company: COMPANY.legalName })}
         </div>
       </div>
     </div>

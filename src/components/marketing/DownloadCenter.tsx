@@ -5,6 +5,7 @@ import {
   CheckCircle2,
   Download,
   ExternalLink,
+  ArrowRight,
   Laptop,
   Monitor,
   QrCode,
@@ -48,7 +49,7 @@ export function DownloadCenter() {
                 </svg>
               </div>
               <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-blue-50 text-[#0B3FCC] border border-blue-200">
-                iOS 15.0+
+                {t("WEB-271" as CatalogueId)}
               </span>
             </div>
 
@@ -90,7 +91,7 @@ export function DownloadCenter() {
                 </svg>
               </div>
               <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
-                Android 8.0+
+                {t("WEB-272" as CatalogueId)}
               </span>
             </div>
 
@@ -165,7 +166,7 @@ export function DownloadCenter() {
                 <Laptop size={22} />
               </div>
               <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 border border-slate-200">
-                Apple Silicon & Intel
+                {t("WEB-273" as CatalogueId)}
               </span>
             </div>
 
@@ -289,7 +290,7 @@ export function DownloadCenter() {
           to="/pricing"
           className="font-bold text-[#0B3FCC] hover:underline shrink-0"
         >
-          {t("WEB-002" as CatalogueId)} &rarr;
+          {t("WEB-002" as CatalogueId)} <ArrowRight size={14} aria-hidden="true" />
         </Link>
       </div>
     </div>
