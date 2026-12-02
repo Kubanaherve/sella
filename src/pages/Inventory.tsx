@@ -5,6 +5,7 @@ import {
   addInventoryItem,
   deleteInventoryItem,
   listInventory,
+  listItemIdsSoldSince,
   updateInventoryItem,
 } from "@/db/api";
 import type { InventoryItem as DbInventoryItem } from "@/db/types";
@@ -12,6 +13,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { WriteGate } from "@/components/WriteGate";
 import { notify } from "@/lib/notify";
 import { ui } from "@/lib/uiLang";
+import { useAppLanguage } from "@/i18n/useAppLanguage";
 import {
   Trash2,
   Plus,
@@ -33,13 +35,15 @@ import { ListPageSkeleton } from "@/components/ListPageSkeleton";
 import { isLowStock, pastelForName, stockTone } from "@/lib/uiTheme";
 import { extendTotal } from "@/lib/money";
 import { INVENTORY_UNITS } from "@/lib/inventoryUnits";
+import { isSlowMover, slowMoverCutoffIso } from "@/lib/slowMovers";
 import { cn } from "@/lib/utils";
 import { hapticLight } from "@/lib/haptics";
 
 type InventoryItem = DbInventoryItem;
-type FilterTab = "all" | "low" | "ok";
+type FilterTab = "all" | "low" | "ok" | "slow";
 
 const InventoryPage: React.FC = () => {
+  useAppLanguage();
   const { canWrite } = useAuth();
   const navigate = useNavigate();
   const { isCashierMode, enterCashierMode, exitCashierMode } = useCashierMode();
@@ -69,14 +73,20 @@ const InventoryPage: React.FC = () => {
   const [newMinOrder, setNewMinOrder] = useState("");
   const [isAdding, setIsAdding] = useState(false);
   const [refreshKey, setRefreshKey] = useState(0);
+  const [soldRecently, setSoldRecently] = useState<ReadonlySet<string>>(new Set());
 
   const fetchItems = useCallback(async () => {
     setIsLoading(true);
     try {
-      setItems(await listInventory());
+      const [list, soldIds] = await Promise.all([
+        listInventory(),
+        listItemIdsSoldSince(slowMoverCutoffIso()).catch(() => [] as string[]),
+      ]);
+      setItems(list);
+      setSoldRecently(new Set(soldIds));
     } catch (err) {
       console.error(err);
-      notify.error("Habaye ikosa mu gufata ibintu");
+      notify.error(ui("Habaye ikosa mu gufata ibintu", "Could not load items"));
     } finally {
       setIsLoading(false);
     }
@@ -140,9 +150,10 @@ const InventoryPage: React.FC = () => {
       const low = isLowStock(item.quantity, item.min_quantity);
       if (filter === "low" && !low) return false;
       if (filter === "ok" && low) return false;
+      if (filter === "slow" && !isSlowMover(item, soldRecently)) return false;
       return true;
     });
-  }, [items, searchQuery, filter, categoryFilter]);
+  }, [items, searchQuery, filter, categoryFilter, soldRecently]);
 
   const handleSaveEdit = async (id: string) => {
     if (!canWrite) {
@@ -161,7 +172,7 @@ const InventoryPage: React.FC = () => {
       isNaN(quantity) ||
       quantity < 0
     ) {
-      notify.error("Andika neza amafaranga n'umubare");
+      notify.error(ui("Andika neza amafaranga n'umubare", "Enter valid prices and quantity"));
       return;
     }
     const previous = [...items];
@@ -185,18 +196,18 @@ const InventoryPage: React.FC = () => {
         quantity,
         barcode,
       });
-      notify.success("Byahinduwe neza");
+      notify.success(ui("Byahinduwe neza", "Updated"));
       setEditingId(null);
       void hapticLight();
     } catch {
       setItems(previous);
-      notify.error("Habaye ikosa mu guhindura");
+      notify.error(ui("Habaye ikosa mu guhindura", "Could not update"));
     }
   };
 
   const handleDelete = async (id: string) => {
     if (!canWrite) {
-      notify.error("Subscription yarangiye");
+      notify.error(ui("Subscription yarangiye", "Subscription expired"));
       return;
     }
     if (!confirm("Urashaka gusiba iki kicuruzwa?")) return;
@@ -204,10 +215,10 @@ const InventoryPage: React.FC = () => {
     setItems((prev) => prev.filter((i) => i.id !== id));
     try {
       await deleteInventoryItem(id);
-      notify.success("Byasibwe");
+      notify.success(ui("Byasibwe", "Deleted"));
     } catch {
       setItems(previous);
-      notify.error("Habaye ikosa");
+      notify.error(ui("Habaye ikosa", "Something went wrong"));
     }
   };
 
@@ -226,7 +237,7 @@ const InventoryPage: React.FC = () => {
 
   const handleAddItem = async () => {
     if (!canWrite) {
-      notify.error("Subscription yarangiye");
+      notify.error(ui("Subscription yarangiye", "Subscription expired"));
       return;
     }
     const quantity = parseInt(newQuantity, 10);
@@ -241,7 +252,7 @@ const InventoryPage: React.FC = () => {
       isNaN(costPrice) ||
       costPrice < 0
     ) {
-      notify.error("Andika neza izina, amafaranga n'umubare");
+      notify.error(ui("Andika neza izina, amafaranga n'umubare", "Enter a valid name, prices and quantity"));
       return;
     }
     setIsAdding(true);
@@ -259,13 +270,13 @@ const InventoryPage: React.FC = () => {
         min_order_qty: newMinOrder.trim() ? Number(newMinOrder) : null,
       });
       setItems((prev) => [data, ...prev]);
-      notify.success("Ikintu cyongewe muri stock");
+      notify.success(ui("Ikintu cyongewe muri stock", "Item added to stock"));
       resetAddForm();
       setShowAddForm(false);
       void hapticLight();
     } catch (err) {
       console.error(err);
-      notify.error("Habaye ikosa mu kongera ikintu");
+      notify.error(ui("Habaye ikosa mu kongera ikintu", "Could not add the item"));
     } finally {
       setIsAdding(false);
     }
@@ -293,13 +304,13 @@ const InventoryPage: React.FC = () => {
                     if (!pin) return;
                     const ok = await exitCashierMode(pin);
                     if (!ok) {
-                      notify.error("PIN y'umuyobozi sibyo");
+                      notify.error(ui("PIN y'umuyobozi sibyo", "Wrong owner PIN"));
                       return;
                     }
-                    notify.success("Muvuye muri Cashier Mode (Ububiko bwose buragaragara)");
+                    notify.success(ui("Muvuye muri Cashier Mode (Ububiko bwose buragaragara)", "Left Cashier Mode (all stock visible)"));
                   } else {
                     enterCashierMode();
-                    notify.info("Mwinjiye muri Cashier Mode (Margin n'ibiciro byo kurangura bihishwe)");
+                    notify.info(ui("Mwinjiye muri Cashier Mode (Margin n'ibiciro byo kurangura bihishwe)", "Entered Cashier Mode (margins and cost prices hidden)"));
                   }
                 })();
               }}
@@ -323,7 +334,7 @@ const InventoryPage: React.FC = () => {
                 type="button"
                 onClick={() => navigate("/import-inventory")}
                 className="sella-btn-glass h-11 min-w-11 px-2.5 rounded-xl text-xs flex items-center justify-center gap-1.5"
-                aria-label="Kuzana ibicuruzwa (CSV / Excel)"
+                aria-label={ui("Kuzana ibicuruzwa (CSV / Excel)", "Import items (CSV / Excel)")}
               >
                 <Upload size={16} aria-hidden="true" />
                 <span className="hidden sm:inline">CSV</span>
@@ -333,10 +344,10 @@ const InventoryPage: React.FC = () => {
               type="button"
               onClick={() => setShowAddForm(true)}
               className="sella-btn-glass-solid h-11 min-w-11 px-3 rounded-xl text-xs"
-              aria-label="Ongeraho igicuruzwa"
+              aria-label={ui("Ongeraho igicuruzwa", "Add item")}
             >
               <Plus size={16} strokeWidth={2.5} aria-hidden="true" />
-              <span className="hidden min-[372px]:inline">Ongeraho</span>
+              <span className="hidden min-[372px]:inline">{ui("Ongeraho", "Add")}</span>
             </button>
           </div>
         }
@@ -349,21 +360,21 @@ const InventoryPage: React.FC = () => {
         {/* Glass hero value card */}
         <section className="glass-card-dark relative p-4">
           <div className="relative z-10">
-            <p className="text-[11px] font-semibold uppercase tracking-wide text-white/75">
-              Agaciro k'ububiko
+            <p className="text-xs font-semibold uppercase tracking-wide text-white/75">
+              {ui("Agaciro k'ububiko", "Stock value")}
             </p>
-            <p className="mt-1.5 text-[1.65rem] font-extrabold tabular-nums tracking-tight text-white">
+            <p className="mt-1.5 text-[1.65rem] font-bold tabular-nums tracking-tight text-white">
               {formatCurrency(stats.totalSell)}
             </p>
             {!isCashierMode && (
               <div className="mt-3 flex flex-wrap gap-2">
-                <span className="inline-flex items-center rounded-full bg-white/15 px-2.5 py-1 text-[11px] font-bold text-white/95 backdrop-blur-md border border-white/20">
+                <span className="inline-flex items-center rounded-full bg-white/15 px-2.5 py-1 text-xs font-bold text-white/95 backdrop-blur-md border border-white/20">
                   Igiciro cyo kugura {formatCurrency(stats.totalCost)}
                 </span>
-                <span className="inline-flex items-center rounded-full bg-white/15 px-2.5 py-1 text-[11px] font-bold text-white/95 backdrop-blur-md border border-white/20">
+                <span className="inline-flex items-center rounded-full bg-white/15 px-2.5 py-1 text-xs font-bold text-white/95 backdrop-blur-md border border-white/20">
                   {ui("Inyungu ku bubiko", "Stock margin")} {formatCurrency(stats.profit)}
                 </span>
-                <span className="inline-flex items-center rounded-full bg-white/15 px-2.5 py-1 text-[11px] font-bold text-white/95 backdrop-blur-md border border-white/20">
+                <span className="inline-flex items-center rounded-full bg-white/15 px-2.5 py-1 text-xs font-bold text-white/95 backdrop-blur-md border border-white/20">
                   {ui("Inyungu", "Margin")} {stats.margin.toFixed(1)}%
                 </span>
               </div>
@@ -378,11 +389,11 @@ const InventoryPage: React.FC = () => {
               <Boxes size={18} />
             </div>
             <div>
-              <p className="text-lg font-extrabold tabular-nums leading-none text-primary">
+              <p className="text-xl sm:text-2xl font-bold tabular-nums leading-none text-primary">
                 {stats.units}
               </p>
-              <p className="text-[11px] text-muted-foreground mt-1">
-                Ibintu byose
+              <p className="text-xs text-muted-foreground mt-1">
+                {ui("Ibintu byose", "Total units")}
               </p>
             </div>
           </div>
@@ -399,10 +410,10 @@ const InventoryPage: React.FC = () => {
                 <AlertTriangle size={18} />
               </div>
               <div>
-                <p className="text-lg font-extrabold tabular-nums leading-none text-amber-800 dark:text-amber-300">
+                <p className="text-xl sm:text-2xl font-bold tabular-nums leading-none text-amber-800 dark:text-amber-300">
                   {stats.low}
                 </p>
-                <p className="text-[11px] text-muted-foreground mt-1">
+                <p className="text-xs text-muted-foreground mt-1">
                   {ui("Ububiko buke", "Low stock")}
                 </p>
               </div>
@@ -422,7 +433,7 @@ const InventoryPage: React.FC = () => {
               />
               <input
                 type="search"
-                placeholder="Shakisha izina, SKU, icyiciro…"
+                placeholder={ui("Shakisha izina, SKU, icyiciro…", "Search name, SKU, category…")}
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 className="sella-input-glass pl-10 pr-10"
@@ -432,7 +443,7 @@ const InventoryPage: React.FC = () => {
                   type="button"
                   onClick={() => setSearchQuery("")}
                   className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground"
-                  aria-label="Clear"
+                  aria-label={ui("Siba", "Clear")}
                 >
                   <X size={14} />
                 </button>
@@ -442,9 +453,10 @@ const InventoryPage: React.FC = () => {
             <div className="sella-chip-row flex gap-1.5 overflow-x-auto pb-0.5">
               {(
                 [
-                  ["all", "Byose"],
-                  ["low", "Bike"],
-                  ["ok", "Bihagije"],
+                  ["all", ui("Byose", "All")],
+                  ["low", ui("Bike", "Low")],
+                  ["ok", ui("Bihagije", "OK")],
+                  ["slow", ui("Bidagurishwa (iminsi 30+)", "Slow movers (30+ days)")],
                 ] as const
               ).map(([key, label]) => (
                 <button
@@ -489,16 +501,16 @@ const InventoryPage: React.FC = () => {
                 icon={PackageOpen}
                 title={
                   searchQuery || filter !== "all"
-                    ? "Nta kintu kibonetse"
-                    : "Ububiko burimo ubusa"
+                    ? ui("Nta kintu kibonetse", "No items found")
+                    : ui("Ububiko burimo ubusa", "Your stock is empty")
                 }
                 description={
                   searchQuery || filter !== "all"
-                    ? "Hindura filter cyangwa search."
-                    : "Ongeraho ibicuruzwa cyangwa kuzana CSV/Excel."
+                    ? ui("Hindura filter cyangwa search.", "Change the filter or search.")
+                    : ui("Ongeraho ibicuruzwa cyangwa kuzana CSV/Excel.", "Add items or import a CSV/Excel file.")
                 }
                 actionLabel={
-                  searchQuery || filter !== "all" ? undefined : "Ongeraho ikintu"
+                  searchQuery || filter !== "all" ? undefined : ui("Ongeraho ikintu", "Add an item")
                 }
                 onAction={
                   searchQuery || filter !== "all"
@@ -517,7 +529,7 @@ const InventoryPage: React.FC = () => {
                 <article key={item.id} className="sella-list-card">
                   <div className="p-3.5 flex gap-3">
                     <div
-                      className="w-12 h-12 rounded-2xl font-extrabold flex items-center justify-center shrink-0 text-base border border-white/70 shadow-sm backdrop-blur-sm"
+                      className="w-12 h-12 rounded-2xl font-bold flex items-center justify-center shrink-0 text-base border border-white/70 shadow-sm backdrop-blur-sm"
                       style={{ background: pastel.bg, color: pastel.fg }}
                     >
                       {item.item_name.slice(0, 1).toUpperCase()}
@@ -528,14 +540,14 @@ const InventoryPage: React.FC = () => {
                           <h3 className="font-bold text-sm text-foreground truncate">
                             {item.item_name}
                           </h3>
-                          <p className="text-[11px] text-muted-foreground truncate mt-0.5">
+                          <p className="text-xs text-muted-foreground truncate mt-0.5">
                             {[item.category, item.variant_label, item.unit || "pcs", item.sku]
                               .filter(Boolean)
                               .join(" · ") || "Ikicuruzwa"}
                           </p>
                         </div>
                         <span
-                          className="shrink-0 text-[11px] font-bold px-2 py-0.5 rounded-full border border-white/50 backdrop-blur-sm"
+                          className="shrink-0 text-xs font-bold px-2 py-0.5 rounded-full border border-white/50 backdrop-blur-sm"
                           style={{ background: stock.bg, color: stock.color }}
                         >
                           {stock.label}
@@ -544,20 +556,20 @@ const InventoryPage: React.FC = () => {
 
                       <div className="mt-2.5 grid grid-cols-3 gap-2">
                         <div className="glass-sub-card px-2 py-1.5">
-                          <p className="text-[11px] text-muted-foreground font-medium">
-                            Gurisha
+                          <p className="text-xs text-muted-foreground font-medium">
+                            {ui("Gurisha", "Sell")}
                           </p>
-                          <p className="text-xs font-extrabold tabular-nums truncate text-primary">
+                          <p className="text-xs font-bold tabular-nums truncate text-primary">
                             {formatCurrency(item.selling_price)}
                           </p>
                         </div>
                         <div className="glass-sub-card px-2 py-1.5">
-                          <p className="text-[11px] text-muted-foreground font-medium">
+                          <p className="text-xs text-muted-foreground font-medium">
                             {ui("Umubare", "Stock")}
                           </p>
                           <p
                             className={cn(
-                              "text-xs font-extrabold tabular-nums",
+                              "text-xs font-bold tabular-nums",
                               low ? "text-amber-700 dark:text-amber-400" : "text-foreground"
                             )}
                           >
@@ -565,7 +577,7 @@ const InventoryPage: React.FC = () => {
                           </p>
                         </div>
                         <div className="glass-sub-card px-2 py-1.5">
-                          <p className="text-[11px] text-muted-foreground font-medium">
+                          <p className="text-xs text-muted-foreground font-medium">
                             {isCashierMode ? ui("Igipimo", "Unit") : ui("Inyungu", "Margin")}
                           </p>
                           {isCashierMode ? (
@@ -575,7 +587,7 @@ const InventoryPage: React.FC = () => {
                           ) : (
                             <p
                               className={cn(
-                                "text-xs font-extrabold tabular-nums truncate",
+                                "text-xs font-bold tabular-nums truncate",
                                 profit >= 0
                                   ? "text-emerald-700 dark:text-emerald-400"
                                   : "text-rose-600 dark:text-rose-400"
@@ -600,14 +612,14 @@ const InventoryPage: React.FC = () => {
                           className="sella-btn-glass flex-1 h-9 rounded-xl text-xs"
                         >
                           <Pencil size={13} />
-                          Hindura
+                          {ui("Hindura", "Edit")}
                         </button>
                         {!isCashierMode && (
                           <button
                             type="button"
                             onClick={() => void handleDelete(item.id)}
-                            className="w-9 h-9 rounded-xl bg-rose-500/10 text-rose-600 border border-rose-200/60 flex items-center justify-center active:scale-95 backdrop-blur-sm"
-                            aria-label="Siba"
+                            className="w-11 h-11 rounded-xl bg-rose-500/10 text-rose-600 border border-rose-200/60 flex items-center justify-center active:scale-95 backdrop-blur-sm"
+                            aria-label={ui("Siba", "Delete")}
                           >
                             <Trash2 size={14} />
                           </button>
@@ -615,10 +627,16 @@ const InventoryPage: React.FC = () => {
                       </div>
                     </div>
                   </div>
-                  {low && (
-                    <div className="px-3.5 py-1.5 bg-amber-400/12 border-t border-amber-200/40 text-[11px] font-semibold text-amber-900 flex items-center gap-1.5 backdrop-blur-sm">
+                  {!low && isSlowMover(item, soldRecently) && (
+                    <div className="px-3.5 py-1.5 bg-slate-400/10 border-t border-slate-300/40 dark:border-white/10 text-xs font-medium text-muted-foreground flex items-center gap-1.5">
                       <AlertTriangle size={12} />
-                      Ongera stock — hasigaye {item.quantity}
+                      {ui("Nta kigurishwa mu minsi 30+", "Not sold in 30+ days")}
+                    </div>
+                  )}
+                  {low && (
+                    <div className="px-3.5 py-1.5 bg-amber-400/12 border-t border-amber-200/40 text-xs font-semibold text-amber-900 flex items-center gap-1.5 backdrop-blur-sm">
+                      <AlertTriangle size={12} />
+                      {ui(`Ongera stock — hasigaye ${item.quantity}`, `Restock — ${item.quantity} left`)}
                     </div>
                   )}
                 </article>
@@ -638,10 +656,10 @@ const InventoryPage: React.FC = () => {
             </div>
             <div className="relative z-10 min-w-0">
               <p className="text-sm font-bold text-foreground">
-                Kuzana CSV / Excel
+                {ui("Kuzana CSV / Excel", "Import CSV / Excel")}
               </p>
-              <p className="text-[11px] text-muted-foreground">
-                Ibicuruzwa byinshi · map columns · preview
+              <p className="text-xs text-muted-foreground">
+                {ui("Ibicuruzwa byinshi · map columns · preview", "Many items · map columns · preview")}
               </p>
             </div>
           </button>
@@ -655,17 +673,17 @@ const InventoryPage: React.FC = () => {
             <div className="sella-sheet-top px-4 pb-3 border-b border-primary/10 flex items-center justify-between">
               <div>
                 <h2 className="font-bold text-base text-primary">
-                  Ongeraho ikicuruzwa
+                  {ui("Ongeraho ikicuruzwa", "Add item")}
                 </h2>
-                <p className="text-[11px] text-muted-foreground">
+                <p className="text-xs text-muted-foreground">
                   {ui("Ububiko · igiciro · icyiciro", "Stock · price · category")}
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setShowAddForm(false)}
-                className="w-9 h-9 rounded-full sella-btn-glass"
-                aria-label="Funga"
+                className="sella-modal-close sella-btn-glass"
+                aria-label={ui("Funga", "Close")}
               >
                 <X size={16} />
               </button>
@@ -673,7 +691,7 @@ const InventoryPage: React.FC = () => {
             <div className="flex-1 overflow-y-auto px-4 py-4 space-y-3">
               <div>
                 <label className="text-xs font-semibold text-muted-foreground">
-                  Izina *
+                  {ui("Izina *", "Name *")}
                 </label>
                 <input
                   className={cn(fieldClass, "mt-1")}
@@ -686,7 +704,7 @@ const InventoryPage: React.FC = () => {
               <div className="grid grid-cols-2 gap-2.5">
                 <div>
                   <label className="text-xs font-semibold text-muted-foreground">
-                    Umubare *
+                    {ui("Umubare *", "Quantity *")}
                   </label>
                   <input
                     type="number"
@@ -698,7 +716,7 @@ const InventoryPage: React.FC = () => {
                 </div>
                 <div>
                   <label className="text-xs font-semibold text-muted-foreground">
-                    Igipimo
+                    {ui("Igipimo", "Unit")}
                   </label>
                   <select
                     className={cn(fieldClass, "mt-1")}
@@ -707,7 +725,7 @@ const InventoryPage: React.FC = () => {
                   >
                     {INVENTORY_UNITS.map((u) => (
                       <option key={u.value} value={u.value}>
-                        {u.labelRw}
+                        {ui(u.labelRw, u.labelEn)}
                       </option>
                     ))}
                   </select>
@@ -716,7 +734,7 @@ const InventoryPage: React.FC = () => {
               <div className="grid grid-cols-2 gap-2.5">
                 <div>
                   <label className="text-xs font-semibold text-muted-foreground">
-                    Igiciro kugurisha *
+                    {ui("Igiciro kugurisha *", "Selling price *")}
                   </label>
                   <input
                     type="number"
@@ -728,7 +746,7 @@ const InventoryPage: React.FC = () => {
                 </div>
                 <div>
                   <label className="text-xs font-semibold text-muted-foreground">
-                    Igiciro kurangura *
+                    {ui("Igiciro kurangura *", "Cost price *")}
                   </label>
                   <input
                     type="number"
@@ -742,7 +760,7 @@ const InventoryPage: React.FC = () => {
               <div className="grid grid-cols-2 gap-2.5">
                 <div>
                   <label className="text-xs font-semibold text-muted-foreground">
-                    Icyiciro
+                    {ui("Icyiciro", "Category")}
                   </label>
                   <input
                     className={cn(fieldClass, "mt-1")}
@@ -766,7 +784,7 @@ const InventoryPage: React.FC = () => {
               <div className="grid grid-cols-2 gap-2.5">
                 <div>
                   <label className="text-xs font-semibold text-muted-foreground">
-                    Ingano / ibara
+                    {ui("Ingano / ibara", "Size / colour")}
                   </label>
                   <input
                     className={cn(fieldClass, "mt-1")}
@@ -777,7 +795,7 @@ const InventoryPage: React.FC = () => {
                 </div>
                 <div>
                   <label className="text-xs font-semibold text-muted-foreground">
-                    Min. order
+                    {ui("Min. order", "Min. order")}
                   </label>
                   <input
                     type="number"
@@ -820,7 +838,7 @@ const InventoryPage: React.FC = () => {
                 onClick={() => setShowAddForm(false)}
                 className="sella-btn-glass flex-1 h-11 rounded-xl text-sm"
               >
-                Bireke
+                {ui("Bireke", "Cancel")}
               </button>
               <button
                 type="button"
@@ -828,7 +846,7 @@ const InventoryPage: React.FC = () => {
                 onClick={() => void handleAddItem()}
                 className="sella-btn-glass-solid flex-[1.4] h-11 rounded-xl text-sm disabled:opacity-50"
               >
-                {isAdding ? "…" : "Emeza"}
+                {isAdding ? "…" : ui("Emeza", "Confirm")}
               </button>
             </div>
           </div>
@@ -840,11 +858,11 @@ const InventoryPage: React.FC = () => {
         <div className="fixed inset-0 z-[85] sella-overlay flex items-end sm:items-center justify-center p-0 sm:p-4">
           <div className="sella-sheet-glass w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl">
             <div className="sella-sheet-top px-4 pb-3 border-b border-primary/10 flex items-center justify-between">
-              <h2 className="font-bold text-primary">Hindura stock / igiciro</h2>
+              <h2 className="font-bold text-primary">{ui("Hindura stock / igiciro", "Edit stock / price")}</h2>
               <button
                 type="button"
                 onClick={() => setEditingId(null)}
-                className="w-9 h-9 rounded-full sella-btn-glass"
+                className="sella-modal-close sella-btn-glass"
               >
                 <X size={16} />
               </button>
@@ -852,7 +870,7 @@ const InventoryPage: React.FC = () => {
             <div className="px-4 py-4 space-y-3">
               <div>
                 <label className="text-xs font-semibold text-muted-foreground">
-                  Umubare
+                  {ui("Umubare", "Quantity")}
                 </label>
                 <input
                   type="number"
@@ -864,7 +882,7 @@ const InventoryPage: React.FC = () => {
               <div className="grid grid-cols-2 gap-2.5">
                 <div>
                   <label className="text-xs font-semibold text-muted-foreground">
-                    Kugurisha
+                    {ui("Kugurisha", "Selling")}
                   </label>
                   <input
                     type="number"
@@ -875,7 +893,7 @@ const InventoryPage: React.FC = () => {
                 </div>
                 <div>
                   <label className="text-xs font-semibold text-muted-foreground">
-                    Kurangura
+                    {ui("Kurangura", "Cost")}
                   </label>
                   <input
                     type="number"
@@ -887,11 +905,11 @@ const InventoryPage: React.FC = () => {
               </div>
               <div>
                 <label className="text-xs font-semibold text-muted-foreground">
-                  Barcode
+                  {ui("Barcode", "Barcode")}
                 </label>
                 <input
                   className={cn(fieldClass, "mt-1")}
-                  placeholder="Barcode..."
+                  placeholder={ui("Barcode...", "Barcode...")}
                   value={editingBarcode}
                   onChange={(e) => setEditingBarcode(e.target.value)}
                 />
@@ -903,14 +921,14 @@ const InventoryPage: React.FC = () => {
                 onClick={() => setEditingId(null)}
                 className="sella-btn-glass flex-1 h-11 rounded-xl text-sm"
               >
-                Bireke
+                {ui("Bireke", "Cancel")}
               </button>
               <button
                 type="button"
                 onClick={() => void handleSaveEdit(editingId)}
                 className="sella-btn-glass-solid flex-[1.4] h-11 rounded-xl text-sm"
               >
-                Bika
+                {ui("Bika", "Save")}
               </button>
             </div>
           </div>

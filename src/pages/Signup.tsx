@@ -341,6 +341,20 @@ export default function SignupPage() {
           </Link>
           .
         </div>
+        <nav
+          aria-label={rw ? "Izindi links z'ingenzi" : "Additional important links"}
+          className="mt-2 flex flex-wrap justify-center gap-x-3 text-xs"
+        >
+          <Link to="/delete-account" className="inline-flex min-h-11 items-center text-slate-600 underline">
+            {rw ? "Gusiba konti" : "Delete account"}
+          </Link>
+          <Link to="/support" className="inline-flex min-h-11 items-center text-slate-600 underline">
+            {rw ? "Ubufasha" : "Support"}
+          </Link>
+          <Link to="/pricing" className="inline-flex min-h-11 items-center text-slate-600 underline">
+            {rw ? "Ibiciro" : "Pricing"}
+          </Link>
+        </nav>
       </div>
     </div>
   );

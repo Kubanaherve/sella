@@ -2,6 +2,8 @@ import { FileText, Share2, X } from "lucide-react";
 import { WhatsAppIcon } from "@/components/icons/MessagingIcons";
 import type { ReminderStatus } from "@/lib/whatsappReminder";
 import { cn } from "@/lib/utils";
+import { ui } from "@/lib/uiLang";
+import { useAppLanguage } from "@/i18n/useAppLanguage";
 
 type Props = {
   status: ReminderStatus;
@@ -12,28 +14,33 @@ type Props = {
   onClose: () => void;
 };
 
-const STATUS_COPY: Record<
-  Exclude<ReminderStatus, "idle" | "done">,
-  { title: string; detail: string }
-> = {
-  preparing: {
-    title: "Preparing customer statement…",
-    detail: "Turimo gutegura PDF n'ubutumwa.",
-  },
-  opening: {
-    title: "Opening WhatsApp…",
-    detail: "Hitamo WhatsApp hanyuma kanda Send.",
-  },
-  fallback: {
-    title: "Ohereza PDF kuri WhatsApp",
-    detail:
-      "WhatsApp ntishoboye gufunguka ku buryo buziguye. Kanda hasi wohereze PDF n'ubutumwa.",
-  },
-  error: {
-    title: "Ntibashoboye kohereza",
-    detail: "Ongera ugerageze cyangwa fungura PDF.",
-  },
-};
+function statusCopy(status: Exclude<ReminderStatus, "idle" | "done">): { title: string; detail: string } {
+  switch (status) {
+    case "preparing":
+      return {
+        title: ui("Turimo gutegura PDF…", "Preparing customer statement…"),
+        detail: ui("Turimo gutegura PDF n'ubutumwa.", "Building the PDF and the message."),
+      };
+    case "opening":
+      return {
+        title: ui("Turafungura WhatsApp…", "Opening WhatsApp…"),
+        detail: ui("Hitamo WhatsApp hanyuma kanda Send.", "Choose WhatsApp, then tap Send."),
+      };
+    case "fallback":
+      return {
+        title: ui("Ohereza PDF kuri WhatsApp", "Send PDF to Client"),
+        detail: ui(
+          "WhatsApp ntishoboye gufunguka ku buryo buziguye. Kanda hasi wohereze PDF n'ubutumwa.",
+          "WhatsApp could not open directly. Tap below to send the PDF and message."
+        ),
+      };
+    default:
+      return {
+        title: ui("Ntibashoboye kohereza", "Could not send"),
+        detail: ui("Ongera ugerageze cyangwa fungura PDF.", "Try again or open the PDF."),
+      };
+  }
+}
 
 export function WhatsAppReminderOverlay({
   status,
@@ -43,14 +50,15 @@ export function WhatsAppReminderOverlay({
   onOpenPdf,
   onClose,
 }: Props) {
+  useAppLanguage();
   if (status === "idle" || status === "done") return null;
 
-  const copy = STATUS_COPY[status];
+  const copy = statusCopy(status);
   const busy = status === "preparing" || status === "opening";
 
   return (
     <div className="fixed inset-0 z-[120] sella-overlay flex items-end sm:items-center justify-center p-0 sm:p-4">
-      <div className="sella-sheet-glass w-full sm:max-w-md rounded-t-[28px] sm:rounded-[28px] animate-fade-in">
+      <div className="sella-sheet-glass w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl">
         <div className="relative px-5 pt-5 pb-4 text-white overflow-hidden">
           <div
             aria-hidden
@@ -64,8 +72,8 @@ export function WhatsAppReminderOverlay({
             <button
               type="button"
               onClick={onClose}
-              className="absolute top-3 right-3 z-10 w-10 h-10 rounded-full bg-white/20 border border-white/30 flex items-center justify-center backdrop-blur-md"
-              aria-label="Funga"
+              className="sella-modal-close absolute top-2 right-2 z-10 !border-white/30 !bg-white/20 text-white backdrop-blur-md"
+              aria-label={ui("Funga", "Close")}
             >
               <X size={20} />
             </button>
@@ -75,10 +83,10 @@ export function WhatsAppReminderOverlay({
               <WhatsAppIcon size={28} className="text-white" />
             </span>
             <div className="min-w-0">
-              <p className="text-[11px] font-semibold uppercase tracking-wide text-white/80">
-                WhatsApp Reminder
+              <p className="text-xs font-medium text-white/80">
+                {ui("Ikibutsa cya WhatsApp", "WhatsApp Reminder")}
               </p>
-              <h2 className="text-lg font-extrabold leading-snug pr-8">
+              <h2 className="text-lg font-bold leading-snug pr-10">
                 {copy.title}
               </h2>
               {customerName ? (
@@ -90,18 +98,16 @@ export function WhatsAppReminderOverlay({
           </div>
         </div>
 
-        <div className="relative z-10 px-5 py-5 space-y-4">
-          <p className="text-[15px] text-slate-600 leading-relaxed">
+        <div className="relative z-10 px-5 pt-5 space-y-4 sella-safe-pad-bottom">
+          <p className="text-sm text-muted-foreground leading-relaxed">
             {errorMessage || copy.detail}
           </p>
 
           {busy && (
-            <div className="flex items-center gap-3 rounded-2xl bg-white/55 border border-white/70 px-4 py-3 backdrop-blur-sm">
+            <div className="flex items-center gap-3 rounded-2xl bg-card/70 border border-border px-4 py-3 backdrop-blur-sm">
               <span className="w-5 h-5 rounded-full border-2 border-[#25D366] border-t-transparent animate-spin shrink-0" />
-              <span className="text-sm font-semibold text-slate-700">
-                {status === "preparing"
-                  ? "Preparing customer statement…"
-                  : "Opening WhatsApp…"}
+              <span className="text-sm font-semibold text-foreground">
+                {statusCopy(status).title}
               </span>
             </div>
           )}
@@ -112,10 +118,10 @@ export function WhatsAppReminderOverlay({
                 <button
                   type="button"
                   onClick={onShareAgain}
-                  className="w-full min-h-[56px] rounded-2xl bg-[#25D366] text-white text-[16px] font-extrabold flex items-center justify-center gap-2 shadow-[0_10px_24px_rgba(37,211,102,0.28)] border border-white/25 active:scale-[0.98]"
+                  className="w-full min-h-12 rounded-xl bg-[#25D366] text-white text-sm font-semibold flex items-center justify-center gap-2 shadow-[0_10px_24px_rgba(37,211,102,0.28)] border border-white/25 active:scale-[0.98]"
                 >
                   <Share2 size={20} />
-                  Ohereza PDF kuri WhatsApp
+                  {ui("Ohereza PDF kuri WhatsApp", "Send PDF to Client")}
                 </button>
               )}
               {onOpenPdf && (
@@ -123,19 +129,19 @@ export function WhatsAppReminderOverlay({
                   type="button"
                   onClick={onOpenPdf}
                   className={cn(
-                    "sella-btn-glass w-full min-h-[52px] rounded-2xl text-[15px]"
+                    "sella-btn-glass w-full min-h-12 rounded-xl text-sm"
                   )}
                 >
                   <FileText size={18} />
-                  Fungura PDF
+                  {ui("Fungura PDF", "Open PDF")}
                 </button>
               )}
               <button
                 type="button"
                 onClick={onClose}
-                className="w-full min-h-[48px] rounded-2xl text-slate-500 text-sm font-semibold"
+                className="w-full min-h-11 rounded-xl text-muted-foreground text-sm font-semibold"
               >
-                Funga
+                {ui("Funga", "Close")}
               </button>
             </div>
           )}

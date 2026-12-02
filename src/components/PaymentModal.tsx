@@ -130,7 +130,7 @@ const PaymentModal = ({
         if (!open) handleClose();
       }}
     >
-      <DialogContent className="sm:max-w-md z-[130] rounded-3xl">
+      <DialogContent className="sm:max-w-md z-[130] rounded-3xl max-h-[92dvh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>{ui(`Kwishyura kwa ${customerName}`, `Payment from ${customerName}`)}</DialogTitle>
           <DialogDescription>
@@ -141,14 +141,14 @@ const PaymentModal = ({
 
         <div className="relative z-10 space-y-4 py-4">
           <div className="space-y-2">
-            <Label>Uburyo bwo kwishyura</Label>
+            <Label>{ui("Uburyo bwo kwishyura", "Payment method")}</Label>
             <div className="grid grid-cols-2 gap-2">
               {METHODS.map((m) => (
                 <button
                   key={m.value}
                   type="button"
                   onClick={() => setPaymentMethod(m.value)}
-                  className={`text-xs font-bold rounded-xl px-3 py-2.5 transition-all border ${
+                  className={`text-sm font-semibold rounded-xl px-3 min-h-11 transition-all border ${
                     paymentMethod === m.value
                       ? "sella-chip-glass-active border-transparent"
                       : "sella-chip-glass justify-center"
@@ -161,7 +161,7 @@ const PaymentModal = ({
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="amount">Amafaranga yishyuye</Label>
+            <Label htmlFor="amount">{ui("Amafaranga yishyuye", "Amount paid")}</Label>
             <Input
               id="amount"
               type="number"
@@ -170,7 +170,7 @@ const PaymentModal = ({
                 setPaymentAmount(e.target.value);
                 setError("");
               }}
-              placeholder="Andika amafaranga"
+              placeholder={ui("Andika amafaranga", "Enter amount")}
               className="input-glow"
             />
             {error && <p className="text-xs text-destructive">{error}</p>}
@@ -178,16 +178,16 @@ const PaymentModal = ({
 
           {showRef && (
             <div className="space-y-2">
-              <Label htmlFor="ref">MoMo / Tx reference (optional)</Label>
+              <Label htmlFor="ref">{ui("MoMo / Tx reference (si ngombwa)", "MoMo / Tx reference (optional)")}</Label>
               <Input
                 id="ref"
                 value={referenceNumber}
                 onChange={(e) => setReferenceNumber(e.target.value)}
-                placeholder="e.g. TxId from MoMo SMS"
+                placeholder={ui("urugero: TxId iri muri SMS ya MoMo", "e.g. TxId from MoMo SMS")}
                 className="input-glow"
               />
-              <p className="text-[11px] text-muted-foreground">
-                Bika numero y&apos;ubutumwa bwa MoMo kugira ngo wishyure neza.
+              <p className="text-xs text-muted-foreground">
+                {ui("Bika numero y'ubutumwa bwa MoMo kugira ngo wishyure neza.", "Save the MoMo SMS reference so the payment matches.")}
               </p>
             </div>
           )}
@@ -195,7 +195,7 @@ const PaymentModal = ({
           {remainingAfterPayment > 0 && toRwf(paymentAmount) > 0 && (
             <div className="p-3 bg-amber-50/80 dark:bg-amber-500/15 border border-amber-200 dark:border-amber-500/30 rounded-xl backdrop-blur-sm">
               <p className="text-sm text-amber-800 dark:text-amber-200">
-                Amafaranga azasigara:{" "}
+                {ui("Amafaranga azasigara", "Balance left")}:{" "}
                 <strong>{formatCurrency(remainingAfterPayment)}</strong>
               </p>
             </div>
@@ -204,29 +204,29 @@ const PaymentModal = ({
           {remainingAfterPayment === 0 && toRwf(paymentAmount) > 0 && (
             <div className="p-3 bg-green-50 dark:bg-emerald-500/15 border border-green-200 dark:border-emerald-500/30 rounded-xl">
               <p className="text-sm text-green-800 dark:text-emerald-200">
-                ✓ Ideni ryose rizishyurwa burundu!
+                {ui("✓ Ideni ryose rizishyurwa burundu!", "✓ The whole Ideni will be fully paid!")}
               </p>
             </div>
           )}
 
           <div className="space-y-2">
-            <Label htmlFor="message">Ubutumwa bwo gushimira</Label>
+            <Label htmlFor="message">{ui("Ubutumwa bwo gushimira", "Thank-you message")}</Label>
             <Input
               id="message"
               value={thankYouMessage}
               onChange={(e) => setThankYouMessage(e.target.value)}
-              placeholder="Murakoze cyane..."
+              placeholder={ui("Murakoze cyane...", "Thank you very much...")}
               className="input-glow"
             />
           </div>
         </div>
 
         <DialogFooter className="gap-2">
-          <Button variant="outline" onClick={handleClose} disabled={submitting}>
-            Bireke
+          <Button variant="outline" className="min-h-11 rounded-xl" onClick={handleClose} disabled={submitting}>
+            {ui("Bireke", "Cancel")}
           </Button>
-          <Button onClick={handleConfirm} disabled={submitting}>
-            {submitting ? "…" : "Emeza"}
+          <Button className="min-h-11 rounded-xl" onClick={handleConfirm} disabled={submitting}>
+            {submitting ? "…" : ui("Emeza", "Confirm")}
           </Button>
         </DialogFooter>
       </DialogContent>

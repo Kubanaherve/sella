@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { ui } from "@/lib/uiLang";
 import { cn } from "@/lib/utils";
 import {
   type ReceiptData,
@@ -139,7 +140,7 @@ export function ThermalReceipt({ data, play, onDone, className }: Props) {
             ) : null}
             {phase === "done" && (
               <p className="mt-2 text-center text-[9px] text-slate-500">
-                {data.thankYouMessage || "Murakoze!"}
+                {data.thankYouMessage || ui("Murakoze!", "Thank you!")}
               </p>
             )}
           </div>

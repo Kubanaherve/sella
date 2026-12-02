@@ -32,6 +32,9 @@ import type { ReceiptData } from "@/lib/receipt";
 import { getReceiptPrefs } from "@/lib/receiptPrefs";
 import { cn } from "@/lib/utils";
 import { hapticLight } from "@/lib/haptics";
+import { ui } from "@/lib/uiLang";
+import { useProAccess } from "@/hooks/useProAccess";
+import { applyKitchenSale } from "@/lib/kitchenRuntime";
 import { pastelForName, paymentMethodStyle, stockTone, UI } from "@/lib/uiTheme";
 import { useBarcodeScanner } from "@/hooks/useBarcodeScanner";
 
@@ -55,6 +58,7 @@ const METHODS: { value: PaymentMethod; label: string; short: string }[] = [
 
 const NewSalePage: React.FC = () => {
   useAppLanguage();
+  const pro = useProAccess();
   const navigate = useNavigate();
   const { canWrite, profile, user } = useAuth();
   const { customers } = useCustomerSuggestions();
@@ -85,7 +89,7 @@ const NewSalePage: React.FC = () => {
       setInventory(await listInventory());
     } catch (e) {
       console.error(e);
-      toast.error("Ntibashoboye kubona ibicuruzwa");
+      toast.error(ui("Ntibashoboye kubona ibicuruzwa", "Could not load items"));
     } finally {
       setLoadingInv(false);
     }
@@ -133,7 +137,7 @@ const NewSalePage: React.FC = () => {
       });
 
       if (!match) {
-        toast.error(`Nta kicuruzwa gifite barcode/SKU: ${code}`);
+        toast.error(ui(`Nta kicuruzwa gifite barcode/SKU: ${code}`, `No item with barcode/SKU: ${code}`));
         return;
       }
 
@@ -155,7 +159,7 @@ const NewSalePage: React.FC = () => {
             c.id === match.id ? { ...c, quantity: c.quantity + 1 } : c
           );
         }
-        toast.success(`Yongewe: ${match.item_name} (1)`);
+        toast.success(ui(`Yongewe: ${match.item_name} (1)`, `Added: ${match.item_name} (1)`));
         return [
           ...prev,
           {
@@ -283,7 +287,7 @@ const NewSalePage: React.FC = () => {
       return;
     }
     if (!cart.length) {
-      toast.error("Banza wongereho ibicuruzwa");
+      toast.error(ui("Banza wongereho ibicuruzwa", "Add items to the cart first"));
       return;
     }
     if (remaining > 0 && !customerName.trim()) {
@@ -291,7 +295,7 @@ const NewSalePage: React.FC = () => {
       return;
     }
     if (remaining > 0 && !customerPhone.trim()) {
-      toast.error("Andika numero ya telefone y'umukiriya ku ideni");
+      toast.error(ui("Andika numero ya telefone y'umukiriya ku ideni", "Enter the customer's phone number for credit"));
       return;
     }
     setConfirmOpen(true);
@@ -308,7 +312,7 @@ const NewSalePage: React.FC = () => {
       return line.quantity > available;
     });
     if (oversold) {
-      toast.error(`Stock ya ${oversold.name} ntihagije`);
+      toast.error(ui(`Stock ya ${oversold.name} ntihagije`, `Not enough stock for ${oversold.name}`));
       return;
     }
     submitLock.current = true;
@@ -349,7 +353,10 @@ const NewSalePage: React.FC = () => {
 
       if (result.queuedOffline) {
         toast.message(
-          "Nta interineti — sale yabitswe offline. Izohereza iyo wahuye (idempotent)."
+          ui(
+            "Nta interineti — sale yabitswe offline. Izohereza iyo wahuye (idempotent).",
+            "No internet. The sale is saved offline and will sync when you reconnect."
+          )
         );
       }
 
@@ -375,7 +382,7 @@ const NewSalePage: React.FC = () => {
             : null,
         receiptNumber: result.receiptNumber,
         createdAt: new Date().toISOString(),
-        customerName: customerName.trim() || "Umukiriya wanyuze",
+        customerName: customerName.trim() || ui("Umukiriya wanyuze", "Walk-in customer"),
         customerPhone: customerPhone.trim() || null,
         lines: cart.map((c) => ({
           name: c.name,
@@ -411,6 +418,20 @@ const NewSalePage: React.FC = () => {
       setCustomerName("");
       setCustomerPhone("");
       setStep("cart");
+      if (pro) {
+        // Pro kitchen: take the recipe ingredients off stock. Never blocks a finished sale.
+        const kitchen = await applyKitchenSale(
+          cart.map((line) => ({ itemId: line.id, quantity: line.quantity }))
+        );
+        if (kitchen.failed > 0) {
+          toast.message(
+            ui(
+              "Igurisha ryabitswe. Ibikoresho by'igikoni bizakurwaho nuhura na interineti.",
+              "Sale saved. Kitchen ingredients will come off stock when you are back online."
+            )
+          );
+        }
+      }
       if (result.queuedOffline) {
         // Keep the cart's stock reduction visible while the server sale is still queued.
         setInventory((prev) =>
@@ -448,7 +469,7 @@ const NewSalePage: React.FC = () => {
             step === "checkout" ? setStep("cart") : navigate("/dashboard")
           }
           className="w-9 h-9 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0"
-          aria-label="Back"
+          aria-label={ui("Subira inyuma", "Back")}
         >
           <ArrowLeft size={18} />
         </button>
@@ -456,7 +477,7 @@ const NewSalePage: React.FC = () => {
           <h1 className="text-base font-bold truncate text-foreground">
             {step === "cart" ? labels.newSale : labels.checkout}
           </h1>
-          <p className="text-[11px] text-muted-foreground truncate">
+          <p className="text-xs text-muted-foreground truncate">
             {step === "cart" ? labels.cartStepHint : labels.checkoutStepHint}
           </p>
         </div>
@@ -470,7 +491,7 @@ const NewSalePage: React.FC = () => {
 
       {!canWrite && (
         <div className="px-3 pt-3">
-          <WriteGate actionLabel="Kugurisha" />
+          <WriteGate actionLabel={ui("Kugurisha", "Selling")} />
         </div>
       )}
 
@@ -525,7 +546,7 @@ const NewSalePage: React.FC = () => {
                         type="button"
                         className="w-11 h-11 rounded-xl bg-muted flex items-center justify-center"
                         onClick={() => setQty(c.id, c.quantity - 1)}
-                        aria-label={`Gabanya ${c.name}`}
+                        aria-label={ui(`Gabanya ${c.name}`, `Decrease ${c.name}`)}
                       >
                         <Minus size={16} aria-hidden="true" />
                       </button>
@@ -533,7 +554,7 @@ const NewSalePage: React.FC = () => {
                         className="w-11 h-11 text-center text-base font-bold bg-transparent tabular-nums"
                         value={c.quantity}
                         inputMode="numeric"
-                        aria-label={`Umubare wa ${c.name}`}
+                        aria-label={ui(`Umubare wa ${c.name}`, `Quantity of ${c.name}`)}
                         onChange={(e) =>
                           setQty(c.id, Number(e.target.value.replace(/\D/g, "")) || 0)
                         }
@@ -542,7 +563,7 @@ const NewSalePage: React.FC = () => {
                         type="button"
                         className="w-11 h-11 rounded-xl bg-primary/10 text-primary flex items-center justify-center"
                         onClick={() => setQty(c.id, c.quantity + 1)}
-                        aria-label={`Ongera ${c.name}`}
+                        aria-label={ui(`Ongera ${c.name}`, `Increase ${c.name}`)}
                       >
                         <Plus size={16} aria-hidden="true" />
                       </button>
@@ -550,7 +571,7 @@ const NewSalePage: React.FC = () => {
                         type="button"
                         className="w-11 h-11 rounded-xl text-rose-600 hover:bg-rose-50 flex items-center justify-center"
                         onClick={() => setQty(c.id, 0)}
-                        aria-label={`Siba ${c.name} mu gatebo`}
+                        aria-label={ui(`Siba ${c.name} mu gatebo`, `Remove ${c.name} from cart`)}
                       >
                         <Trash2 size={16} aria-hidden="true" />
                       </button>
@@ -565,7 +586,7 @@ const NewSalePage: React.FC = () => {
         <main className="sella-checkout flex-1 min-h-0 overflow-y-auto overscroll-contain px-3 py-3 space-y-4 pb-4">
           <section className="sella-list-card p-3 space-y-2">
             <h2 className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
-              Agatebo
+              {ui("Agatebo", "Cart")}
             </h2>
             {cart.map((c) => (
               <div
@@ -614,14 +635,14 @@ const NewSalePage: React.FC = () => {
               placeholder={labels.customerName}
             />
             <Input
-              placeholder="Telefone 07X…"
+              placeholder={ui("Telefone 07X…", "Phone 07X…")}
               value={customerPhone}
               onChange={(e) => setCustomerPhone(e.target.value)}
               inputMode="tel"
             />
             {remaining > 0 && (
               <div>
-                <label className="text-[11px] text-muted-foreground">
+                <label className="text-xs text-muted-foreground">
                   {labels.dueDate}
                 </label>
                 <Input
@@ -637,7 +658,7 @@ const NewSalePage: React.FC = () => {
           <section className="sella-list-card p-3 space-y-3">
             <div className="flex items-center justify-between">
               <h2 className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
-                Ubwishyu
+                {ui("Ubwishyu", "Payment")}
               </h2>
               <button
                 type="button"
@@ -660,7 +681,7 @@ const NewSalePage: React.FC = () => {
                         onClick={() => choosePayMethod(idx, m.value)}
                         aria-pressed={active}
                         className={cn(
-                          "h-11 px-2.5 sm:px-3 rounded-xl text-[11px] sm:text-xs font-bold border-2 transition-transform active:scale-95 shrink-0",
+                          "h-11 px-2.5 sm:px-3 rounded-xl text-xs sm:text-xs font-bold border-2 transition-transform active:scale-95 shrink-0",
                           active ? "scale-[1.02] shadow-sm" : "opacity-55"
                         )}
                         style={{
@@ -669,8 +690,8 @@ const NewSalePage: React.FC = () => {
                           borderColor: active ? style.border : "transparent",
                         }}
                       >
-                        <span className="sm:hidden">{m.short}</span>
-                        <span className="hidden sm:inline">{m.label}</span>
+                        <span className="sm:hidden">{m.value === "bank" ? ui("Banki", "Bank") : m.short}</span>
+                        <span className="hidden sm:inline">{m.value === "bank" ? ui("Banki", "Bank") : m.label}</span>
                       </button>
                     );
                   })}
@@ -698,12 +719,12 @@ const NewSalePage: React.FC = () => {
                     className="shrink-0"
                     onClick={() => fillRemainingOnSlice(idx)}
                   >
-                    Asigaye
+                    {ui("Asigaye", "Remaining")}
                   </Button>
                 </div>
                 {(p.method === "momo" || p.method === "airtel") && (
                   <Input
-                    placeholder="Referansi ya Tx (si ngombwa)"
+                    placeholder={ui("Referansi ya Tx (si ngombwa)", "Transaction reference (optional)")}
                     value={p.referenceNumber || ""}
                     onChange={(e) =>
                       setPaySlices((prev) =>
@@ -719,9 +740,9 @@ const NewSalePage: React.FC = () => {
               </div>
             ))}
             <div className="grid grid-cols-2 gap-2 text-sm pt-1">
-              <div className="rounded-xl bg-emerald-50 border border-emerald-100 p-2.5">
-                <p className="text-[11px] text-emerald-700">{labels.payingNow}</p>
-                <p className="font-bold text-emerald-800 tabular-nums">
+              <div className="rounded-xl bg-emerald-50 border border-emerald-100 dark:bg-emerald-500/10 dark:border-emerald-500/25 p-2.5">
+                <p className="text-xs text-emerald-700 dark:text-emerald-300">{labels.payingNow}</p>
+                <p className="font-bold text-emerald-800 dark:text-emerald-200 tabular-nums">
                   {formatCurrency(Math.min(paidNow, orderTotal))}
                 </p>
               </div>
@@ -735,10 +756,10 @@ const NewSalePage: React.FC = () => {
                 }}
               >
                 <p
-                  className="text-[11px] font-semibold"
+                  className="text-xs font-semibold"
                   style={{ color: remaining > 0 ? UI.credit : UI.cash }}
                 >
-                  {remaining > 0 ? "Ideni / Credit" : labels.changeDue}
+                  {remaining > 0 ? ui("Ideni / Credit", "Ideni / Credit") : labels.changeDue}
                 </p>
                 <p
                   className="font-bold tabular-nums"
@@ -800,17 +821,18 @@ const NewSalePage: React.FC = () => {
       {/* Catalog popup */}
       {catalogOpen && (
         <div className="fixed inset-0 z-[70] sella-overlay flex items-end sm:items-center justify-center p-0 sm:p-4">
-          <div className="sella-catalog-sheet sella-sheet-glass w-full sm:max-w-lg h-[min(92dvh,100%)] rounded-t-3xl sm:rounded-3xl animate-fade-in">
+          <div className="sella-catalog-sheet sella-sheet-glass w-full sm:max-w-lg h-[min(92dvh,100%)] rounded-t-3xl sm:rounded-3xl">
             <div className="sella-sheet-top px-4 pb-3 border-b border-primary/10 flex items-center justify-between gap-2">
               <div>
                 <h2 className="font-bold text-lg text-primary">{labels.productsTitle}</h2>
-                <p className="text-[11px] text-muted-foreground">
+                <p className="text-xs text-muted-foreground">
                   {labels.productsSubtitle}
                 </p>
               </div>
               <button
                 type="button"
-                className="w-9 h-9 rounded-full sella-btn-glass"
+                className="sella-modal-close sella-btn-glass"
+                aria-label={ui("Funga", "Close")}
                 onClick={() => setCatalogOpen(false)}
               >
                 <X size={18} />
@@ -852,7 +874,7 @@ const NewSalePage: React.FC = () => {
             <div className="flex-1 overflow-y-auto px-3 py-3 space-y-2">
               {loadingInv ? (
                 <p className="text-sm text-muted-foreground p-4 text-center">
-                  Birimo gufata ibicuruzwa…
+                  {ui("Birimo gufata ibicuruzwa…", "Loading items…")}
                 </p>
               ) : filtered.length === 0 ? (
                 <div className="text-center p-6">
@@ -884,10 +906,10 @@ const NewSalePage: React.FC = () => {
                       className={cn(
                         "w-full text-left rounded-2xl border p-3 flex items-center gap-3 transition-all active:scale-[0.99]",
                         out
-                          ? "opacity-45 border-slate-200 bg-slate-50"
+                          ? "opacity-45 border-slate-200 bg-slate-50 dark:border-white/10 dark:bg-white/5"
                           : inCart
-                            ? "border-emerald-300 bg-emerald-50 shadow-[0_8px_18px_rgba(16,185,129,0.12)]"
-                            : "border-slate-200/80 bg-white shadow-[0_8px_18px_rgba(15,23,42,0.04)]"
+                            ? "border-emerald-300 bg-emerald-50 dark:border-emerald-400/40 dark:bg-emerald-500/10"
+                            : "border-slate-200/80 bg-white dark:border-white/10 dark:bg-white/5"
                       )}
                     >
                       <div
@@ -897,18 +919,18 @@ const NewSalePage: React.FC = () => {
                         {item.item_name.slice(0, 1).toUpperCase()}
                       </div>
                       <div className="min-w-0 flex-1">
-                        <p className="font-bold text-sm truncate text-slate-900">
+                        <p className="font-semibold text-sm truncate text-foreground">
                           {item.item_name}
                         </p>
                         <span
-                          className="inline-flex mt-1 text-[11px] font-bold px-2 py-0.5 rounded-full"
+                          className="inline-flex mt-1 text-xs font-bold px-2 py-0.5 rounded-full"
                           style={{ background: stock.bg, color: stock.color }}
                         >
                           {stock.label} · {item.quantity}
                           {inCart ? ` · Agatebo ${inCart}` : ""}
                         </span>
                       </div>
-                      <p className="text-base font-extrabold text-slate-900 tabular-nums shrink-0">
+                      <p className="text-sm font-bold text-foreground tabular-nums shrink-0">
                         {formatCurrency(item.selling_price)}
                       </p>
                     </button>
@@ -932,20 +954,21 @@ const NewSalePage: React.FC = () => {
       {/* Quantity popup */}
       {qtyItem && (
         <div className="fixed inset-0 z-[80] sella-overlay flex items-center justify-center p-4">
-          <div className="sella-popup-glass w-full max-w-sm rounded-3xl p-5 space-y-4 animate-scale-in">
+          <div className="sella-popup-glass w-full max-w-sm rounded-3xl p-5 space-y-4">
             <div className="relative z-10 flex items-start justify-between gap-2">
               <div>
-                <p className="text-xs text-muted-foreground">Umubare</p>
+                <p className="text-xs text-muted-foreground">{ui("Umubare", "Quantity")}</p>
                 <h3 className="font-bold text-lg leading-tight text-primary">
                   {qtyItem.item_name}
                 </h3>
                 <p className="text-sm text-primary font-semibold mt-0.5">
-                  {formatCurrency(qtyItem.selling_price)} / kimwe
+                  {formatCurrency(qtyItem.selling_price)} {ui("/ kimwe", "/ each")}
                 </p>
               </div>
               <button
                 type="button"
-                className="w-8 h-8 rounded-full sella-btn-glass"
+                className="sella-modal-close sella-btn-glass"
+                aria-label={ui("Funga", "Close")}
                 onClick={() => setQtyItem(null)}
               >
                 <X size={16} />
@@ -1016,17 +1039,17 @@ const NewSalePage: React.FC = () => {
       {/* Perfect confirmation */}
       {confirmOpen && (
         <div className="fixed inset-0 z-[85] sella-overlay flex items-end sm:items-center justify-center p-0 sm:p-4">
-          <div className="sella-sheet-glass w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl animate-fade-in">
+          <div className="sella-sheet-glass w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl">
             <div className="sella-popup-header-glass px-5 pt-5 pb-4">
               <p className="relative z-10 text-xs text-white/75 font-medium">
-                Emeza igurisha
+                {ui("Emeza igurisha", "Confirm sale")}
               </p>
-              <p className="relative z-10 text-3xl font-extrabold tabular-nums mt-1">
+              <p className="relative z-10 text-xl sm:text-2xl font-bold tabular-nums mt-1">
                 {formatCurrency(orderTotal)}
               </p>
               <p className="relative z-10 text-xs text-white/80 mt-1">
-                {customerName.trim() || "Umukiriya wanyuze"} · {cartCount}{" "}
-                {cartCount === 1 ? "ikintu" : "ibintu"}
+                {customerName.trim() || ui("Umukiriya wanyuze", "Walk-in customer")} · {cartCount}{" "}
+                {cartCount === 1 ? ui("ikintu", "item") : ui("ibintu", "items")}
               </p>
             </div>
             <div className="relative z-10 px-5 py-4 space-y-3 max-h-[40vh] overflow-y-auto">
@@ -1041,23 +1064,23 @@ const NewSalePage: React.FC = () => {
                 </div>
               ))}
               {discountRwf > 0 && (
-                <div className="flex justify-between text-sm text-amber-700">
-                  <span>Kugabanya</span>
+                <div className="flex justify-between text-sm text-amber-700 dark:text-amber-300">
+                  <span>{ui("Kugabanya", "Discount")}</span>
                   <span>-{formatCurrency(discountRwf)}</span>
                 </div>
               )}
               <div className="border-t border-border pt-3 grid grid-cols-2 gap-2 text-sm">
-                <div className="rounded-xl bg-emerald-50 p-2.5">
-                  <p className="text-[11px] text-emerald-700">Yishyuye nonaha</p>
-                  <p className="font-bold text-emerald-800">
+                <div className="rounded-xl bg-emerald-50 dark:bg-emerald-500/10 p-2.5">
+                  <p className="text-xs text-emerald-700 dark:text-emerald-300">{ui("Yishyuye nonaha", "Paid now")}</p>
+                  <p className="font-bold text-emerald-800 dark:text-emerald-200">
                     {formatCurrency(Math.min(paidNow, orderTotal))}
                   </p>
                 </div>
-                <div className="rounded-xl bg-amber-50 p-2.5">
-                  <p className="text-[11px] text-amber-700">
-                    {remaining > 0 ? "Ideni" : "Gusubiza"}
+                <div className="rounded-xl bg-amber-50 dark:bg-amber-500/10 p-2.5">
+                  <p className="text-xs text-amber-700 dark:text-amber-300">
+                    {remaining > 0 ? "Ideni" : ui("Gusubiza", "Change")}
                   </p>
-                  <p className="font-bold text-amber-800">
+                  <p className="font-bold text-amber-800 dark:text-amber-200">
                     {formatCurrency(remaining > 0 ? remaining : changeDue)}
                   </p>
                 </div>
@@ -1070,7 +1093,7 @@ const NewSalePage: React.FC = () => {
                 onClick={() => setConfirmOpen(false)}
                 disabled={saving}
               >
-                Hindura
+                {ui("Hindura", "Edit")}
               </Button>
               <button
                 type="button"
@@ -1079,7 +1102,7 @@ const NewSalePage: React.FC = () => {
                 disabled={saving}
               >
                 <Check size={18} />
-                {saving ? labels.saving : "Emeza Kwishyura"}
+                {saving ? labels.saving : ui("Emeza Kwishyura", "Confirm payment")}
               </button>
             </div>
           </div>

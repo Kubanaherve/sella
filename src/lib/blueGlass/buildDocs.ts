@@ -4,6 +4,7 @@ import { calendarDateKeyInKigali } from "@/lib/dates";
 import { dateLocale } from "@/i18n";
 import { getAppLanguage, type AppLanguage } from "@/lib/appLanguage";
 import { BRAND } from "@/lib/brand";
+import type { PdfBrandingParts } from "@/lib/receiptBranding";
 import type {
   DebtorStatementRow,
   InvoiceData,
@@ -147,6 +148,8 @@ export type BlueGlassReceiptPdfInput = {
   previousBalance: number;
   payment: number;
   thankYouMessage?: string;
+  /** Sella Pro: custom header, footer, and company stamp. */
+  branding?: PdfBrandingParts | null;
 };
 
 /** Payment receipt — blue-glass SVG design. */
@@ -179,6 +182,7 @@ export async function buildBlueGlassReceiptPdf(
         data.shopLocation || "Kigali, Rwanda",
         data.shopPhone || "",
       ].filter(Boolean),
+      branding: data.branding,
     },
     icon,
     wordmark

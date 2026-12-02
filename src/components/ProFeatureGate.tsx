@@ -26,16 +26,16 @@ export function ProFeatureGate({
   const rw = getAppLanguage() === "rw";
   return (
     <div className="max-w-md mx-auto p-6">
-      <div className="rounded-2xl border border-[#E5E7EB] bg-white p-6">
-        <h1 className="text-lg font-semibold tracking-tight text-[#111827]">Pro</h1>
-        <p className="mt-3 text-sm leading-relaxed text-[#6B7280]">
+      <div className="rounded-2xl border border-slate-200/80 dark:border-white/10 bg-card p-6">
+        <h1 className="text-lg font-semibold tracking-tight text-foreground">Pro</h1>
+        <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
           {rw
             ? `${feature} iri muri gahunda ya Pro.`
             : `${feature} is part of the Pro plan.`}
         </p>
         <Link
           to="/subscribe?product=pro"
-          className="mt-6 inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-[#1D4ED8] px-4 text-sm font-semibold text-white"
+          className="mt-6 inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground"
         >
           {rw ? "Reba gahunda ya Pro" : "View the Pro plan"}
         </Link>

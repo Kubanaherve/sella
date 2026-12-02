@@ -3,6 +3,8 @@ import { createPortal } from "react-dom";
 import { X, Send, Printer, Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { pdfBlobUrlToPreviewImages } from "@/lib/pdfPreview";
+import { WhatsAppIcon } from "@/components/icons/MessagingIcons";
+import { ui } from "@/lib/uiLang";
 
 type Props = {
   open: boolean;
@@ -18,6 +20,8 @@ type Props = {
   onPrint?: () => void;
   sendLabel?: string;
   printLabel?: string;
+  /** "whatsapp" paints the send action as a prominent WhatsApp button. */
+  sendTone?: "default" | "whatsapp";
 };
 
 /**
@@ -37,6 +41,7 @@ export function GlassDocPreviewModal({
   onPrint,
   sendLabel = "Send",
   printLabel = "Print",
+  sendTone = "default",
 }: Props) {
   const [pages, setPages] = useState<string[]>([]);
   const [rasterizing, setRasterizing] = useState(false);
@@ -124,7 +129,7 @@ export function GlassDocPreviewModal({
 
       <div
         className={cn(
-          "sella-popup-glass relative z-10 flex flex-col animate-fade-in",
+          "sella-popup-glass relative z-10 flex flex-col",
           "rounded-2xl",
           wide ? "w-full max-w-6xl" : "w-full max-w-[26rem]",
           "max-h-[calc(100dvh-2.5rem-env(safe-area-inset-top,0px)-env(safe-area-inset-bottom,0px))]"
@@ -137,11 +142,11 @@ export function GlassDocPreviewModal({
 
         <div className="relative z-10 flex shrink-0 items-center gap-2 border-b border-primary/10 dark:border-white/10 px-3 py-2">
           <div className="min-w-0 flex-1">
-            <h2 className="truncate text-[13px] font-bold text-primary">
+            <h2 className="truncate text-sm font-semibold text-primary">
               {title}
             </h2>
             {subtitle ? (
-              <p className="truncate text-[11px] leading-tight text-slate-500 dark:text-slate-400">
+              <p className="truncate text-xs leading-tight text-muted-foreground">
                 {subtitle}
               </p>
             ) : null}
@@ -150,9 +155,9 @@ export function GlassDocPreviewModal({
             type="button"
             onClick={onClose}
             aria-label="Close"
-            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-border/60 bg-white/80 dark:bg-white/10 text-foreground dark:text-white active:scale-95 transition-colors"
+            className="sella-modal-close shrink-0 text-foreground"
           >
-            <X size={15} strokeWidth={2.5} />
+            <X size={16} strokeWidth={2.5} />
           </button>
         </div>
 
@@ -170,7 +175,7 @@ export function GlassDocPreviewModal({
             {showLoader ? (
               <div className="flex flex-col items-center justify-center gap-2 py-10 text-primary">
                 <Loader2 className="animate-spin" size={22} />
-                <p className="text-[11px] font-semibold">Gutegura preview…</p>
+                <p className="text-xs font-medium">{ui("Gutegura preview…", "Preparing preview…")}</p>
               </div>
             ) : pages.length > 0 ? (
               <div
@@ -202,34 +207,41 @@ export function GlassDocPreviewModal({
                 <div className="mx-auto w-full">{children}</div>
               </div>
             ) : (
-              <div className="p-4 text-center text-xs text-slate-500 dark:text-slate-400">
-                Nta preview iboneka
+              <div className="p-4 text-center text-sm text-muted-foreground">
+                {ui("Nta preview iboneka", "No preview available")}
               </div>
             )}
           </div>
         </div>
 
-        <div className="relative z-10 grid shrink-0 grid-cols-2 gap-2 border-t border-primary/10 dark:border-white/10 bg-white/90 dark:bg-slate-900/80 px-2.5 py-2">
+        <div className="sella-safe-pad-bottom relative z-10 shrink-0 space-y-2 border-t border-primary/10 bg-card/90 px-3 pt-2.5 dark:border-white/10">
           <button
             type="button"
             disabled={!canAct || !onSend}
             onClick={() => onSend?.()}
-            className="flex h-10 items-center justify-center gap-1.5 rounded-xl border border-primary/20 dark:border-white/15 bg-white dark:bg-white/10 text-[13px] font-bold text-primary active:scale-[0.98] disabled:opacity-40"
+            className={cn(
+              "flex min-h-12 w-full items-center justify-center gap-2 rounded-xl px-3 text-sm font-semibold active:scale-[0.99] disabled:opacity-40",
+              sendTone === "whatsapp"
+                ? "bg-[#25D366] text-white shadow-[0_8px_20px_rgba(37,211,102,0.28)]"
+                : "border border-primary/20 bg-card text-primary dark:border-white/15"
+            )}
           >
-            {busy ? <Loader2 size={14} className="animate-spin" /> : <Send size={14} />}
-            {sendLabel}
+            {busy ? (
+              <Loader2 size={16} className="animate-spin" />
+            ) : sendTone === "whatsapp" ? (
+              <WhatsAppIcon size={20} className="shrink-0 text-white" />
+            ) : (
+              <Send size={16} />
+            )}
+            <span className="truncate">{sendLabel}</span>
           </button>
           <button
             type="button"
             disabled={!canAct}
             onClick={() => onPrint?.()}
-            className="flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-primary text-[13px] font-semibold text-primary-foreground disabled:opacity-40"
+            className="flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl border border-border bg-card text-sm font-medium text-foreground disabled:opacity-40"
           >
-            {busy ? (
-              <Loader2 size={14} className="animate-spin" />
-            ) : (
-              <Printer size={14} />
-            )}
+            <Printer size={15} />
             {printLabel}
           </button>
         </div>

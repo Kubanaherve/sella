@@ -27,6 +27,10 @@ import { getAppLanguage } from "@/lib/appLanguage";
 import { businessCategoryLabel } from "@/lib/businessCategories";
 import { useOwnerPin } from "@/hooks/useOwnerPin";
 import { AccountHeader } from "@/components/account/AccountHeader";
+import { AppearanceCard } from "@/components/account/AppearanceCard";
+import { ReceiptBrandingEditor } from "@/components/receipt/ReceiptBrandingEditor";
+import { EbmSettingsEditor } from "@/components/receipt/EbmSettingsEditor";
+import { useAppLanguage } from "@/i18n/useAppLanguage";
 import {
   Dialog,
   DialogContent,
@@ -37,6 +41,7 @@ import {
 } from "@/components/ui/dialog";
 
 export default function SettingsPage() {
+  useAppLanguage();
   const navigate = useNavigate();
   const { profile, user, logout, refreshProfile, mode } = useAuth();
   const { askOwnerPin, ownerPinDialog } = useOwnerPin();
@@ -179,10 +184,10 @@ export default function SettingsPage() {
         }
       />
 
-      <main className="max-w-4xl mx-auto px-4 sm:px-6 py-8 space-y-8">
+      <main className="max-w-4xl mx-auto px-4 sm:px-6 py-4 sm:py-6 space-y-3 pb-[max(2rem,env(safe-area-inset-bottom))]">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-foreground">{ui("Konti n'Igenamiterere", "Account & Settings")}</h1>
-          <p className="text-sm text-muted-foreground mt-1">
+          <h1 className="text-lg sm:text-xl font-bold tracking-tight text-foreground">{ui("Konti n'Igenamiterere", "Account & Settings")}</h1>
+          <p className="text-sm text-muted-foreground mt-0.5">
             {ui("Hindura umwirondoro w'iduka, amakuru yawe, n'ubuzima bw'amakuru.", "Manage your shop identity, profile credentials, and data privacy options.")}
           </p>
         </div>
@@ -203,11 +208,11 @@ export default function SettingsPage() {
         )}
 
         {/* Profile Card */}
-        <div className="bg-card rounded-2xl border border-border p-6 sm:p-8 shadow-xs space-y-6">
+        <div className="sella-list-card p-3.5 sm:p-4 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-border">
             <div>
-              <h2 className="text-base font-bold text-foreground">{ui("Amakuru y'iduka", "Shop information")}</h2>
-              <p className="text-xs text-muted-foreground">
+              <h2 className="text-sm font-semibold text-foreground">{ui("Amakuru y'iduka", "Shop information")}</h2>
+              <p className="text-sm text-muted-foreground">
                 {ui("Izina n'amakuru abakiriya n'abakozi babona.", "The name and details customers and staff see.")}
               </p>
             </div>
@@ -233,7 +238,7 @@ export default function SettingsPage() {
           <form onSubmit={handleSaveProfile} className="space-y-4">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="space-y-1.5">
-                <label className="block text-xs font-semibold text-foreground">
+                <label className="block text-sm font-medium text-foreground">
                   {ui("Izina ry'iduka", "Shop / Business Name")}
                 </label>
                 <div className="relative">
@@ -253,7 +258,7 @@ export default function SettingsPage() {
               </div>
 
               <div className="space-y-1.5">
-                <label className="block text-xs font-semibold text-foreground">
+                <label className="block text-sm font-medium text-foreground">
                   {ui("Amazina ya nyir'iduka", "Owner / Manager Name")}
                 </label>
                 <div className="relative">
@@ -275,7 +280,7 @@ export default function SettingsPage() {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="space-y-1.5">
-                <label className="block text-xs font-semibold text-foreground">
+                <label className="block text-sm font-medium text-foreground">
                   {ui("Telefoni yanditse", "Registered Phone Number")}
                 </label>
                 <div className="relative">
@@ -290,7 +295,7 @@ export default function SettingsPage() {
               </div>
 
               <div className="space-y-1.5">
-                <label className="block text-xs font-semibold text-foreground">
+                <label className="block text-sm font-medium text-foreground">
                   {ui("Imeyili yanditse", "Registered Email Address")}
                 </label>
                 <div className="relative">
@@ -306,7 +311,7 @@ export default function SettingsPage() {
             </div>
 
             <div className="space-y-1.5">
-              <label className="block text-xs font-semibold text-foreground">
+              <label className="block text-sm font-medium text-foreground">
                 {ui("Icyiciro cy'ubucuruzi", "Commercial Sector / Category")}
               </label>
               <div className="p-3 rounded-xl bg-background border border-border text-xs font-medium text-foreground">
@@ -337,37 +342,43 @@ export default function SettingsPage() {
         </div>
 
         {/* Security & Access Links */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <Link
             to="/receipt-settings"
-            className="p-5 rounded-2xl border border-border bg-card hover:bg-background transition-colors space-y-1.5 block shadow-xs"
+            className="sella-list-card p-3.5 sm:p-4 hover:bg-muted/40 transition-colors space-y-1 block min-h-11"
           >
             <div className="font-semibold text-sm text-foreground">{ui("Resi n'icapiro", "Receipts and printing")}</div>
-            <p className="text-xs text-muted-foreground leading-relaxed">
+            <p className="text-sm text-muted-foreground leading-snug">
               {ui("Ikirango, ubutumwa bwo hasi n'amabwiriza yo gusubiza ibicuruzwa kuri resi.", "Logo, footer note and return policy on printed and digital receipts.")}
             </p>
           </Link>
 
           <Link
             to="/staff"
-            className="p-5 rounded-2xl border border-border bg-card hover:bg-background transition-colors space-y-1.5 block shadow-xs"
+            className="sella-list-card p-3.5 sm:p-4 hover:bg-muted/40 transition-colors space-y-1 block min-h-11"
           >
             <div className="font-semibold text-sm text-foreground">{ui("Abakozi na PIN zabo", "Staff and cashier PINs")}</div>
-            <p className="text-xs text-muted-foreground leading-relaxed">
+            <p className="text-sm text-muted-foreground leading-snug">
               {ui("Ongeraho abakozi kandi ubahe PIN y'imibare 4.", "Add staff and give each cashier a 4-digit PIN.")}
             </p>
           </Link>
         </div>
 
+        <AppearanceCard />
+
+        <ReceiptBrandingEditor />
+
+        <EbmSettingsEditor />
+
         {/* Mandatory Self-Service Account Deletion Section (Apple & Google Compliant) */}
-        <section className="bg-white rounded-2xl border border-red-200 p-6 sm:p-8 shadow-xs space-y-4">
+        <section className="rounded-2xl border border-red-200 bg-red-50/60 dark:border-red-500/30 dark:bg-red-500/10 p-3.5 sm:p-4 space-y-3">
           <div className="flex items-start gap-3">
-            <div className="w-10 h-10 rounded-xl bg-red-50 border border-red-200 flex items-center justify-center text-red-600 shrink-0">
+            <div className="w-10 h-10 rounded-xl bg-red-50 border border-red-200 dark:bg-red-500/10 dark:border-red-500/30 flex items-center justify-center text-red-600 shrink-0">
               <ShieldAlert size={20} />
             </div>
             <div className="space-y-1">
-              <h2 className="text-base font-bold text-foreground">{ui("Siba konti n'amakuru yose", "Delete Account & Erase All Data")}</h2>
-              <p className="text-xs text-muted-foreground leading-relaxed">
+              <h2 className="text-sm font-semibold text-foreground">{ui("Siba konti n'amakuru yose", "Delete Account & Erase All Data")}</h2>
+              <p className="text-sm text-muted-foreground leading-snug">
                 {ui(
                   "Siba konti y'iduka n'amakuru yose: abakiriya, ideni, ububiko n'amateka y'igurisha.",
                   "Delete your shop account and everything in it: customers, credit records, stock and sales history."
@@ -376,7 +387,7 @@ export default function SettingsPage() {
             </div>
           </div>
 
-          <div className="p-4 rounded-xl bg-red-50 border border-red-200 text-xs text-red-800 leading-relaxed">
+          <div className="p-3 rounded-xl bg-red-50 border border-red-200 dark:bg-red-500/10 dark:border-red-500/30 text-sm text-red-800 dark:text-red-200 leading-snug">
             {ui(
               "Ibi ntibisubizwa inyuma. Amakuru amaze gusibwa ntashobora kugarurwa.",
               "This cannot be undone. Deleted data cannot be recovered."
@@ -410,7 +421,7 @@ export default function SettingsPage() {
       >
         <DialogContent className="max-w-md rounded-2xl">
           <DialogHeader className="text-left">
-            <DialogTitle className="text-lg font-bold text-red-600 flex items-center gap-2">
+            <DialogTitle className="text-sm font-semibold text-red-600 flex items-center gap-2">
               <Trash2 size={18} aria-hidden="true" />
               <span>{ui("Emeza gusiba burundu", "Confirm permanent deletion")}</span>
             </DialogTitle>
@@ -430,7 +441,7 @@ export default function SettingsPage() {
 
           <form onSubmit={handlePermanentAccountDeletion} className="space-y-4">
             <div className="space-y-1.5">
-              <label htmlFor="delete-confirm" className="block text-xs font-semibold text-foreground">
+              <label htmlFor="delete-confirm" className="block text-sm font-medium text-foreground">
                 {ui("Andika", "Type")} <span className="font-mono text-red-600 font-bold">DELETE</span>{" "}
                 {ui("kugira ngo wemeze", "to confirm")}
               </label>

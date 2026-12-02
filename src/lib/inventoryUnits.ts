@@ -18,12 +18,18 @@ export const INVENTORY_UNITS = [
   { value: "pair", labelRw: "Umuguru (Inkweto)", labelEn: "Pairs" },
   { value: "portion", labelRw: "Ifunguro (Resitora)", labelEn: "Portions" },
   { value: "pack", labelRw: "Ipaki / Packet", labelEn: "Packets / Packs" },
+  { value: "crate", labelRw: "Agakarito (Crate)", labelEn: "Crates" },
   { value: "bottle", labelRw: "Icupa", labelEn: "Bottles" },
   { value: "can", labelRw: "Icyuma / Can", labelEn: "Cans / Tins" },
   { value: "bundle", labelRw: "Umuba (Imboga/Imigozi)", labelEn: "Bundles" },
   { value: "set", labelRw: "Seti", labelEn: "Sets" },
   { value: "other", labelRw: "Ikindi", labelEn: "Other" },
 ] as const;
+
+/** Units a kitchen can stock and cook with: every unit except length, area and footwear pairs (17). */
+export const KITCHEN_UNITS = INVENTORY_UNITS.filter(
+  (u) => u.value !== "metre" && u.value !== "sqm" && u.value !== "pair"
+);
 
 export type SupportedUnitValue = (typeof INVENTORY_UNITS)[number]["value"];
 
@@ -83,6 +89,9 @@ export function normalizeUnit(raw: string | null | undefined): string {
     sack: "bag",
     sacks: "bag",
     umufuka: "bag",
+    crate: "crate",
+    crates: "crate",
+    agakarito: "crate",
     bottle: "bottle",
     bottles: "bottle",
     icupa: "bottle",

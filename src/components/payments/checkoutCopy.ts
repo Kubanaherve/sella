@@ -95,10 +95,10 @@ export const CHECKOUT_COPY: Record<string, CheckoutCopyEntry> = {
     ar: "متجر واحد · مالك + 1 كاشير عبر PIN · نقاط بيع بدون إنترنت وديون",
   },
   pro_desc: {
-    en: "3 shops · 5 cashiers · Import · AI advisor",
-    rw: "Amaduka 3 · Abakozi 5 · Kwinjiza Excel · AI advisor",
-    zh: "3家店铺 · 5位收银员 · Excel导入 · AI经营顾问",
-    ar: "3 متاجر · 5 كاشير · استيراد Excel · مساعد ذكي",
+    en: "Branded receipts + stamp · Unlimited staff PINs · Kitchen recipes · Net profit · EBM helper",
+    rw: "Resi zifite ikashe · Abakozi batagira umupaka · Igikoni · Inyungu nyayo · Ubufasha bwa EBM",
+    zh: "品牌收据与印章 · 不限员工PIN · 厨房配方 · 净利润 · EBM助手",
+    ar: "إيصالات بعلامتك وختم · رموز PIN غير محدودة · وصفات المطبخ · صافي الربح · مساعد EBM",
   },
   phone_input_label: {
     en: "Phone Number (MTN or Airtel Money)",

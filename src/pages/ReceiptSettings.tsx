@@ -8,6 +8,9 @@ import { t } from "@/i18n";
 import { useAppLanguage } from "@/i18n/useAppLanguage";
 import type { AppLanguage } from "@/lib/appLanguage";
 import { toast } from "sonner";
+import { ui } from "@/lib/uiLang";
+import { ReceiptBrandingEditor } from "@/components/receipt/ReceiptBrandingEditor";
+import { EbmSettingsEditor } from "@/components/receipt/EbmSettingsEditor";
 
 const SWITCHES: Record<
   AppLanguage,
@@ -170,7 +173,7 @@ export default function ReceiptSettingsPage() {
         ).map(([key, label]) => (
           <div
             key={key}
-            className="sella-list-card flex items-center justify-between p-3"
+            className="sella-list-card flex min-h-11 items-center justify-between gap-3 p-3.5 sm:p-4"
           >
             <span className="text-sm font-medium text-foreground">{label}</span>
             <Switch
@@ -179,8 +182,8 @@ export default function ReceiptSettingsPage() {
             />
           </div>
         ))}
-        <div className="sella-list-card p-3 space-y-2">
-          <label className="text-xs font-medium text-muted-foreground">
+        <div className="sella-list-card p-3.5 sm:p-4 space-y-2">
+          <label className="text-sm font-medium text-muted-foreground">
             {t("SETT-011")}
           </label>
           <Input
@@ -189,10 +192,15 @@ export default function ReceiptSettingsPage() {
             onBlur={() => update({ thankYouMessage: prefs.thankYouMessage })}
           />
         </div>
-        <p className="text-xs text-muted-foreground">
-          PDF zose zikoresha design imwe ya Sella. Izina rya shop yawe rigaragara
-          ku mutwe w&apos;inyandiko.
+        <p className="text-sm text-muted-foreground">
+          {ui(
+            "PDF zose zikoresha design imwe ya Sella. Izina ry'iduka ryawe rigaragara ku mutwe w'inyandiko.",
+            "Every PDF uses the same Sella design. Your shop name shows at the top of each document."
+          )}
         </p>
+
+        <ReceiptBrandingEditor />
+        <EbmSettingsEditor />
       </main>
     </div>
   );

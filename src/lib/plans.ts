@@ -5,7 +5,13 @@ import {
   hasWriteAccess,
   type SubscriptionSnapshot,
 } from "@/lib/entitlements";
-import { TRIAL_DAYS, type ProductPlan } from "@/lib/planCatalog";
+import {
+  NORMAL_FEATURES as NORMAL_CATALOG,
+  PRO_EXTRAS,
+  PRO_FEATURES as PRO_CATALOG,
+  TRIAL_DAYS,
+  type ProductPlan,
+} from "@/lib/planCatalog";
 
 export type CommercialPlanId = "trial" | "normal" | "pro";
 
@@ -21,27 +27,12 @@ export type CommercialPlan = {
   features: string[];
 };
 
-const NORMAL_FEATURES = [
-  "1 shop",
-  "1 owner and 1 cashier",
-  "Offline sales, then sync when the internet returns",
-  "Cash, MTN MoMo, and Airtel Money, including split payment",
-  "Duplicate MoMo reference check",
-  "Customer credit (Ideni) and WhatsApp reminders",
-  "Stock and low-stock alerts",
-  "Thermal and PDF receipts",
-] as const;
-
+const NORMAL_FEATURES = NORMAL_CATALOG.map((f) => f.en);
 const PRO_FEATURES = [
   "Everything in Normal",
-  "Up to 5 cashiers",
-  "Up to 3 shops on one owner account",
-  "Desktop app, keyboard shortcuts, and command search",
-  "Excel and CSV import for products and customers",
-  "PDF debt reports with the shop pay number",
-  "Ask the Shop assistant",
-  "Priority support",
-] as const;
+  ...PRO_CATALOG.map((f) => f.en),
+  ...PRO_EXTRAS.map((f) => f.en),
+];
 
 export function formatRwf(amount: number): string {
   return `${new Intl.NumberFormat("en-RW").format(Math.round(amount))} RWF`;
@@ -107,6 +98,8 @@ export function entitledFeatures(sub: SubscriptionSnapshot | null, now = new Dat
   if (!hasWriteAccess(sub, now)) {
     return ["Read existing records while the plan is inactive", "Pay to record new sales"];
   }
-  if (hasProFeatures(sub, now)) return [...NORMAL_FEATURES, ...PRO_FEATURES];
+  if (hasProFeatures(sub, now)) {
+    return [...NORMAL_FEATURES, ...PRO_FEATURES.filter((f) => f !== "Everything in Normal")];
+  }
   return [...NORMAL_FEATURES];
 }

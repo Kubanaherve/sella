@@ -1,4 +1,5 @@
 import { getSupabase } from "@/integrations/supabase/client";
+import { buildClosingShift, type ClosingShift } from "@/lib/closingShift";
 import { normalizePhoneE164 } from "@/lib/phone";
 import type {
   Client,
@@ -714,6 +715,28 @@ export async function listRecentSales(limit = 40): Promise<
   });
 }
 
+/** Inventory item ids with at least one sale on or after `sinceIso`. */
+export async function listItemIdsSoldSince(sinceIso: string): Promise<string[]> {
+  const user_id = await uid();
+  const ids = new Set<string>();
+  const pageSize = 1000;
+  for (let from = 0; from < 20000; from += pageSize) {
+    const { data, error } = await sb()
+      .from("sales")
+      .select("inventory_item_id")
+      .eq("user_id", user_id)
+      .gte("created_at", sinceIso)
+      .not("inventory_item_id", "is", null)
+      .range(from, from + pageSize - 1);
+    if (error) throw error;
+    for (const row of data || []) {
+      if (row.inventory_item_id) ids.add(String(row.inventory_item_id));
+    }
+    if (!data || data.length < pageSize) break;
+  }
+  return Array.from(ids);
+}
+
 export async function deleteDebt(debtId: string, ownerPin: string) {
   const client = sb();
   await deleteDebtViaOwnerRpc(
@@ -1155,6 +1178,22 @@ export async function getDailyReports(): Promise<DailyReport[]> {
   ]);
 
   return buildLedgerDailyReports({
+    sales: sales || [],
+    payments: payments || [],
+    debts: debts || [],
+    refunds: refundsRes.error ? [] : refundsRes.data || [],
+  });
+}
+
+export async function getClosingShift(): Promise<ClosingShift> {
+  const user_id = await uid();
+  const [{ data: sales }, { data: payments }, { data: debts }, refundsRes] = await Promise.all([
+    sb().from("sales").select("*").eq("user_id", user_id),
+    sb().from("payments").select("*").eq("user_id", user_id),
+    sb().from("debts").select("*").eq("user_id", user_id),
+    sb().from("sale_refunds").select("*").eq("user_id", user_id),
+  ]);
+  return buildClosingShift({
     sales: sales || [],
     payments: payments || [],
     debts: debts || [],

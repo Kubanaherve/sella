@@ -33,6 +33,8 @@ import { personName } from "@/lib/rememberedAccounts";
 import { ListPageSkeleton } from "@/components/ListPageSkeleton";
 import { cn } from "@/lib/utils";
 import { useAppLanguage } from "@/i18n/useAppLanguage";
+import { ClosingShiftCard } from "@/components/pro/ClosingShiftCard";
+import { ui } from "@/lib/uiLang";
 
 interface DashboardStats {
   totalUnpaid: number;
@@ -237,28 +239,28 @@ const DashboardPage = () => {
       icon: Plus,
       label: labels.newSale,
       path: "/new-sale",
-      tone: "bg-white border border-slate-200/80 text-slate-900 shadow-[0_8px_18px_rgba(15,23,42,0.04)]",
+      tone: "bg-card border border-slate-200/80 dark:border-white/10 text-foreground",
       iconTone: "bg-primary/10 text-primary",
     },
     {
       icon: List,
       label: labels.debtList,
       path: "/debts",
-      tone: "bg-white border border-slate-200/80 text-slate-900 shadow-[0_8px_18px_rgba(15,23,42,0.04)]",
+      tone: "bg-card border border-slate-200/80 dark:border-white/10 text-foreground",
       iconTone: "bg-primary/10 text-primary",
     },
     {
       icon: TrendingUp,
       label: labels.salesTab,
       path: "/sales",
-      tone: "bg-white border border-slate-200/80 text-slate-900 shadow-[0_8px_18px_rgba(15,23,42,0.04)]",
+      tone: "bg-card border border-slate-200/80 dark:border-white/10 text-foreground",
       iconTone: "bg-primary/10 text-primary",
     },
     {
       icon: Package,
       label: labels.inventoryTitle,
       path: "/inventory",
-      tone: "bg-white border border-slate-200/80 text-slate-900 shadow-[0_8px_18px_rgba(15,23,42,0.04)]",
+      tone: "bg-card border border-slate-200/80 dark:border-white/10 text-foreground",
       iconTone: "bg-primary/10 text-primary",
     },
   ];
@@ -271,10 +273,10 @@ const DashboardPage = () => {
             {String(displayName).charAt(0).toUpperCase()}
           </div>
           <div className="min-w-0">
-            <p className="text-[13px] font-semibold text-foreground truncate">
+            <p className="text-sm font-semibold text-foreground truncate">
               {greeting}, {displayName}
             </p>
-            <p className="text-[11px] text-muted-foreground truncate">
+            <p className="text-xs text-muted-foreground truncate">
               {shopName || BRAND.name}
               {shopCode ? ` · ${shopCode}` : ""}
             </p>
@@ -286,8 +288,8 @@ const DashboardPage = () => {
             void hapticLight();
             navigate("/inbox");
           }}
-          className="w-9 h-9 rounded-xl bg-primary/10 flex items-center justify-center"
-          aria-label="Inbox"
+          className="w-11 h-11 rounded-xl bg-primary/10 flex items-center justify-center"
+          aria-label={ui("Ubutumwa", "Inbox")}
         >
           <Bell size={18} className="text-primary" />
         </button>
@@ -304,16 +306,16 @@ const DashboardPage = () => {
               }
               navigate("/billing");
             }}
-            className="w-full rounded-2xl border border-slate-200/80 bg-white p-3.5 text-left text-xs transition-colors hover:bg-slate-50 shadow-[0_8px_22px_rgba(15,23,42,0.04)] flex items-center justify-between gap-3"
+            className="w-full rounded-2xl border border-slate-200/80 dark:border-white/10 bg-card p-3.5 text-left text-xs transition-colors hover:bg-muted/50 flex items-center justify-between gap-3"
           >
             <div className="space-y-0.5 min-w-0 flex-1">
               <div className="flex items-center gap-2">
-                <span className="font-semibold text-neutral-900 dark:text-neutral-100 tracking-tight">
-                  {hasProFeatures(subscription) ? "Pro Member" : "Free Plan"}
+                <span className="font-semibold text-foreground tracking-tight">
+                  {hasProFeatures(subscription) ? ui("Umunyamuryango wa Pro", "Pro Member") : ui("Gahunda isanzwe", "Normal Plan")}
                 </span>
                 <span
                   className={cn(
-                    "text-[11px] font-semibold px-2 py-0.5 rounded-full border",
+                    "text-xs font-semibold px-2 py-0.5 rounded-full border",
                     hasProFeatures(subscription)
                       ? "bg-emerald-500/10 text-emerald-800 dark:text-emerald-300 border-emerald-500/20"
                       : canWrite
@@ -321,15 +323,17 @@ const DashboardPage = () => {
                       : "bg-red-500/10 text-red-900 dark:text-red-300 border-red-500/20"
                   )}
                 >
-                  {hasProFeatures(subscription) ? "Pro Active" : accessLabel(subscription)}
+                  {hasProFeatures(subscription) ? ui("Pro irakora", "Pro Active") : accessLabel(subscription)}
                 </span>
               </div>
               <p className="text-neutral-500 dark:text-neutral-400">
                 {hasProFeatures(subscription)
-                  ? "All commercial & staff features unlocked · Tap to manage in Billing"
+                  ? isNativeApp()
+                    ? ui("Ibya Pro byose bifunguye · Kanda urebe konti", "All Pro tools unlocked · Tap to view your account")
+                    : ui("Ibya Pro byose bifunguye · Kanda ucunge Billing", "All Pro tools unlocked · Tap to manage Billing")
                   : isNativeApp()
-                  ? "Tap to view account status"
-                  : "Upgrade to Pro with MTN Mobile Money"}
+                  ? ui("Kanda urebe uko konti ihagaze", "Tap to view account status")
+                  : ui("Zamura kuri Pro ukoresheje MTN Mobile Money", "Upgrade to Pro with MTN Mobile Money")}
               </p>
             </div>
             <ChevronRight className="w-4 h-4 text-neutral-400 shrink-0" />
@@ -337,7 +341,7 @@ const DashboardPage = () => {
         )}
 
         {!canWrite && mode === "cloud" && (
-          <WriteGate actionLabel="Gukora cyangwa guhindura" />
+          <WriteGate actionLabel={ui("Gukora cyangwa guhindura", "Making or changing records")} />
         )}
 
         {loading && !cached ? (
@@ -349,15 +353,15 @@ const DashboardPage = () => {
               <div className="relative z-10 flex items-center justify-between gap-2 mb-5">
                 <div className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 border border-white/60 px-2.5 py-1 max-w-[55%] backdrop-blur-sm">
                   <span className="w-1.5 h-1.5 rounded-full bg-primary shrink-0" />
-                  <span className="text-[11px] font-semibold text-primary truncate">
+                  <span className="text-xs font-semibold text-primary truncate">
                     {shopName || BRAND.name}
                   </span>
                 </div>
 
                 <div
-                  className="inline-flex rounded-full bg-slate-100 p-0.5 border border-slate-200/70"
+                  className="inline-flex rounded-full bg-slate-100 dark:bg-white/10 p-0.5 border border-slate-200/70 dark:border-white/10"
                   role="group"
-                  aria-label="Period"
+                  aria-label={ui("Igihe", "Period")}
                 >
                   <button
                     type="button"
@@ -366,7 +370,7 @@ const DashboardPage = () => {
                       setPeriod("today");
                     }}
                     className={cn(
-                      "px-3 py-1.5 rounded-full text-[11px] font-semibold transition-all",
+                      "px-3 py-1.5 rounded-full text-xs font-semibold transition-all",
                       period === "today"
                         ? "bg-white text-foreground shadow-sm dark:bg-white/20 dark:text-white dark:shadow-[0_2px_8px_rgba(0,0,0,0.3)]"
                         : "text-muted-foreground hover:text-foreground"
@@ -381,7 +385,7 @@ const DashboardPage = () => {
                       setPeriod("week");
                     }}
                     className={cn(
-                      "px-3 py-1.5 rounded-full text-[11px] font-semibold transition-all",
+                      "px-3 py-1.5 rounded-full text-xs font-semibold transition-all",
                       period === "week"
                         ? "bg-white text-foreground shadow-sm dark:bg-white/20 dark:text-white dark:shadow-[0_2px_8px_rgba(0,0,0,0.3)]"
                         : "text-muted-foreground hover:text-foreground"
@@ -393,14 +397,14 @@ const DashboardPage = () => {
               </div>
 
               <div className="text-center px-1">
-                <p className="text-[13px] text-muted-foreground font-medium">
+                <p className="text-sm text-muted-foreground font-medium">
                   {period === "today" ? labels.moneyInToday : labels.moneyInWeek}
                 </p>
-                <p className="mt-1.5 text-[11px] text-muted-foreground/80">
+                <p className="mt-1.5 text-xs text-muted-foreground/80">
                   {dateLabel}
                 </p>
                 <p className="mt-3 leading-none tracking-tight">
-                  <span className="sella-dash-figure text-[2.65rem] sm:text-[2.85rem] font-extrabold text-foreground tabular-nums">
+                  <span className="sella-dash-figure text-[2.65rem] sm:text-[2.85rem] font-bold text-foreground tabular-nums">
                     {moneyParts.main}
                   </span>
                   <span className="ml-1.5 text-base font-bold text-muted-foreground align-top">
@@ -408,7 +412,7 @@ const DashboardPage = () => {
                   </span>
                 </p>
                 <div className="mt-3 inline-flex items-center rounded-full bg-emerald-50 dark:bg-emerald-500/15 border border-emerald-200/50 dark:border-emerald-500/25 px-3 py-1 backdrop-blur-sm">
-                  <span className="text-[11px] font-semibold text-emerald-700 dark:text-emerald-300">
+                  <span className="text-xs font-semibold text-emerald-700 dark:text-emerald-300">
                     {labels.salesValue}: {formatCurrency(periodSales)}
                   </span>
                 </div>
@@ -434,7 +438,7 @@ const DashboardPage = () => {
                       {formatCurrency(periodSales)}
                     </span>
                   </div>
-                  <p className="text-[11px] text-muted-foreground">{labels.salesValue}</p>
+                  <p className="text-xs text-muted-foreground">{labels.salesValue}</p>
                 </div>
                 <div className="text-center px-1 border-l border-border">
                   <div className="inline-flex items-center justify-center gap-1 text-rose-600 dark:text-rose-400 mb-1">
@@ -443,7 +447,7 @@ const DashboardPage = () => {
                       {formatCurrency(periodDebt)}
                     </span>
                   </div>
-                  <p className="text-[11px] text-muted-foreground">
+                  <p className="text-xs text-muted-foreground">
                     {period === "today" ? labels.creditToday : labels.creditWeek}
                   </p>
                 </div>
@@ -453,23 +457,25 @@ const DashboardPage = () => {
             <div className="sella-dash-side space-y-4">
             <div className="grid grid-cols-2 gap-3 sella-stagger">
               <div className="sella-stat sella-card-enter">
-                <p className="text-[11px] text-muted-foreground mb-1">
+                <p className="text-xs text-muted-foreground mb-1">
                   {labels.totalUnpaid}
                 </p>
-                <p className="text-base font-bold text-rose-600 dark:text-rose-400 tabular-nums">
+                <p className="text-xl sm:text-2xl font-bold text-rose-600 dark:text-rose-400 tabular-nums">
                   {formatCurrency(stats.totalUnpaid)}
                 </p>
               </div>
               <div className="sella-stat sella-card-enter">
                 <div className="flex items-center gap-1.5 mb-1">
                   <Users size={12} className="text-primary" />
-                  <p className="text-[11px] text-muted-foreground">{labels.customers}</p>
+                  <p className="text-xs text-muted-foreground">{labels.customers}</p>
                 </div>
-                <p className="text-base font-bold text-primary tabular-nums">
+                <p className="text-xl sm:text-2xl font-bold text-primary tabular-nums">
                   {stats.totalCustomers}
                 </p>
               </div>
             </div>
+
+            <ClosingShiftCard />
 
             <button
               type="button"
@@ -477,14 +483,14 @@ const DashboardPage = () => {
                 void hapticLight();
                 navigate("/assistant");
               }}
-              className="w-full rounded-2xl border border-slate-200/80 bg-white px-4 py-3.5 flex items-center gap-3 text-left sella-press shadow-[0_8px_22px_rgba(15,23,42,0.04)]"
+              className="w-full rounded-2xl border border-slate-200/80 dark:border-white/10 bg-card px-3.5 sm:px-4 py-3.5 flex items-center gap-3 text-left sella-press"
             >
               <div className="w-10 h-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center">
                 <MessageCircle size={18} />
               </div>
               <div className="min-w-0 flex-1">
-                <p className="text-sm font-bold text-foreground">{labels.assistantRow}</p>
-                <p className="text-[11px] text-muted-foreground truncate">
+                <p className="text-sm font-semibold text-foreground">{labels.assistantRow}</p>
+                <p className="text-xs text-muted-foreground truncate">
                   {labels.assistantHint}
                 </p>
               </div>
@@ -493,10 +499,10 @@ const DashboardPage = () => {
 
             <div>
               <div className="flex items-center justify-between mb-2.5 px-0.5">
-                <p className="text-sm font-bold text-foreground">{labels.quickActions}</p>
+                <p className="text-sm font-semibold text-foreground">{labels.quickActions}</p>
                 <button
                   type="button"
-                  className="text-[11px] text-primary font-medium inline-flex items-center gap-0.5"
+                  className="text-xs text-primary font-medium inline-flex items-center gap-0.5"
                   onClick={() => navigate("/more")}
                 >
                   {labels.more} <ChevronRight size={12} />
@@ -524,7 +530,7 @@ const DashboardPage = () => {
                     >
                       <item.icon size={20} strokeWidth={2.25} />
                     </div>
-                    <span className="text-[11px] font-semibold text-center leading-tight">
+                    <span className="text-xs font-semibold text-center leading-tight">
                       {item.label}
                     </span>
                   </button>

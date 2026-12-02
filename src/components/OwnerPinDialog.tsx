@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { ui } from "@/lib/uiLang";
 import {
   Dialog,
   DialogContent,
@@ -32,7 +33,7 @@ export function OwnerPinDialog({ open, title, onCancel, onSubmit }: Props) {
     >
       <DialogContent className="max-w-sm rounded-2xl">
         <DialogHeader>
-          <DialogTitle className="text-base">PIN y'umuyobozi</DialogTitle>
+          <DialogTitle className="text-base">{ui("PIN y'umuyobozi", "Owner PIN")}</DialogTitle>
           <DialogDescription>{title}</DialogDescription>
         </DialogHeader>
         <Input
@@ -53,7 +54,7 @@ export function OwnerPinDialog({ open, title, onCancel, onSubmit }: Props) {
               onCancel();
             }}
           >
-            Reka
+            {ui("Reka", "Cancel")}
           </Button>
           <Button
             type="button"
@@ -64,7 +65,7 @@ export function OwnerPinDialog({ open, title, onCancel, onSubmit }: Props) {
               onSubmit(next);
             }}
           >
-            Emeza
+            {ui("Emeza", "Confirm")}
           </Button>
         </DialogFooter>
       </DialogContent>

@@ -51,6 +51,7 @@ const AdminPaymentsPage = lazy(() => import("./pages/AdminPayments"));
 const AdminDashboardPage = lazy(() => import("./pages/AdminDashboard"));
 const NotificationsPage = lazy(() => import("./pages/Notifications"));
 const StaffManagementPage = lazy(() => import("./pages/StaffManagement"));
+const KitchenPage = lazy(() => import("./pages/Kitchen"));
 const LegalTermsPage = lazy(() => import("./pages/LegalTerms"));
 const PrivacyPolicyPage = lazy(() => import("./pages/PrivacyPolicy"));
 const DocumentationPage = lazy(() => import("./pages/DocumentationPage"));
@@ -216,6 +217,7 @@ const App = () => {
                   <Route path="/new-sale" element={<ErrorBoundary label="sale"><AddDebtPage /></ErrorBoundary>} />
                   <Route path="/receipt-settings" element={<ReceiptSettingsPage />} />
                   <Route path="/account" element={<AccountPage />} />
+                  <Route path="/kitchen" element={<ProFeatureGate feature="Kitchen & recipes"><ErrorBoundary label="kitchen"><KitchenPage /></ErrorBoundary></ProFeatureGate>} />
                   <Route path="/staff" element={<ErrorBoundary label="staff"><StaffManagementPage /></ErrorBoundary>} />
                   <Route path="/sync-conflicts" element={<ErrorBoundary label="sync-conflicts"><SyncConflictsPage /></ErrorBoundary>} />
                   <Route path="/subscribe" element={<ErrorBoundary label="subscribe"><SubscribePage /></ErrorBoundary>} />

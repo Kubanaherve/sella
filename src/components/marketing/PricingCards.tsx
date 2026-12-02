@@ -7,8 +7,95 @@ import type { AppLanguage } from "@/lib/appLanguage";
 import { COMPANY } from "@/lib/company";
 import { getAnnualPriceRwf, getMonthlyPriceRwf } from "@/lib/entitlements";
 import { formatRwf, trialLengthDays } from "@/lib/plans";
+import {
+  NORMAL_FEATURES,
+  PRO_EXTRAS,
+  PRO_FEATURES,
+  planCopy,
+  planLimitCopy,
+  type PlanCopy,
+  type PlanFeature,
+} from "@/lib/planCatalog";
 import { isNativeApp } from "@/lib/platform";
 import { accountHost } from "@/lib/site";
+
+type Msg = (map: { en: string; rw: string; zh: string; ar: string }) => string;
+
+function PriceBlock({ price, yearly, msg }: { price: number; yearly: boolean; msg: Msg }) {
+  return (
+    <div>
+      <div className="text-2xl sm:text-3xl font-extrabold text-slate-900 tabular-nums">
+        {formatRwf(price)}
+      </div>
+      <p className="text-xs text-slate-500 mt-1">
+        {yearly
+          ? msg({
+              rw: "Ku mwaka wose (Ahwanye n'amezi 10)",
+              en: "Per year (costs 10 monthly payments)",
+              zh: "按年计费（享10个月优惠价）",
+              ar: "سنوياً (تكلفة 10 أشهر فقط)",
+            })
+          : msg({
+              rw: "Buri kwezi",
+              en: "Per month",
+              zh: "按月计费",
+              ar: "شهرياً",
+            })}
+      </p>
+    </div>
+  );
+}
+
+function LimitBox({
+  shops,
+  staff,
+  lang,
+  accent = false,
+}: {
+  shops: PlanCopy;
+  staff: PlanCopy;
+  lang: string;
+  accent?: boolean;
+}) {
+  const icon = accent ? "text-[#0B3FCC]" : "text-slate-600";
+  return (
+    <div
+      className={`p-3 rounded-xl border text-xs space-y-1.5 text-slate-800 ${
+        accent ? "bg-blue-50/60 border-blue-200/80" : "bg-slate-50 border-slate-200/80"
+      }`}
+    >
+      <div className="flex items-center gap-2 font-medium">
+        <Store size={14} className={`${icon} shrink-0`} />
+        <span>{planCopy(shops, lang)}</span>
+      </div>
+      <div className="flex items-center gap-2 font-medium">
+        <Users size={14} className={`${icon} shrink-0`} />
+        <span>{planCopy(staff, lang)}</span>
+      </div>
+    </div>
+  );
+}
+
+function FeatureList({
+  features,
+  lang,
+  muted = false,
+}: {
+  features: readonly PlanFeature[];
+  lang: string;
+  muted?: boolean;
+}) {
+  return (
+    <ul className={`space-y-2 text-sm ${muted ? "text-slate-600" : "text-slate-700"}`}>
+      {features.map((feature) => (
+        <li key={feature.id} className="flex items-start gap-2">
+          <CheckCircle2 size={14} className="text-emerald-600 shrink-0 mt-1" />
+          <span>{planCopy(feature, lang)}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
 
 export function PricingCards() {
   const lang = useAppLanguage();
@@ -28,7 +115,7 @@ export function PricingCards() {
   const proPrice = yearly ? proAnnual : proMonthly;
 
   const msg = (map: { en: string; rw: string; zh: string; ar: string }) => {
-    return map[lang as keyof typeof map] || map.rw || map.en;
+    return map[lang as keyof typeof map] || (lang === "rw" ? map.rw : map.en);
   };
 
   if (native) {
@@ -71,7 +158,7 @@ export function PricingCards() {
           <button
             type="button"
             onClick={() => setYearly(false)}
-            className={`min-h-10 px-4 rounded-lg text-xs font-semibold transition-all ${
+            className={`min-h-11 px-4 rounded-lg text-xs font-semibold transition-all ${
               !yearly
                 ? "bg-white text-slate-900 shadow-xs"
                 : "text-slate-600 hover:text-slate-900"
@@ -88,7 +175,7 @@ export function PricingCards() {
           <button
             type="button"
             onClick={() => setYearly(true)}
-            className={`min-h-10 px-4 rounded-lg text-xs font-semibold transition-all inline-flex items-center gap-1.5 ${
+            className={`min-h-11 px-4 rounded-lg text-xs font-semibold transition-all inline-flex items-center gap-1.5 ${
               yearly
                 ? "bg-white text-slate-900 shadow-xs"
                 : "text-slate-600 hover:text-slate-900"
@@ -132,23 +219,21 @@ export function PricingCards() {
       </div>
 
       {/* 3 Pricing Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6 items-stretch">
+      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 sm:gap-6 items-stretch">
         {/* ── CARD 1: TRIAL ── */}
-        <article className="rounded-2xl border border-slate-200 bg-white p-6 flex flex-col justify-between shadow-xs">
+        <article className="rounded-2xl border border-slate-200/80 bg-white p-4 sm:p-6 flex flex-col justify-between shadow-xs">
           <div className="space-y-4">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-bold uppercase tracking-wider text-slate-600 bg-slate-100 px-2.5 py-1 rounded-md">
-                {msg({
-                  rw: "Igerageza (Trial)",
-                  en: "Free Trial",
-                  zh: "免费试用",
-                  ar: "تجربة مجانية",
-                })}
-              </span>
-            </div>
+            <span className="inline-flex text-xs font-bold uppercase tracking-wider text-slate-600 bg-slate-100 px-2.5 py-1 rounded-md">
+              {msg({
+                rw: "Igerageza (Trial)",
+                en: "Free Trial",
+                zh: "免费试用",
+                ar: "تجربة مجانية",
+              })}
+            </span>
 
             <div>
-              <div className="text-3xl font-mono font-extrabold text-slate-900 tabular-nums">
+              <div className="text-2xl sm:text-3xl font-extrabold text-slate-900 tabular-nums">
                 {formatRwf(0)}
               </div>
               <p className="text-xs text-slate-500 mt-1">
@@ -161,90 +246,16 @@ export function PricingCards() {
               </p>
             </div>
 
-            {/* Shop & Staff Limits */}
-            <div className="p-3 bg-slate-50 rounded-xl border border-slate-200 text-xs space-y-1.5 text-slate-700">
-              <div className="flex items-center gap-2 font-medium">
-                <Store size={14} className="text-slate-600 shrink-0" />
-                <span>
-                  {msg({
-                    rw: "Iduka 1 (Single shop)",
-                    en: "1 shop location",
-                    zh: "1 家注册店铺",
-                    ar: "متجر واحد مسجل",
-                  })}
-                </span>
-              </div>
-              <div className="flex items-center gap-2 font-medium">
-                <Users size={14} className="text-slate-600 shrink-0" />
-                <span>
-                  {msg({
-                    rw: "Nyir'iduka + umukozi 1",
-                    en: "Owner + 1 cashier PIN",
-                    zh: "店主 + 1 位收银员 PIN",
-                    ar: "مالك المتجر + 1 كاشير عبر PIN",
-                  })}
-                </span>
-              </div>
-            </div>
+            <LimitBox
+              shops={{ en: "1 shop", rw: "Iduka 1" }}
+              staff={{
+                en: "Full Pro access during the trial",
+                rw: "Ibya Pro byose mu gihe cy'igerageza",
+              }}
+              lang={lang}
+            />
 
-            {/* Features */}
-            <ul className="space-y-2 text-xs text-slate-700 pt-1">
-              <li className="flex items-start gap-2">
-                <CheckCircle2 size={14} className="text-emerald-600 shrink-0 mt-0.5" />
-                <span>
-                  {msg({
-                    rw: "Kugurisha ku meza (POS register)",
-                    en: "Full counter POS register",
-                    zh: "完整柜台收银机功能",
-                    ar: "صندوق محاسبة ونقاط بيع كامل",
-                  })}
-                </span>
-              </li>
-              <li className="flex items-start gap-2">
-                <CheckCircle2 size={14} className="text-emerald-600 shrink-0 mt-0.5" />
-                <span>
-                  {msg({
-                    rw: "Igitabo cy'amadeni (Ideni) & WhatsApp",
-                    en: "Customer debt book (Ideni) & WhatsApp",
-                    zh: "客户赊账本 (Ideni) 与 WhatsApp 提醒",
-                    ar: "دفتر ديون العملاء (Ideni) وتذكيرات واتساب",
-                  })}
-                </span>
-              </li>
-              <li className="flex items-start gap-2">
-                <CheckCircle2 size={14} className="text-emerald-600 shrink-0 mt-0.5" />
-                <span>
-                  {msg({
-                    rw: "Kugurisha interineti ihise",
-                    en: "Sells offline, then syncs",
-                    zh: "支持断网离线收银，联网后自动同步",
-                    ar: "يعمل بدون إنترنت ثم يتزامن تلقائياً",
-                  })}
-                </span>
-              </li>
-              <li className="flex items-start gap-2">
-                <CheckCircle2 size={14} className="text-emerald-600 shrink-0 mt-0.5" />
-                <span>
-                  {msg({
-                    rw: "Resi za thermal (58/80mm) na PDF",
-                    en: "Thermal 58/80mm & PDF receipts",
-                    zh: "热敏小票 (58/80mm) 与 PDF 收据",
-                    ar: "إيصالات حرارية 58/80 مم وPDF",
-                  })}
-                </span>
-              </li>
-              <li className="flex items-start gap-2">
-                <CheckCircle2 size={14} className="text-emerald-600 shrink-0 mt-0.5" />
-                <span>
-                  {msg({
-                    rw: "Ibikoresho bya Pro byose mu minsi 7",
-                    en: "Includes Pro features during trial",
-                    zh: "试用期内享受所有 Pro 高级功能",
-                    ar: "يشمل جميع ميزات Pro خلال التجربة",
-                  })}
-                </span>
-              </li>
-            </ul>
+            <FeatureList features={NORMAL_FEATURES} lang={lang} />
           </div>
 
           <div className="pt-6">
@@ -266,135 +277,22 @@ export function PricingCards() {
         </article>
 
         {/* ── CARD 2: NORMAL PLAN ── */}
-        <article className="rounded-2xl border border-slate-200 bg-white p-6 flex flex-col justify-between shadow-xs">
+        <article className="rounded-2xl border border-slate-200/80 bg-white p-4 sm:p-6 flex flex-col justify-between shadow-xs">
           <div className="space-y-4">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-bold uppercase tracking-wider text-[#0B3FCC] bg-blue-50 px-2.5 py-1 rounded-md border border-blue-200">
-                {msg({
-                  rw: "Isanzwe (Normal)",
-                  en: "Normal Plan",
-                  zh: "标准版 (Normal)",
-                  ar: "الخطة العادية",
-                })}
-              </span>
-            </div>
+            <span className="inline-flex text-xs font-bold uppercase tracking-wider text-[#0B3FCC] bg-blue-50 px-2.5 py-1 rounded-md border border-blue-200">
+              {msg({
+                rw: "Isanzwe (Normal)",
+                en: "Normal Plan",
+                zh: "标准版 (Normal)",
+                ar: "الخطة العادية",
+              })}
+            </span>
 
-            <div>
-              <div className="text-3xl font-mono font-extrabold text-slate-900 tabular-nums">
-                {formatRwf(normalPrice)}
-              </div>
-              <p className="text-xs text-slate-500 mt-1">
-                {yearly
-                  ? msg({
-                      rw: "Ku mwaka wose (Ahwanye n'amezi 10)",
-                      en: "Per year (Costs 10 monthly payments)",
-                      zh: "按年计费（享10个月优惠价）",
-                      ar: "سنوياً (تكلفة 10 أشهر فقط)",
-                    })
-                  : msg({
-                      rw: "Buri kwezi (Billed monthly)",
-                      en: "Per month",
-                      zh: "按月计费",
-                      ar: "شهرياً",
-                    })}
-              </p>
-            </div>
+            <PriceBlock price={normalPrice} yearly={yearly} msg={msg} />
 
-            {/* Shop & Staff Limits */}
-            <div className="p-3 bg-slate-50 rounded-xl border border-slate-200 text-xs space-y-1.5 text-slate-700">
-              <div className="flex items-center gap-2 font-medium">
-                <Store size={14} className="text-slate-600 shrink-0" />
-                <span>
-                  {msg({
-                    rw: "Iduka 1 (1 registered shop)",
-                    en: "1 shop location",
-                    zh: "1 家注册店铺",
-                    ar: "متجر واحد مسجل",
-                  })}
-                </span>
-              </div>
-              <div className="flex items-center gap-2 font-medium">
-                <Users size={14} className="text-slate-600 shrink-0" />
-                <span>
-                  {msg({
-                    rw: "Nyir'iduka + umukozi 1 ugurisha",
-                    en: "Owner + 1 cashier PIN",
-                    zh: "店主 + 1 位收银员 PIN",
-                    ar: "مالك المتجر + 1 كاشير عبر PIN",
-                  })}
-                </span>
-              </div>
-            </div>
+            <LimitBox {...planLimitCopy("normal")} lang={lang} />
 
-            {/* Features */}
-            <ul className="space-y-2 text-xs text-slate-700 pt-1">
-              <li className="flex items-start gap-2">
-                <CheckCircle2 size={14} className="text-emerald-600 shrink-0 mt-0.5" />
-                <span>
-                  {msg({
-                    rw: "Kugurisha, kwakira amafaranga & kashi",
-                    en: "Full counter POS register",
-                    zh: "完整柜台收银与结账",
-                    ar: "صندوق كاشير ونقاط بيع متكاملة",
-                  })}
-                </span>
-              </li>
-              <li className="flex items-start gap-2">
-                <CheckCircle2 size={14} className="text-emerald-600 shrink-0 mt-0.5" />
-                <span>
-                  {msg({
-                    rw: "Ubwishyu bwa MTN MoMo & Airtel Money",
-                    en: "Cash, MTN MoMo & Airtel split payments",
-                    zh: "支持现金、MTN MoMo 和 Airtel 组合支付",
-                    ar: "دفع نقدي وتجزئة عبر MTN MoMo وAirtel",
-                  })}
-                </span>
-              </li>
-              <li className="flex items-start gap-2">
-                <CheckCircle2 size={14} className="text-emerald-600 shrink-0 mt-0.5" />
-                <span>
-                  {msg({
-                    rw: "Gukumira kwiba kuri ref za MoMo",
-                    en: "Duplicate MoMo reference check",
-                    zh: "防止重复使用 MoMo 交易号防作弊",
-                    ar: "التحقق من أرقام مراجع MoMo لمنع الاحتيال",
-                  })}
-                </span>
-              </li>
-              <li className="flex items-start gap-2">
-                <CheckCircle2 size={14} className="text-emerald-600 shrink-0 mt-0.5" />
-                <span>
-                  {msg({
-                    rw: "Amadeni y'abakiliya & kwibutsa kuri WhatsApp",
-                    en: "Customer credit (Ideni) & WhatsApp",
-                    zh: "客户赊账 (Ideni) 与 WhatsApp 自动催收",
-                    ar: "إدارة ديون العملاء (Ideni) مع واتساب",
-                  })}
-                </span>
-              </li>
-              <li className="flex items-start gap-2">
-                <CheckCircle2 size={14} className="text-emerald-600 shrink-0 mt-0.5" />
-                <span>
-                  {msg({
-                    rw: "Gucunga sitoki n'imiburo y'ibiri gushira",
-                    en: "Stock tracking & low-stock alerts",
-                    zh: "库存监控与缺货自动预警",
-                    ar: "تتبع المخزون وتنبيهات نفاد البضائع",
-                  })}
-                </span>
-              </li>
-              <li className="flex items-start gap-2">
-                <CheckCircle2 size={14} className="text-emerald-600 shrink-0 mt-0.5" />
-                <span>
-                  {msg({
-                    rw: "Kugurisha interineti ihise",
-                    en: "Sells offline, then syncs",
-                    zh: "支持断网离线收银，联网后自动同步",
-                    ar: "يعمل بدون إنترنت ثم يتزامن تلقائياً",
-                  })}
-                </span>
-              </li>
-            </ul>
+            <FeatureList features={NORMAL_FEATURES} lang={lang} />
           </div>
 
           <div className="pt-6">
@@ -416,8 +314,8 @@ export function PricingCards() {
         </article>
 
         {/* ── CARD 3: PRO PLAN ── */}
-        <article className="rounded-2xl border-2 border-[#0B3FCC] bg-white p-6 flex flex-col justify-between shadow-md relative">
-          <div className="absolute -top-3 right-6 bg-[#0B3FCC] text-white text-[11px] font-bold uppercase tracking-wider px-3 py-1 rounded-full shadow-xs">
+        <article className="rounded-2xl border-2 border-[#0B3FCC] bg-white p-4 sm:p-6 flex flex-col justify-between shadow-md relative">
+          <div className="absolute -top-3 right-6 bg-[#0B3FCC] text-white text-xs font-bold uppercase tracking-wider px-3 py-1 rounded-full shadow-xs">
             {msg({
               rw: "Amahitamo ya benshi",
               en: "Most Popular",
@@ -427,128 +325,37 @@ export function PricingCards() {
           </div>
 
           <div className="space-y-4">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-bold uppercase tracking-wider text-[#0B3FCC] bg-blue-50 px-2.5 py-1 rounded-md border border-blue-200">
-                {t("WEB-269")}
+            <span className="inline-flex text-xs font-bold uppercase tracking-wider text-[#0B3FCC] bg-blue-50 px-2.5 py-1 rounded-md border border-blue-200">
+              {t("WEB-269")}
+            </span>
+
+            <PriceBlock price={proPrice} yearly={yearly} msg={msg} />
+
+            <LimitBox {...planLimitCopy("pro")} lang={lang} accent />
+
+            <p className="text-sm font-semibold text-slate-900 flex items-start gap-2">
+              <CheckCircle2 size={14} className="text-emerald-600 shrink-0 mt-1" />
+              <span>
+                {msg({
+                  rw: "Ibyiza byose byo muri Isanzwe (Normal)",
+                  en: "Everything in Normal",
+                  zh: "包含标准版所有功能",
+                  ar: "جميع ميزات الخطة العادية",
+                })}
               </span>
-            </div>
-
-            <div>
-              <div className="text-3xl font-mono font-extrabold text-slate-900 tabular-nums">
-                {formatRwf(proPrice)}
-              </div>
-              <p className="text-xs text-slate-500 mt-1">
-                {yearly
-                  ? msg({
-                      rw: "Ku mwaka wose (Ahwanye n'amezi 10)",
-                      en: "Per year (Costs 10 monthly payments)",
-                      zh: "按年计费（享10个月优惠价）",
-                      ar: "سنوياً (تكلفة 10 أشهر فقط)",
-                    })
-                  : msg({
-                      rw: "Buri kwezi (Billed monthly)",
-                      en: "Per month",
-                      zh: "按月计费",
-                      ar: "شهرياً",
-                    })}
+            </p>
+            <FeatureList features={PRO_FEATURES} lang={lang} />
+            <div className="border-t border-slate-200/80 pt-3">
+              <p className="text-xs font-semibold text-slate-600 mb-2">
+                {msg({
+                  rw: "Biri no muri Pro",
+                  en: "Also in Pro",
+                  zh: "Pro 还包含",
+                  ar: "ويشمل Pro أيضاً",
+                })}
               </p>
+              <FeatureList features={PRO_EXTRAS} lang={lang} muted />
             </div>
-
-            {/* Shop & Staff Limits */}
-            <div className="p-3 bg-blue-50/60 rounded-xl border border-blue-200/80 text-xs space-y-1.5 text-slate-800">
-              <div className="flex items-center gap-2 font-medium">
-                <Store size={14} className="text-[#0B3FCC] shrink-0" />
-                <span>
-                  {msg({
-                    rw: "Amaduka 3 (Multi-shop management)",
-                    en: "Up to 3 shop locations",
-                    zh: "最多管理 3 家店铺",
-                    ar: "حتى 3 فروع ومتاجر",
-                  })}
-                </span>
-              </div>
-              <div className="flex items-center gap-2 font-medium">
-                <Users size={14} className="text-[#0B3FCC] shrink-0" />
-                <span>
-                  {msg({
-                    rw: "Abakozi 5 bose hamwe kuri PIN",
-                    en: "Up to 5 cashier PIN accounts",
-                    zh: "最多 5 位收银员专属 PIN",
-                    ar: "حتى 5 حسابات كاشير عبر PIN",
-                  })}
-                </span>
-              </div>
-            </div>
-
-            {/* Features */}
-            <ul className="space-y-2 text-xs text-slate-700 pt-1">
-              <li className="flex items-start gap-2">
-                <CheckCircle2 size={14} className="text-emerald-600 shrink-0 mt-0.5" />
-                <span className="font-semibold text-slate-900">
-                  {msg({
-                    rw: "Ibyiza byose byo muri Isanzwe (Normal)",
-                    en: "Everything in Normal plan",
-                    zh: "包含标准版所有功能",
-                    ar: "جميع ميزات الخطة العادية",
-                  })}
-                </span>
-              </li>
-              <li className="flex items-start gap-2">
-                <CheckCircle2 size={14} className="text-emerald-600 shrink-0 mt-0.5" />
-                <span>
-                  {msg({
-                    rw: "Guhuza amaduka menshi n'ahantu hatandukanye",
-                    en: "Multi-branch consolidated reporting",
-                    zh: "多门店汇总分析与实时报表",
-                    ar: "تقارير موحدة لعدة فروع",
-                  })}
-                </span>
-              </li>
-              <li className="flex items-start gap-2">
-                <CheckCircle2 size={14} className="text-emerald-600 shrink-0 mt-0.5" />
-                <span>
-                  {msg({
-                    rw: "Kwinjiza ibicuruzwa byinshi muri Excel (Bulk)",
-                    en: "Bulk Excel item import & price sync",
-                    zh: "支持 Excel 批量导入商品与改价",
-                    ar: "استيراد المخزون مجمعاً عبر Excel",
-                  })}
-                </span>
-              </li>
-              <li className="flex items-start gap-2">
-                <CheckCircle2 size={14} className="text-emerald-600 shrink-0 mt-0.5" />
-                <span>
-                  {msg({
-                    rw: "Sella AI Assistant (Inama z'ubucuruzi)",
-                    en: "Sella AI shop advisor",
-                    zh: "Sella AI 智能店铺经营顾问",
-                    ar: "مساعد Sella الذكي لتقديم المشورة",
-                  })}
-                </span>
-              </li>
-              <li className="flex items-start gap-2">
-                <CheckCircle2 size={14} className="text-emerald-600 shrink-0 mt-0.5" />
-                <span>
-                  {msg({
-                    rw: "Kubika kopi y'imari (Automated cloud backup)",
-                    en: "Automated daily cloud backups",
-                    zh: "每日云端自动安全备份",
-                    ar: "نسخ احتياطي سحابي تلقائي يومياً",
-                  })}
-                </span>
-              </li>
-              <li className="flex items-start gap-2">
-                <CheckCircle2 size={14} className="text-emerald-600 shrink-0 mt-0.5" />
-                <span>
-                  {msg({
-                    rw: "Ubufasha bwihuse kuri terefone na WhatsApp",
-                    en: "Priority WhatsApp & phone support",
-                    zh: "专属 WhatsApp 及电话 VIP 客服",
-                    ar: "دعم فوري ومباشر عبر واتساب والهاتف",
-                  })}
-                </span>
-              </li>
-            </ul>
           </div>
 
           <div className="pt-6">

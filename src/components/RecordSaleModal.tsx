@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { ui } from "@/lib/uiLang";
 import { labels, formatCurrency } from "@/lib/kinyarwanda";
 import { recordCashSale } from "@/db/api";
 import { useAuth } from "@/contexts/AuthContext";
@@ -92,22 +93,22 @@ export const RecordSaleModal = ({
 
   const handleSubmit = async () => {
     if (!canWrite) {
-      toast.error("Subscription yarangiye — jya kuri Billing wishyure to record sales");
+      toast.error(ui("Subscription yarangiye — jya kuri Billing wishyure.", "Subscription expired — open Billing to renew."));
       return;
     }
     if (!form.item_name.trim()) {
-      toast.error("Andika izina ry'ikintu");
+      toast.error(ui("Andika izina ry'ikintu", "Enter the item name"));
       return;
     }
     if (!form.sale_price || toRwf(form.sale_price) <= 0) {
-      toast.error("Andika igiciro cy'igurisha");
+      toast.error(ui("Andika igiciro cy'igurisha", "Enter the selling price"));
       return;
     }
     let quantity = 0;
     try {
       quantity = saleQuantity(form.quantity);
     } catch {
-      toast.error("Andika umubare 1 nibura");
+      toast.error(ui("Andika umubare 1 nibura", "Enter a quantity of at least 1"));
       return;
     }
     if (selectedInventoryItem && quantity > selectedInventoryItem.quantity) {
@@ -115,7 +116,7 @@ export const RecordSaleModal = ({
       return;
     }
     if (form.date_sold && form.date_sold > calendarDateKeyInKigali()) {
-      toast.error("Ntushobora kwandika igurisha ry'ejo hazaza");
+      toast.error(ui("Ntushobora kwandika igurisha ry'ejo hazaza", "You cannot record a sale in the future"));
       return;
     }
 
@@ -138,13 +139,13 @@ export const RecordSaleModal = ({
       });
 
       await fetchItems();
-      toast.success("Byashyizweho neza! ✨");
+      toast.success(ui("Byashyizweho neza! ✨", "Saved! ✨"));
       onOpenChange(false);
       resetForm();
       onSuccess();
     } catch (error) {
       console.error("Save error:", error);
-      toast.error(error instanceof Error ? error.message : "Habaye ikosa");
+      toast.error(error instanceof Error ? error.message : ui("Habaye ikosa", "Something went wrong"));
     } finally {
       setIsSaving(false);
     }
@@ -172,12 +173,12 @@ export const RecordSaleModal = ({
         <DialogHeader>
           <DialogTitle className="text-base flex items-center gap-2">
             <Package size={18} />
-            Andika icyo wagurishije
+            {ui("Andika icyo wagurishije", "Record a sale")}
           </DialogTitle>
         </DialogHeader>
 
         <div className="space-y-4">
-          {!canWrite && <WriteGate actionLabel="Kwandika igurisha" />}
+          {!canWrite && <WriteGate actionLabel={ui("Kwandika igurisha", "Recording a sale")} />}
           {/* Item Name with Autocomplete */}
           <div>
             <label className="block text-xs font-medium mb-1.5">
@@ -188,14 +189,14 @@ export const RecordSaleModal = ({
               onChange={handleItemChange}
               onSelect={handleItemSelect}
               suggestions={items.map(i => ({ item_name: i.item_name }))}
-              placeholder="Hitamo ikintu..."
+              placeholder={ui("Hitamo ikintu...", "Choose an item...")}
             />
             {selectedInventoryItem && (
               <p className="text-[11px] text-muted-foreground mt-1">
-                📦 {selectedInventoryItem.quantity} bisigaye • Selling: {formatCurrency(selectedInventoryItem.selling_price)}
+                📦 {ui(`${selectedInventoryItem.quantity} bisigaye`, `${selectedInventoryItem.quantity} left`)} • {ui("Igiciro", "Selling")}: {formatCurrency(selectedInventoryItem.selling_price)}
                 {isCashierMode
                   ? ""
-                  : ` • Cost: ${formatCurrency(selectedInventoryItem.cost_price)}`}
+                  : ` • ${ui("Kurangura", "Cost")}: ${formatCurrency(selectedInventoryItem.cost_price)}`}
               </p>
             )}
           </div>
@@ -219,7 +220,7 @@ export const RecordSaleModal = ({
             {!isCashierMode && (
               <div>
                 <label className="block text-xs font-medium mb-1.5">
-                  Cost Price
+                  {ui("Igiciro cyo kurangura", "Cost price")}
                 </label>
                 <Input
                   type="number"
@@ -261,7 +262,7 @@ export const RecordSaleModal = ({
 
           <div>
             <label className="block text-xs font-medium mb-1.5">
-              Itariki
+              {ui("Itariki", "Date")}
             </label>
             <Input
               type="date"

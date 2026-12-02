@@ -68,6 +68,7 @@ const APP_PATHS = [
   "/new-sale",
   "/receipt-settings",
   "/staff",
+  "/kitchen",
   "/sync-conflicts",
   "/import-customers",
   "/import-inventory",

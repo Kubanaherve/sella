@@ -1,4 +1,4 @@
-import { useState, useCallback } from "react";
+import { useState, useCallback, useEffect } from "react";
 import { RefreshCw, Lock } from "lucide-react";
 import {
   Dialog,
@@ -9,7 +9,7 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/contexts/AuthContext";
-import { accessLabel } from "@/lib/entitlements";
+import { accessLabel, hasWriteAccess } from "@/lib/entitlements";
 import { accountHost } from "@/lib/site";
 import { useAppLanguage } from "@/i18n/useAppLanguage";
 import { notify } from "@/lib/notify";

@@ -15,6 +15,7 @@ import {
   Store,
   ExternalLink,
   BellRing,
+  ChefHat,
 } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
 import { useAuth } from "@/contexts/AuthContext";
@@ -56,14 +57,14 @@ const MorePage = () => {
   }> = [
     {
       icon: ShoppingBag,
-      label: "Komande z'Isoko (Orders)",
-      hint: "Gucunga komande zakiriwe ku isoko",
+      label: ui("Komande z'Isoko (Orders)", "Marketplace orders"),
+      hint: ui("Gucunga komande zakiriwe ku isoko", "Manage orders received from the marketplace"),
       path: "/orders-manage",
     },
     {
       icon: Store,
-      label: "Sella Isoko (Marketplace)",
-      hint: "Kureba isoko rusange ry'abacuruzi",
+      label: ui("Sella Isoko (Marketplace)", "Sella Marketplace"),
+      hint: ui("Kureba isoko rusange ry'abacuruzi", "Browse the shared trader marketplace"),
       path: "/marketplace",
     },
     {
@@ -79,14 +80,20 @@ const MorePage = () => {
       path: "/clients",
     },
     {
+      icon: ChefHat,
+      label: ui("Igikoni n'ibisobanuro (Pro)", "Kitchen & recipes (Pro)"),
+      hint: ui("Stock ikurwaho yonyine iyo igiryo kigurishijwe", "Stock comes off by itself when a dish sells"),
+      path: "/kitchen",
+    },
+    {
       icon: Users,
       label: t("STAF-001"),
       path: "/staff",
     },
     {
       icon: AlertTriangle,
-      label: "Sales zitegereje",
-      hint: "Conflict zo gusuzuma",
+      label: ui("Igurisha ritegereje", "Pending sales"),
+      hint: ui("Ibitumvikana byo gusuzuma", "Conflicts to review"),
       path: "/sync-conflicts",
     },
     {
@@ -137,13 +144,13 @@ const MorePage = () => {
     },
     {
       icon: Shield,
-      label: "Admin dashboard",
+      label: ui("Ikibaho cy'ubuyobozi", "Admin dashboard"),
       path: "/admin",
       hide: !isSuperAdmin,
     },
     {
       icon: Shield,
-      label: "Admin payments",
+      label: ui("Ubwishyu bw'ubuyobozi", "Admin payments"),
       path: "/admin/payments",
       hide: !isSuperAdmin,
     },
@@ -178,12 +185,12 @@ const MorePage = () => {
           <div className="min-w-0">
             <p className="font-bold truncate">{shopName}</p>
             {shopCode && (
-              <p className="text-[11px] text-primary font-semibold tracking-wider">
+              <p className="text-xs text-primary font-semibold tracking-wider">
                 {shopCode}
               </p>
             )}
             {mode === "cloud" && (
-              <p className="text-[11px] text-muted-foreground mt-0.5">
+              <p className="text-xs text-muted-foreground mt-0.5">
                 {accessLabel(subscription)}
               </p>
             )}
@@ -226,7 +233,7 @@ const MorePage = () => {
                       {row.label}
                     </p>
                     {row.hint && (
-                      <p className="text-[11px] text-muted-foreground truncate">{row.hint}</p>
+                      <p className="text-xs text-muted-foreground truncate">{row.hint}</p>
                     )}
                   </div>
                   <ChevronRight size={16} className="text-muted-foreground shrink-0" />
@@ -235,7 +242,7 @@ const MorePage = () => {
             })}
         </div>
 
-        <p className="text-center text-[11px] text-muted-foreground pb-2">
+        <p className="text-center text-xs text-muted-foreground pb-2">
           {labels.madeForRwanda}
         </p>
       </div>

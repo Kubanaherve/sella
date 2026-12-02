@@ -1,4 +1,4 @@
-import { useState, useCallback } from "react";
+import { useState, useCallback, useEffect } from "react";
 import { Lock, RefreshCw, ShieldCheck } from "lucide-react";
 import { accountHost } from "@/lib/site";
 import { Button } from "@/components/ui/button";
@@ -19,13 +19,31 @@ type NoticeProps = {
  * The website is presented as plain text, never as a clickable anchor or payment button.
  */
 export function ProMembershipNotice({ status, onDismiss }: NoticeProps) {
-  const { subscription, refreshSubscription, canWrite } = useAuth();
+  const { subscription, refreshSubscription, canWrite, mode } = useAuth();
   const lang = useAppLanguage();
   const rw = lang === "rw";
   const [isRefreshing, setIsRefreshing] = useState(false);
   const host = accountHost();
   const currentStatus = status || accessLabel(subscription);
-  const isEntitled = hasWriteAccess(subscription) && canWrite;
+  const isEntitled = mode === "local" || (hasWriteAccess(subscription) && canWrite);
+
+  // Auto-listen in background so paying on the website unlocks this screen without tapping
+  useEffect(() => {
+    if (isEntitled || mode !== "cloud") return;
+    void refreshSubscription();
+    const timer = window.setInterval(() => {
+      void refreshSubscription();
+    }, 4000);
+    return () => window.clearInterval(timer);
+  }, [isEntitled, mode, refreshSubscription]);
+
+  useEffect(() => {
+    if (!isEntitled || !onDismiss) return;
+    notify.success(
+      ui("Iduka ryawe ryafunguwe!", "Your shop is unlocked!")
+    );
+    onDismiss();
+  }, [isEntitled, onDismiss]);
 
   const handleRefresh = useCallback(async () => {
     setIsRefreshing(true);
@@ -34,7 +52,7 @@ export function ProMembershipNotice({ status, onDismiss }: NoticeProps) {
       await refreshSubscription();
       notify.success(ui("Imiterere ya konti yavuguruwe", "Account status updated"));
     } catch {
-      notify.error(ui("Ntibashoboye kugera kuri seriveri y'iyanama", "Unable to reach authentication server"));
+      notify.error(ui("Nta interineti. Ongera ugerageze.", "No connection. Please try again."));
     } finally {
       setIsRefreshing(false);
     }
@@ -88,17 +106,28 @@ export function ProMembershipNotice({ status, onDismiss }: NoticeProps) {
       </div>
 
       <div className="space-y-2 text-sm leading-relaxed text-neutral-700 dark:text-neutral-300">
-        <p>
-          {rw
-            ? "Iyi porogaramu ntishyura na Visa cyangwa Mastercard. Ishyura na MTN MoMo cyangwa Airtel Money mu browser kuri "
-            : "This app does not take Visa or Mastercard. Pay with MTN MoMo or Airtel Money in the browser at "}
-          <strong className="font-semibold text-neutral-900 dark:text-neutral-100 font-mono tracking-tight select-all">
-            {host}
-          </strong>
-          {rw
-            ? ". Nyuma yo kwishyura, kanda hepfo urebe niba konti yafunguwe."
-            : ". After you pay, tap below to see if the shop is unlocked."}
+        <p className="font-medium text-neutral-900 dark:text-neutral-100">
+          {rw ? "Uko wishyura mu buryo bworoshye:" : "How to pay in 3 easy steps:"}
         </p>
+        <ol className="list-decimal pl-5 space-y-1.5 text-xs sm:text-sm text-neutral-600 dark:text-neutral-400">
+          <li>
+            {rw ? "Fungura urubuga " : "Open "}
+            <strong className="font-semibold text-neutral-900 dark:text-neutral-100 font-mono tracking-tight select-all">
+              {host}
+            </strong>
+            {rw ? " muri browser yawe." : " in your browser."}
+          </li>
+          <li>
+            {rw
+              ? "Injira na numero yawe na PIN ya 4, wishyure na MTN MoMo cyangwa Airtel Money."
+              : "Enter your phone + 4-digit PIN and pay with MTN MoMo or Airtel Money."}
+          </li>
+          <li>
+            {rw
+              ? "Garuka hano — Sella irahita ifunguka ako kanya."
+              : "Come back here — Sella listens and unlocks automatically."}
+          </li>
+        </ol>
       </div>
 
       <div className="pt-2 flex items-center justify-end gap-2.5">

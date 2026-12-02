@@ -1,4 +1,6 @@
 import { BLUE_GLASS_BACK, BLUE_GLASS_TAGLINE } from "@/lib/blueGlass/assets";
+import type { PdfBrandingParts } from "@/lib/receiptBranding";
+import { stampPdfHeight, stampPdfMarkup } from "@/lib/receiptStamp";
 
 const LEFT = 47;
 const RIGHT = 507;
@@ -36,6 +38,8 @@ export type BlueGlassReceiptInput = {
   previousBalance: number;
   payment: number;
   contacts: string[];
+  /** Sella Pro: custom header, footer, and company stamp. */
+  branding?: PdfBrandingParts | null;
 };
 
 export type BlueGlassStatementInput = {
@@ -425,6 +429,34 @@ export function renderInvoiceSvgPages(
   return sections.map((body, i) => page(body, `g${i}`));
 }
 
+/** Pro header: tagline and TIN / address / phone under the customer block. */
+function brandHeader(b?: PdfBrandingParts | null): string {
+  if (!b || (!b.headline && !b.detail)) return "";
+  let out = "";
+  let y = b.headline && b.detail ? 233 : 238;
+  if (b.headline) {
+    out += text(LEFT, y, fitLabel(b.headline, 11.5, RIGHT - LEFT), 11.5, {
+      bold: true,
+      color: "#264bc5",
+    });
+    y += 14;
+  }
+  if (b.detail) {
+    out += text(LEFT, y, fitLabel(b.detail, 10, RIGHT - LEFT), 10, { color: "#1d327b" });
+  }
+  return out;
+}
+
+/** Official stamp sits to the right of the footer note, clear of the totals box. */
+function brandStamp(b?: PdfBrandingParts | null): string {
+  if (!b?.stamp) return "";
+  const width = b.stamp.shape === "circle" ? 92 : 124;
+  const height = stampPdfHeight(b.stamp.shape, width);
+  const x = RIGHT - width + (b.stamp.shape === "circle" ? 0 : 4);
+  const y = 468 + (92 - Math.min(92, height)) / 2;
+  return stampPdfMarkup(b.stamp, { x, y, width });
+}
+
 export function renderReceiptSvgPages(
   r: BlueGlassReceiptInput,
   iconHref: string,
@@ -457,10 +489,17 @@ export function renderReceiptSvgPages(
       "Balance",
       a(Math.max(0, r.previousBalance - r.payment))
     ) +
-    note("Payment received", [
-      `Thank you for your payment to ${r.shop}.`,
-      "Please keep this receipt for your records.",
-    ]) +
+    brandHeader(r.branding) +
+    note(
+      "Payment received",
+      r.branding?.footerLines.length
+        ? r.branding.footerLines
+        : [
+            `Thank you for your payment to ${r.shop}.`,
+            "Please keep this receipt for your records.",
+          ]
+    ) +
+    brandStamp(r.branding) +
     foot(r.contacts, iconHref, wordmarkHref, clip, false);
   return [page(body, "g0")];
 }

@@ -9,7 +9,7 @@ import {
   Loader2,
   X,
 } from "lucide-react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { getSupabase } from "@/integrations/supabase/client";
 import { getPaymentStatus, startPaypackCashin } from "@/services/billing";
 import { getAnnualPriceRwf, getMonthlyPriceRwf } from "@/lib/entitlements";
@@ -21,6 +21,8 @@ import { ProMembershipNotice } from "@/components/ProMembershipNotice";
 import { COMPANY } from "@/lib/company";
 import { toast } from "sonner";
 import { getCheckoutText } from "./checkoutCopy";
+import { normalizePhoneE164 } from "@/lib/phone";
+import { setAppUnlocked } from "@/lib/appUnlock";
 
 export interface WebMomoCheckoutProps {
   merchantCode?: string; // Company MomoPay code e.g. "658054" or "MOMO-SELLA"
@@ -39,6 +41,7 @@ export interface WebMomoCheckoutProps {
 function formatGroupedRwPhone(raw: string): string {
   const digits = raw.replace(/\D/g, "");
   let local = digits.startsWith("250") ? digits.slice(3) : digits;
+  if (local.length === 9 && local.startsWith("7")) local = `0${local}`;
   if (local.length > 12) local = local.slice(0, 12);
 
   if (local.length <= 4) return local;
@@ -68,9 +71,17 @@ export const WebMomoCheckout: React.FC<WebMomoCheckoutProps> = ({
   const [searchParams] = useSearchParams();
   const lang = useAppLanguage();
   const rw = lang === "rw";
+  const text = (en: string, rwText: string) => (rw ? rwText : en);
   const tc = (key: Parameters<typeof getCheckoutText>[0], vars?: Record<string, string | number>) =>
     getCheckoutText(key, lang, vars);
-  const { profile, refreshSubscription } = useAuth();
+  const {
+    profile,
+    isAuthenticated,
+    isLoading: authLoading,
+    refreshProfile,
+    refreshSubscription,
+    setSessionFromTokens,
+  } = useAuth();
 
   const rawCode =
     propMerchantCode ||
@@ -101,6 +112,9 @@ export const WebMomoCheckout: React.FC<WebMomoCheckoutProps> = ({
     const raw = (profile && "phone" in profile && profile.phone) || "";
     return formatGroupedRwPhone(String(raw));
   });
+  const [pin, setPin] = useState("");
+  const [signInLoading, setSignInLoading] = useState(false);
+  const [signInError, setSignInError] = useState("");
 
   const [copiedCode, setCopiedCode] = useState(false);
   const [copiedUssd, setCopiedUssd] = useState(false);
@@ -115,6 +129,8 @@ export const WebMomoCheckout: React.FC<WebMomoCheckoutProps> = ({
   const [, setStatusCheckCount] = useState(0);
 
   const activeStatus = propPaymentStatus || internalStatus;
+  const normalizedDigits = phone.replace(/\D/g, "");
+  const sandboxReviewer = normalizedDigits === "46733123454";
 
   const amount = useMemo(() => {
     const base = plan === "pro" ? 48500 : 27000;
@@ -178,6 +194,52 @@ export const WebMomoCheckout: React.FC<WebMomoCheckoutProps> = ({
     setTimeout(() => setCopiedUssd(false), 2000);
   };
 
+  const handleInlineSignIn = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setSignInError("");
+    const cleanPhone = normalizePhoneE164(phone) || phone.trim();
+    const cleanPin = pin.trim();
+
+    if (!cleanPhone || cleanPhone.replace(/\D/g, "").length < 8) {
+      setSignInError(text("Enter a valid shop phone number.", "Andika nimero ya telefoni y'iduka neza."));
+      return;
+    }
+    if (!/^\d{4}$/.test(cleanPin)) {
+      setSignInError(text("Enter your 4-digit PIN.", "Andika PIN y'imibare 4."));
+      return;
+    }
+
+    setSignInLoading(true);
+    try {
+      const { data, error } = await getSupabase().functions.invoke("pin-login", {
+        body: { phone: cleanPhone, pin: cleanPin },
+      });
+
+      if (error) {
+        throw new Error(error.message || text("Sign in failed.", "Kwinjira ntibyakunze."));
+      }
+
+      if (data?.error) throw new Error(String(data.error));
+      if (!data?.access_token || !data?.refresh_token) {
+        throw new Error(text("The sign-in response was incomplete.", "Amakuru yo kwinjira ntiyuzuye."));
+      }
+
+      setAppUnlocked(true);
+      await setSessionFromTokens(data.access_token, data.refresh_token);
+      await refreshProfile();
+      await refreshSubscription();
+      setPhone(formatGroupedRwPhone(phone));
+      setPin("");
+      toast.success(text("Signed in. Your phone is ready for the MoMo prompt.", "Winjiye neza. Telefoni yawe yiteguye kwakira ubusabe bwa MoMo."));
+    } catch (error: unknown) {
+      const message = error instanceof Error ? error.message : text("Sign in failed.", "Kwinjira ntibyakunze.");
+      setSignInError(message);
+      toast.error(message);
+    } finally {
+      setSignInLoading(false);
+    }
+  };
+
   // Initiate Payment Handler
   const handleStartPayment = async () => {
     setErrorMessage("");
@@ -188,6 +250,10 @@ export const WebMomoCheckout: React.FC<WebMomoCheckoutProps> = ({
     if (!isSandboxReviewer && (!cleanLocal || cleanLocal.length !== 10 || !cleanLocal.startsWith("07"))) {
       setErrorMessage(tc("invalid_phone"));
       toast.error(tc("invalid_phone"));
+      return;
+    }
+    if (!isAuthenticated && !isSandboxReviewer) {
+      setSignInError(text("Sign in with your shop phone and 4-digit PIN first.", "Banza winjire ukoresheje telefoni y'iduka na PIN y'imibare 4."));
       return;
     }
 
@@ -224,13 +290,7 @@ export const WebMomoCheckout: React.FC<WebMomoCheckoutProps> = ({
       }
 
       if (!token) {
-        setErrorMessage(tc("signin_first"));
-        toast.info(tc("signin_first"), {
-          action: {
-            label: tc("signin_btn"),
-            onClick: () => navigate(`/login?next=/subscribe&product=${plan}&interval=${interval}`),
-          },
-        });
+        setSignInError(text("Sign in with your shop phone and 4-digit PIN first.", "Banza winjire ukoresheje telefoni y'iduka na PIN y'imibare 4."));
         setInternalStatus("idle");
         return;
       }
@@ -394,7 +454,9 @@ export const WebMomoCheckout: React.FC<WebMomoCheckoutProps> = ({
         </div>
 
         <label className="mt-5 block text-sm font-semibold" htmlFor="momo-phone">
-          {tc("phone_input_label")}
+          {!isAuthenticated
+            ? text("Shop phone number", "Nimero ya telefoni y'iduka")
+            : tc("phone_input_label")}
         </label>
         <div className="mt-2 flex min-h-14 items-center rounded-2xl border border-border bg-card px-3 focus-within:border-primary">
           <span className="pr-2 text-sm font-semibold text-muted-foreground">+250</span>
@@ -419,6 +481,66 @@ export const WebMomoCheckout: React.FC<WebMomoCheckoutProps> = ({
           ) : null}
         </div>
 
+        {!isAuthenticated && !authLoading && !sandboxReviewer ? (
+          <form
+            onSubmit={handleInlineSignIn}
+            className="mt-4 rounded-2xl border border-border bg-card p-4"
+          >
+            <p className="text-sm font-bold">
+              {text("Sign in to continue", "Injira kugira ngo ukomeze")}
+            </p>
+            <p className="mt-1 text-[13px] leading-relaxed text-muted-foreground">
+              {text(
+                "Use the shop phone number above and your 4-digit PIN. The same number will receive the MoMo prompt.",
+                "Koresha nimero y'iduka iri hejuru na PIN y'imibare 4. Iyo nimero ni yo izakira ubusabe bwa MoMo."
+              )}
+            </p>
+            <label htmlFor="momo-signin-pin" className="mt-3 block text-sm font-semibold">
+              {text("4-digit PIN", "PIN y'imibare 4")}
+            </label>
+            <input
+              id="momo-signin-pin"
+              type="password"
+              inputMode="numeric"
+              autoComplete="current-password"
+              maxLength={4}
+              value={pin}
+              onChange={(event) => setPin(event.target.value.replace(/\D/g, ""))}
+              className="mt-1.5 h-12 w-full rounded-xl border border-border bg-background px-3 text-base tracking-[0.3em] text-foreground outline-none focus:border-primary focus:ring-2 focus:ring-primary/15"
+              placeholder="••••"
+              required
+              disabled={signInLoading}
+            />
+            {signInError ? (
+              <p role="alert" className="mt-2 text-[13px] text-destructive">
+                {signInError}
+              </p>
+            ) : null}
+            <button
+              type="submit"
+              disabled={signInLoading || pin.length !== 4}
+              className="mt-3 flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-primary px-4 text-sm font-bold text-primary-foreground disabled:cursor-not-allowed disabled:opacity-55"
+            >
+              {signInLoading ? <Loader2 size={16} className="animate-spin" /> : null}
+              {signInLoading
+                ? text("Signing in…", "Birimo kwinjira…")
+                : text("Sign in", "Injira")}
+            </button>
+            <Link
+              to="/forgot-password"
+              className="mt-3 flex min-h-11 items-center justify-center text-[13px] font-semibold text-primary"
+            >
+              {text("Forgot PIN?", "Wibagiwe PIN?")}
+            </Link>
+          </form>
+        ) : null}
+
+        {authLoading ? (
+          <p className="mt-3 text-center text-[13px] text-muted-foreground">
+            {text("Checking your shop session…", "Turimo kugenzura konti y'iduka…")}
+          </p>
+        ) : null}
+
         {errorMessage ? (
           <div className="mt-3 flex items-start gap-2 rounded-2xl bg-rose-50 px-3 py-2.5 text-sm text-rose-800">
             <AlertCircle size={16} className="mt-0.5 shrink-0" />
@@ -429,9 +551,8 @@ export const WebMomoCheckout: React.FC<WebMomoCheckoutProps> = ({
         <button
           type="button"
           onClick={handleStartPayment}
-          className={`mt-5 flex min-h-14 w-full items-center justify-center rounded-2xl text-[17px] font-bold transition-transform duration-150 ease-out active:scale-[0.98] ${
-            airtel ? "bg-[#ED1C24] text-white" : "bg-[#FFCC00] text-foreground"
-          }`}
+          disabled={(!isAuthenticated && !sandboxReviewer) || authLoading}
+          className="mt-5 flex min-h-14 w-full items-center justify-center rounded-2xl bg-primary text-[17px] font-bold text-primary-foreground transition-transform duration-150 ease-out active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-55"
         >
           {payLabel} · {formatRwf(amount)}
         </button>
@@ -518,6 +639,12 @@ export const WebMomoCheckout: React.FC<WebMomoCheckoutProps> = ({
                   >
                     {tc("proceed_dashboard")}
                   </button>
+                  <a
+                    href="sella://subscription-active"
+                    className="mt-3 inline-flex min-h-11 items-center justify-center px-4 text-sm font-semibold text-primary underline-offset-4 hover:underline"
+                  >
+                    {rw ? "Fungura porogaramu ya Sella" : "Open Sella App"}
+                  </a>
                 </div>
               ) : activeStatus === "failed" ? (
                 <div className="pt-2 text-center">
@@ -551,7 +678,12 @@ export const WebMomoCheckout: React.FC<WebMomoCheckoutProps> = ({
                     <Smartphone size={30} />
                   </div>
                   <h3 className="mt-4 text-2xl font-bold">{tc("check_phone_title")}</h3>
-                  <p className="mt-2 text-[15px] font-semibold">{tc("enter_pin")}</p>
+                  <p className="mt-2 text-[15px] font-semibold">
+                    {text(
+                      "Check your phone — enter 1, then your MoMo PIN.",
+                      "Reba telefoni yawe — kanda 1, hanyuma wandike PIN ya MoMo."
+                    )}
+                  </p>
                   <p className="mt-2 text-sm leading-relaxed text-foreground">
                     {tc("prompt_sent_text", {
                       code: merchantCode,
@@ -564,7 +696,7 @@ export const WebMomoCheckout: React.FC<WebMomoCheckoutProps> = ({
                   </p>
                   <div className="mt-4 flex items-center justify-center gap-2 text-sm text-muted-foreground">
                     <Loader2 size={16} className="animate-spin" />
-                    <span>{rw ? "Tegereza PIN…" : "Waiting for the PIN…"}</span>
+                    <span>{text("Waiting for confirmation…", "Tegereza icyemezo…")}</span>
                   </div>
                   <button
                     type="button"

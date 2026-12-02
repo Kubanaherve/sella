@@ -54,6 +54,7 @@ import { printPdfBlob, sharePdfBlob } from "@/lib/sharePdf";
 import { WhatsAppReminderOverlay } from "@/components/WhatsAppReminderOverlay";
 import { BrandMark } from "@/components/BrandMark";
 import { GlassDocPreviewModal } from "@/components/GlassDocPreviewModal";
+import { DebtWhatsAppButton } from "@/components/debts/DebtWhatsAppButton";
 
 interface Customer {
   id: string;
@@ -192,7 +193,7 @@ const DebtsPage = () => {
       shopPhone: String(shopPhone),
       shopEmail,
       shopLocation: "Kigali, Rwanda",
-      customerName: c.name || "Umukiriya",
+      customerName: c.name || ui("Umukiriya", "Customer"),
       customerPhone: c.phone,
       customerLocation: "Kigali, Rwanda",
       lines,
@@ -515,7 +516,10 @@ const DebtsPage = () => {
       if (remaining <= 0) {
         setReminderStatus("error");
         setReminderError(
-          "Uyu mukiriya nta deni asigaye. Nta ubutumwa bwo kwibutsa bukenewe."
+          ui(
+            "Uyu mukiriya nta deni asigaye. Nta ubutumwa bwo kwibutsa bukenewe.",
+            "This customer has no balance left. No reminder is needed."
+          )
         );
         return;
       }
@@ -558,7 +562,10 @@ const DebtsPage = () => {
       if (preparedReminderRef.current) {
         setReminderStatus("fallback");
         setReminderError(
-          "PDF n'ubutumwa biri ready. Kanda « Ohereza PDF kuri WhatsApp »."
+          ui(
+            "PDF n'ubutumwa biri ready. Kanda « Ohereza PDF kuri WhatsApp ».",
+            "The PDF and message are ready. Tap “Send PDF to Client”."
+          )
         );
       }
     } catch (e) {
@@ -566,8 +573,14 @@ const DebtsPage = () => {
       setReminderStatus("error");
       setReminderError(
         preparedReminderRef.current
-          ? "Gusangira byanze. PDF iracyariho — kanda Ohereza cyangwa Fungura PDF."
-          : "Ntibashoboye gutegura statement. Ongera ugerageze."
+          ? ui(
+              "Gusangira byanze. PDF iracyariho — kanda Ohereza cyangwa Fungura PDF.",
+              "Sharing failed. The PDF is still saved. Tap Send or Open PDF."
+            )
+          : ui(
+              "Ntibashoboye gutegura statement. Ongera ugerageze.",
+              "Could not prepare the statement. Please try again."
+            )
       );
     }
   };
@@ -576,7 +589,7 @@ const DebtsPage = () => {
     const prepared = preparedReminderRef.current;
     if (!prepared) {
       setReminderStatus("error");
-      setReminderError("Nta PDF yabitswe. Ongera utangire.");
+      setReminderError(ui("Nta PDF yabitswe. Ongera utangire.", "No PDF was saved. Start again."));
       return;
     }
     setReminderStatus("opening");
@@ -590,12 +603,15 @@ const DebtsPage = () => {
       }
       setReminderStatus("fallback");
       setReminderError(
-        "Kanda « Ohereza PDF kuri WhatsApp » cyangwa fungura PDF."
+        ui(
+          "Kanda « Ohereza PDF kuri WhatsApp » cyangwa fungura PDF.",
+          "Tap “Send PDF to Client” or open the PDF."
+        )
       );
     } catch (e) {
       console.error(e);
       setReminderStatus("fallback");
-      setReminderError("Gusangira byanze. Gerageza Share cyangwa Fungura PDF.");
+      setReminderError(ui("Gusangira byanze. Gerageza Share cyangwa Fungura PDF.", "Sharing failed. Try Share or Open PDF."));
     }
   };
 
@@ -749,7 +765,7 @@ const DebtsPage = () => {
               disabled={isDownloading}
               size="sm"
               variant="outline"
-              className="h-11 min-w-11 px-3 text-xs gap-1 border-primary/40 text-primary hover:bg-primary/5"
+              className="h-11 min-w-11 px-3 text-sm gap-1 rounded-xl border-primary/40 text-primary hover:bg-primary/5"
             >
               <FileText size={14} />
               PDF
@@ -757,7 +773,7 @@ const DebtsPage = () => {
             <Button
               onClick={() => navigate("/new-sale")}
               size="sm"
-              className="btn-navy h-11 min-w-11 px-2.5 text-xs max-w-[9.5rem]"
+              className="btn-navy h-11 min-w-11 px-3 text-sm rounded-xl max-w-[9.5rem]"
               aria-label={ui("Ongeraho ideni", "Add debt")}
             >
               <Plus size={14} className="mr-1 shrink-0" />
@@ -772,7 +788,7 @@ const DebtsPage = () => {
         ref={containerRef}
         onScroll={handleScroll}
       >
-        {!canWrite && <WriteGate actionLabel="Kwishyura cyangwa gusiba ideni" />}
+        {!canWrite && <WriteGate actionLabel={ui("Kwishyura cyangwa gusiba ideni", "Paying or deleting a debt")} />}
         <div className="sella-debts-toolbar flex flex-col gap-4">
         <Input
           value={searchQuery}
@@ -780,13 +796,13 @@ const DebtsPage = () => {
           placeholder={labels.search + "..."}
           aria-label={labels.search}
           type="search"
-          className="pl-3 h-11 rounded-2xl bg-white border-slate-200/80 shadow-[0_6px_16px_rgba(15,23,42,0.03)]"
+          className="pl-3 h-11 rounded-xl bg-card border-slate-200/80 dark:border-white/10"
         />
 
-        <div className="glass-card-dark relative rounded-2xl p-4 flex items-center justify-between">
+        <div className="glass-card-dark relative rounded-2xl p-3.5 sm:p-4 flex items-center justify-between">
           <div className="relative z-10">
             <p className="text-xs text-white/75">{labels.totalDebt}</p>
-            <p className="text-2xl font-extrabold tracking-tight tabular-nums text-white">
+            <p className="text-xl sm:text-2xl font-bold tracking-tight tabular-nums text-white">
               {formatCurrency(totalUnpaid)}
             </p>
           </div>
@@ -809,53 +825,63 @@ const DebtsPage = () => {
           <EmptyState
             icon={List}
             title={labels.noDebts}
-            description="Kora igurisha rishya (credit) kugira ngo utangire gukurikirana ideni."
+            description={ui("Kora igurisha rishya (credit) kugira ngo utangire gukurikirana ideni.", "Record a new credit sale to start tracking Ideni.")}
             actionLabel={labels.newSale}
             onAction={() => navigate("/new-sale")}
           />
         ) : (
           <div className="sella-card-grid space-y-2">
             {customers.map((customer) => (
-              <button
-                type="button"
-                key={customer.id}
-                className="sella-list-card w-full text-left p-3.5 active:scale-[0.99] transition-transform"
-                onClick={() => setSelectedCustomer(customer)}
-              >
-                <div className="flex items-center gap-3">
-                  <div className="w-11 h-11 rounded-2xl bg-primary/10 text-primary font-bold flex items-center justify-center shrink-0">
-                    {(customer.name || "?").charAt(0).toUpperCase()}
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <p className="font-bold text-sm truncate text-slate-900">{customer.name}</p>
-                    {customer.items && (
-                      <p className="text-xs text-slate-500 truncate mt-0.5">
-                        {parseItems(customer.items)}
+              <div key={customer.id} className="sella-list-card space-y-3 p-3.5 sm:p-4">
+                <button
+                  type="button"
+                  className="block w-full text-left active:scale-[0.99] transition-transform"
+                  onClick={() => setSelectedCustomer(customer)}
+                >
+                  <div className="flex items-center gap-3">
+                    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-primary/10 font-bold text-primary">
+                      {(customer.name || "?").charAt(0).toUpperCase()}
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-sm font-semibold text-foreground">{customer.name}</p>
+                      {customer.items && (
+                        <p className="mt-0.5 truncate text-xs text-muted-foreground">
+                          {parseItems(customer.items)}
+                        </p>
+                      )}
+                    </div>
+                    <div className="shrink-0 text-right">
+                      <p
+                        className={`text-sm font-bold tabular-nums ${
+                          paidForCustomer(customer) > 0
+                            ? "text-amber-600 dark:text-amber-400"
+                            : "text-rose-600 dark:text-rose-400"
+                        }`}
+                      >
+                        {formatCurrency(customer.amount)}
                       </p>
-                    )}
+                      <span
+                        className={`mt-0.5 inline-block rounded-full border px-2 py-0.5 text-xs font-medium ${
+                          paidForCustomer(customer) > 0
+                            ? "border-amber-200/70 bg-amber-50 text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-300"
+                            : "border-rose-200/70 bg-rose-50 text-rose-700 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-300"
+                        }`}
+                      >
+                        {paidForCustomer(customer) > 0 ? labels.partial : labels.unpaid}
+                      </span>
+                    </div>
                   </div>
-                  <div className="text-right shrink-0">
-                    <p
-                      className={`font-extrabold tabular-nums text-sm ${
-                        paidForCustomer(customer) > 0
-                          ? "text-amber-600"
-                          : "text-rose-600"
-                      }`}
-                    >
-                      {formatCurrency(customer.amount)}
-                    </p>
-                    <span
-                      className={`text-[11px] font-bold uppercase px-2 py-0.5 rounded-full border ${
-                        paidForCustomer(customer) > 0
-                          ? "text-amber-800 bg-amber-50 border-amber-200/70"
-                          : "text-rose-700 bg-rose-50 border-rose-200/70"
-                      }`}
-                    >
-                      {paidForCustomer(customer) > 0 ? labels.partial : labels.unpaid}
-                    </span>
-                  </div>
-                </div>
-              </button>
+                </button>
+                <DebtWhatsAppButton
+                  customerName={customer.name}
+                  phone={customer.phone}
+                  amount={customer.amount}
+                  dueDate={customer.due_date}
+                  createdAt={customer.created_at}
+                  shopName={String(shopName)}
+                  payPhone={String(payPhone)}
+                />
+              </div>
             ))}
           </div>
         )}
@@ -865,7 +891,7 @@ const DebtsPage = () => {
       {selectedCustomer && !paymentModalOpen && (
         <div className="sella-detail-overlay fixed inset-0 z-[100] sella-overlay flex items-center justify-center p-4">
           <div
-            className="sella-detail-card sella-popup-glass rounded-[28px] w-full max-w-[380px] aspect-auto max-h-[min(92vh,640px)] animate-scale-in flex flex-col relative z-10"
+            className="sella-detail-card sella-popup-glass rounded-3xl w-full max-w-[380px] aspect-auto max-h-[min(92vh,640px)] flex flex-col relative z-10"
             role="dialog"
             aria-modal="true"
           >
@@ -876,16 +902,16 @@ const DebtsPage = () => {
                   setSelectedCustomer(null);
                   closeInvoicePreview();
                 }}
-                className="absolute right-3 top-3 z-10 w-9 h-9 rounded-full bg-white/20 border border-white/30 flex items-center justify-center text-white backdrop-blur-md"
-                aria-label="Funga"
+                className="sella-modal-close absolute right-2 top-2 z-10 !border-white/30 !bg-white/20 text-white backdrop-blur-md"
+                aria-label={ui("Funga", "Close")}
               >
                 <X size={18} strokeWidth={2.5} />
               </button>
               <div className="relative z-10 flex items-center gap-2 mb-2">
                 <BrandMark variant="icon" size="xs" framed={false} />
-                <p className="text-xs text-white/80 font-medium">Umukiriya · Ideni</p>
+                <p className="text-xs text-white/80 font-medium">{ui("Umukiriya · Ideni", "Customer · Ideni")}</p>
               </div>
-              <h2 className="relative z-10 text-xl font-bold truncate pr-10">
+              <h2 className="relative z-10 text-lg sm:text-xl font-bold truncate pr-12">
                 {selectedCustomer.name}
               </h2>
               {(() => {
@@ -893,76 +919,85 @@ const DebtsPage = () => {
                 const unpaid = paid <= 0;
                 return (
                   <>
-                    <p className="relative z-10 text-3xl font-extrabold tabular-nums mt-2 text-amber-100">
+                    <p className="relative z-10 text-xl sm:text-2xl font-bold tabular-nums mt-2 text-amber-100">
                       {formatCurrency(selectedCustomer.amount)}
                     </p>
                     <span
-                      className={`relative z-10 inline-flex mt-2 text-[11px] font-bold uppercase tracking-wide border px-2.5 py-1 rounded-full backdrop-blur-md ${
+                      className={`relative z-10 inline-flex mt-2 text-xs font-medium border px-2.5 py-1 rounded-full backdrop-blur-md ${
                         unpaid
                           ? "bg-rose-500/90 border-rose-200 text-white"
                           : "bg-amber-400/90 border-amber-200 text-amber-950"
                       }`}
                     >
-                      {unpaid ? "Ntiyishyuwe" : "Yishuye igice"}
+                      {unpaid ? ui("Ntiyishyuwe", "Unpaid") : ui("Yishuye igice", "Partly paid")}
                     </span>
                     {paid > 0 ? (
-                      <p className="relative z-10 text-[11px] text-white/85 mt-1.5">
-                        Byishyuwe: {formatCurrency(paid)} · Sigaye:{" "}
+                      <p className="relative z-10 text-xs text-white/85 mt-1.5">
+                        {ui("Byishyuwe", "Paid")}: {formatCurrency(paid)} · {ui("Sigaye", "Left")}:{" "}
                         {formatCurrency(selectedCustomer.amount)}
                       </p>
                     ) : null}
-                    <p className="relative z-10 text-[11px] text-white/70 mt-2">
-                      Yafashe: {formatDate(selectedCustomer.created_at)}
+                    <p className="relative z-10 text-xs text-white/70 mt-2">
+                      {ui("Yafashe", "Taken")}: {formatDate(selectedCustomer.created_at)}
                     </p>
                   </>
                 );
               })()}
             </div>
 
-            <div className="relative z-10 px-4 py-3 space-y-3 overflow-y-auto flex-1">
-              <div className="rounded-2xl bg-white/50 border border-white/70 p-3 space-y-1 text-[13px] backdrop-blur-sm">
+            <div className="relative z-10 px-3.5 sm:px-4 py-3 space-y-3 overflow-y-auto flex-1 sella-safe-pad-bottom">
+              <div className="rounded-2xl bg-card/70 border border-border p-3 space-y-1 text-sm">
                 <p>
-                  <span className="text-amber-800/70 font-medium">Ibyafashe: </span>
-                  <span className="font-semibold text-slate-900">
+                  <span className="text-muted-foreground font-medium">{ui("Ibyafashe", "Items")}: </span>
+                  <span className="font-semibold text-foreground">
                     {itemsParenFor(selectedCustomer)}
                   </span>
                 </p>
                 {selectedCustomer.due_date && (
                   <p>
-                    <span className="text-amber-800/70">Umunsi wo kwishyura: </span>
+                    <span className="text-muted-foreground">{ui("Umunsi wo kwishyura", "Due date")}: </span>
                     {formatDate(selectedCustomer.due_date)}
                   </p>
                 )}
                 {paidForCustomer(selectedCustomer) > 0 && (
                   <p>
-                    <span className="text-amber-800/70">Byishyuwe: </span>
-                    <span className="font-semibold text-amber-900">
+                    <span className="text-muted-foreground">{ui("Byishyuwe", "Paid")}: </span>
+                    <span className="font-semibold text-amber-700 dark:text-amber-300">
                       {formatCurrency(paidForCustomer(selectedCustomer))}
                     </span>
                   </p>
                 )}
                 {selectedCustomer.phone && (
                   <p>
-                    <span className="text-amber-800/70">Telefone: </span>
+                    <span className="text-muted-foreground">{ui("Telefone", "Phone")}: </span>
                     {selectedCustomer.phone}
                   </p>
                 )}
-                <p className="text-[11px] text-slate-500 pt-1">
-                  Ishura kuri shop: <span className="font-bold text-slate-800">{payPhone}</span>
+                <p className="text-xs text-muted-foreground pt-1">
+                  {ui("Ishura kuri shop", "Pay to the shop")}: <span className="font-semibold text-foreground">{payPhone}</span>
                 </p>
               </div>
 
-              {/* One-tap WhatsApp reminder — primary action */}
+              {/* 1-tap reminder text, then the full PDF statement */}
+              <DebtWhatsAppButton
+                customerName={selectedCustomer.name}
+                phone={selectedCustomer.phone}
+                amount={selectedCustomer.amount}
+                dueDate={selectedCustomer.due_date}
+                createdAt={selectedCustomer.created_at}
+                shopName={String(shopName)}
+                payPhone={String(payPhone)}
+              />
               <button
                 type="button"
                 disabled={
                   reminderStatus === "preparing" || reminderStatus === "opening"
                 }
                 onClick={() => void handleWhatsAppReminder(selectedCustomer)}
-                className="w-full min-h-[58px] rounded-2xl bg-green-700 text-white text-[16px] font-extrabold flex items-center justify-center gap-2.5 shadow-md active:scale-[0.98] disabled:opacity-70"
+                className="w-full min-h-12 rounded-xl bg-[#25D366] text-white text-sm font-semibold flex items-center justify-center gap-2 shadow-md active:scale-[0.98] disabled:opacity-70"
               >
-                <WhatsAppIcon size={22} className="text-white shrink-0" />
-                Ohereza PDF kuri WhatsApp
+                <WhatsAppIcon size={20} className="text-white shrink-0" />
+                {ui("Ohereza PDF kuri WhatsApp", "Send PDF to Client")}
               </button>
 
               {/* Secondary quick actions */}
@@ -977,8 +1012,8 @@ const DebtsPage = () => {
                       <span className="w-12 h-12 rounded-[14px] bg-primary text-primary-foreground flex items-center justify-center shadow-sm">
                         <SmsIcon size={20} className="text-white" />
                       </span>
-                      <span className="text-[11px] font-bold text-slate-700 text-center leading-tight">
-                        SMS (Ubutumwa)
+                      <span className="text-xs font-medium text-foreground text-center leading-tight">
+                        {ui("SMS (Ubutumwa)", "SMS")}
                       </span>
                     </button>
                     <button
@@ -989,8 +1024,8 @@ const DebtsPage = () => {
                       <span className="w-12 h-12 rounded-[14px] bg-primary text-primary-foreground flex items-center justify-center shadow-sm">
                         <Phone size={20} />
                       </span>
-                      <span className="text-[11px] font-bold text-slate-700 text-center leading-tight">
-                        Hamagara
+                      <span className="text-xs font-medium text-foreground text-center leading-tight">
+                        {ui("Hamagara", "Call")}
                       </span>
                     </button>
                   </>
@@ -1003,8 +1038,8 @@ const DebtsPage = () => {
                   <span className="w-12 h-12 rounded-[14px] bg-green-700 text-white flex items-center justify-center shadow-sm">
                     <Check size={20} />
                   </span>
-                  <span className="text-[11px] font-bold text-slate-700 text-center leading-tight">
-                    Kwishyura
+                  <span className="text-xs font-medium text-foreground text-center leading-tight">
+                    {ui("Kwishyura", "Pay")}
                   </span>
                 </button>
               </div>
@@ -1026,7 +1061,7 @@ const DebtsPage = () => {
                           <span className="font-bold text-sm">INVOICE</span>
                         </div>
                         <span
-                          className={`text-[11px] font-bold uppercase px-2 py-0.5 rounded-full ${
+                          className={`text-xs font-bold uppercase px-2 py-0.5 rounded-full ${
                             unpaid
                               ? "bg-rose-500 text-white"
                               : "bg-amber-400 text-amber-950"
@@ -1036,7 +1071,7 @@ const DebtsPage = () => {
                         </span>
                       </div>
                       <div className="bg-white px-3 py-2 space-y-1">
-                        <div className="flex justify-between text-[11px] text-slate-500">
+                        <div className="flex justify-between text-xs text-slate-500">
                           <span>Bill To: {selectedCustomer.name}</span>
                           <span>From: {shopName}</span>
                         </div>
@@ -1054,7 +1089,7 @@ const DebtsPage = () => {
                           .map((l, i) => (
                             <div
                               key={i}
-                              className="flex justify-between text-[11px] text-slate-800"
+                              className="flex justify-between text-xs text-slate-800"
                             >
                               <span className="truncate mr-2">
                                 {l.name} × {l.quantity}
@@ -1065,19 +1100,19 @@ const DebtsPage = () => {
                             </div>
                           ))}
                         {paid > 0 ? (
-                          <div className="flex justify-between text-[11px] text-amber-800">
-                            <span>Byishyuwe</span>
+                          <div className="flex justify-between text-xs text-amber-800">
+                            <span>{ui("Byishyuwe", "Paid")}</span>
                             <span className="font-semibold">{formatCurrency(paid)}</span>
                           </div>
                         ) : null}
                         <div className="flex justify-between items-center pt-1 border-t border-slate-100">
-                          <span className="text-[11px] text-slate-400">
+                          <span className="text-xs text-slate-400">
                             {selectedCustomer.due_date
                               ? `Due ${formatDate(selectedCustomer.due_date)}`
                               : "Generated by Sella"}
                           </span>
                           <span
-                            className={`text-[11px] font-bold px-2 py-0.5 rounded ${
+                            className={`text-xs font-bold px-2 py-0.5 rounded ${
                               unpaid
                                 ? "bg-rose-600 text-white"
                                 : "bg-amber-500 text-white"
@@ -1097,15 +1132,15 @@ const DebtsPage = () => {
                 onClick={() => openPayment(selectedCustomer)}
                 className="sella-btn-confirm"
               >
-                <Check size={18} /> Emeza Kwishyura
+                <Check size={18} /> {ui("Emeza Kwishyura", "Confirm payment")}
               </button>
               {!isCashier && (
                 <button
                   type="button"
                   onClick={() => handleDelete(selectedCustomer)}
-                  className="w-full min-h-[48px] rounded-2xl border border-rose-200 bg-rose-50 text-rose-700 text-sm font-bold flex items-center justify-center gap-2"
+                  className="w-full min-h-11 rounded-xl border border-rose-200 bg-rose-50 text-rose-700 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-300 text-sm font-semibold flex items-center justify-center gap-2"
                 >
-                  <Trash2 size={16} /> Siba ideni
+                  <Trash2 size={16} /> {ui("Siba ideni", "Delete debt")}
                 </button>
               )}
             </div>
@@ -1117,8 +1152,8 @@ const DebtsPage = () => {
       <GlassDocPreviewModal
         open={!!selectedCustomer && clientInvoicePreview}
         onClose={closeInvoicePreview}
-        title="Preview ya Invoice"
-        subtitle="Uko PDF izagaragara ku telephone yawe"
+        title={ui("Preview ya Invoice", "Invoice preview")}
+        subtitle={ui("Uko PDF izagaragara ku telephone yawe", "How the PDF looks on your phone")}
         pdfUrl={previewPdfUrl}
         loading={previewLoading}
         busy={
@@ -1126,8 +1161,9 @@ const DebtsPage = () => {
           reminderStatus === "preparing" ||
           reminderStatus === "opening"
         }
-        sendLabel="WhatsApp"
-        printLabel="Print"
+        sendLabel={ui("Ohereza PDF kuri WhatsApp", "Send PDF to Client")}
+        sendTone="whatsapp"
+        printLabel={ui("Sohora", "Print")}
         onSend={() => {
           if (!selectedCustomer) return;
           closeInvoicePreview();
@@ -1140,17 +1176,17 @@ const DebtsPage = () => {
       <GlassDocPreviewModal
         open={!!pdfPreview}
         onClose={closeStatementPreview}
-        title="Preview ya PDF"
+        title={ui("Preview ya PDF", "PDF preview")}
         subtitle={
           pdfPreview
-            ? `Inyandiko y'abadenyi · ${pdfPreview.list.length} · ${pdfPreview.today}`
-            : "Inyandiko y'abadenyi"
+            ? `${ui("Inyandiko y'abadenyi", "Debtors statement")} · ${pdfPreview.list.length} · ${pdfPreview.today}`
+            : ui("Inyandiko y'abadenyi", "Debtors statement")
         }
         pdfUrl={previewPdfUrl}
         loading={previewLoading}
         busy={isDownloading}
-        sendLabel="Send"
-        printLabel="Print"
+        sendLabel={ui("Ohereza", "Send")}
+        printLabel={ui("Sohora", "Print")}
         onSend={() => void sendPreviewPdf()}
         onPrint={() => void printPreviewPdf()}
       />

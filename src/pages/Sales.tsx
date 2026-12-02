@@ -15,6 +15,8 @@ import { ListPageSkeleton } from "@/components/ListPageSkeleton";
 import { Button } from "@/components/ui/button";
 import { notify } from "@/lib/notify";
 import { ui } from "@/lib/uiLang";
+import { getAppLanguage } from "@/lib/appLanguage";
+import { useAppLanguage } from "@/i18n/useAppLanguage";
 import {
   Dialog,
   DialogContent,
@@ -33,14 +35,23 @@ interface DailyReport {
   expectedTotal: number;
 }
 
-const FILTER_OPTIONS: { value: FilterOption; label: string }[] = [
-  { value: "today", label: "Uyu munsi" },
-  { value: "week", label: "Icyumweru" },
-  { value: "month", label: "Ukwezi" },
-  { value: "all", label: "Byose" },
-];
+const FILTER_VALUES: FilterOption[] = ["today", "week", "month", "all"];
+
+function filterOptionLabel(value: FilterOption): string {
+  switch (value) {
+    case "today":
+      return ui("Uyu munsi", "Today");
+    case "week":
+      return ui("Icyumweru", "This week");
+    case "month":
+      return ui("Ukwezi", "This month");
+    default:
+      return ui("Byose", "All");
+  }
+}
 
 const ReportsPage = () => {
+  useAppLanguage();
   const navigate = useNavigate();
   const { canWrite } = useAuth();
   const { isCashierMode } = useCashierMode();
@@ -64,6 +75,7 @@ const ReportsPage = () => {
       payment_status: SalePaymentStatus;
       payment_method: string | null;
       client_name: string | null;
+      cashier_name?: string | null;
       created_at: string;
     }>
   >([]);
@@ -107,7 +119,7 @@ const ReportsPage = () => {
       });
     } catch (error) {
       console.error("Fetch reports error:", error);
-      notify.error("Habaye ikosa mu gufata raporo");
+      notify.error(ui("Habaye ikosa mu gufata raporo", "Could not load the report"));
     } finally {
       setLoading(false);
     }
@@ -120,8 +132,8 @@ const ReportsPage = () => {
   };
 
   const statusLabel = (status: SalePaymentStatus) => {
-    if (status === "paid") return "Byishyuwe";
-    if (status === "partial") return "Igice";
+    if (status === "paid") return ui("Byishyuwe", "Paid");
+    if (status === "partial") return ui("Igice", "Partial");
     return "Ideni";
   };
 
@@ -131,7 +143,7 @@ const ReportsPage = () => {
       momo: "MoMo",
       cash: "Cash",
       airtel: "Airtel",
-      bank: "Banki",
+      bank: ui("Banki", "Bank"),
     };
     return map[method] || method;
   };
@@ -162,12 +174,18 @@ const ReportsPage = () => {
 
   const formatDateLabel = (dateStr: string) => {
     const date = new Date(`${dateStr}T00:00:00`);
+    if (getAppLanguage() === "en") {
+      return date.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+    }
     return formatDateRw(date, { weekday: true, year: true });
   };
 
   const downloadCSV = () => {
     const header =
-      "Itariki,Amafaranga y'Ubucuruzi,Amafaranga y'Ideni Ryishyuwe,Ideni Ritarishyurwa,Igiteranyo Cyinjiye,Igiteranyo Gitegerejwe\n";
+      ui(
+        "Itariki,Amafaranga y'Ubucuruzi,Amafaranga y'Ideni Ryishyuwe,Ideni Ritarishyurwa,Igiteranyo Cyinjiye,Igiteranyo Gitegerejwe\n",
+        "Date,Sales,Ideni Paid,Unpaid Ideni,Total Received,Total Expected\n"
+      );
     const rows = reports
       .map(
         (report) =>
@@ -184,7 +202,7 @@ const ReportsPage = () => {
     link.download = `raporo-${getDateKeyFromIso(new Date().toISOString())}.csv`;
     link.click();
     URL.revokeObjectURL(url);
-    notify.success("Raporo yamanitswe ✨");
+    notify.success(ui("Raporo yamanitswe ✨", "Report downloaded ✨"));
   };
 
   const isToday = (dateStr: string) =>
@@ -192,11 +210,11 @@ const ReportsPage = () => {
 
   const handleClearSalesReportHistory = async () => {
     if (!canWrite) {
-      notify.error("Subscription yarangiye — jya kuri Billing wishyure to clear history");
+      notify.error(ui("Subscription yarangiye — jya kuri Billing wishyure.", "Subscription expired — open Billing to renew."));
       return;
     }
     if (!/^\d{4}$/.test(clearPin)) {
-      notify.error("Andika PIN y'umuyobozi (imibare 4)");
+      notify.error(ui("Andika PIN y'umuyobozi (imibare 4)", "Enter the 4-digit owner PIN"));
       return;
     }
     setIsClearingHistory(true);
@@ -206,28 +224,28 @@ const ReportsPage = () => {
 
       setClearPin("");
       setShowClearHistoryModal(false);
-      notify.success("Sales report history yasibwe, watangiye bushya ✨");
+      notify.success(ui("Amateka ya raporo yasibwe, watangiye bushya ✨", "Report history cleared — fresh start ✨"));
       fetchReports();
       window.dispatchEvent(new CustomEvent("paymentMade"));
     } catch (error) {
       console.error("Clear report history error:", error);
-      notify.error("Habaye ikosa mu gusiba report history");
+      notify.error(ui("Habaye ikosa mu gusiba amateka ya raporo", "Could not clear the report history"));
     } finally {
       setIsClearingHistory(false);
     }
   };
 
   const filterTitle = {
-    today: "Raporo y'uyu munsi",
-    week: "Raporo y'iki cyumweru",
-    month: "Raporo y'uku kwezi",
-    all: "Raporo rusange",
+    today: ui("Raporo y'uyu munsi", "Today's report"),
+    week: ui("Raporo y'iki cyumweru", "This week's report"),
+    month: ui("Raporo y'uku kwezi", "This month's report"),
+    all: ui("Raporo rusange", "Overall report"),
   }[filter];
 
   return (
     <div className="sella-page">
       <PageHeader
-        title="Raporo y'Amafaranga"
+        title={ui("Raporo y'Amafaranga", "Sales report")}
         hideBack
         right={
           <div className="flex items-center gap-2">
@@ -236,8 +254,8 @@ const ReportsPage = () => {
                 onClick={() => setShowClearHistoryModal(true)}
                 size="sm"
                 variant="outline"
-                className="h-8 px-2.5 text-xs gap-1 border-red-300 text-red-700 hover:bg-red-50"
-                title="Siba amateka"
+                className="h-11 min-w-11 px-3 text-sm gap-1 rounded-xl border-red-300 text-red-700 hover:bg-red-50 dark:border-red-500/40 dark:text-red-300 dark:hover:bg-red-500/10"
+                title={ui("Siba amateka", "Clear history")}
               >
                 <Trash2 size={13} />
               </Button>
@@ -245,7 +263,7 @@ const ReportsPage = () => {
             <Button
               onClick={downloadCSV}
               size="sm"
-              className="h-8 px-3 text-xs gap-1 btn-navy"
+              className="h-11 min-w-11 px-3 text-sm gap-1 rounded-xl btn-navy"
             >
               <Download size={14} />
               CSV
@@ -255,62 +273,62 @@ const ReportsPage = () => {
       />
 
       <main className="sella-page-body space-y-4">
-        {!canWrite && <WriteGate actionLabel="Gusiba amateka y'amafaranga" />}
+        {!canWrite && <WriteGate actionLabel={ui("Gusiba amateka y'amafaranga", "Clearing report history")} />}
         <div className="space-y-1">
           <h2 className="text-sm font-semibold text-foreground">{filterTitle}</h2>
           <p className="text-xs text-muted-foreground">
-            Reba amafaranga y'ubucuruzi, ideni ryishyuwe, n'ayo ugitegereje kwakira.
+            {ui("Reba amafaranga y'ubucuruzi, ideni ryishyuwe, n'ayo ugitegereje kwakira.", "See sales, Ideni paid, and what you still expect to receive.")}
           </p>
         </div>
 
         <div className="sella-chip-row flex gap-2 overflow-x-auto pb-1">
-          {FILTER_OPTIONS.map((option) => (
+          {FILTER_VALUES.map((option) => (
             <Button
-              key={option.value}
+              key={option}
               size="sm"
-              variant={filter === option.value ? "default" : "outline"}
-              onClick={() => setFilter(option.value)}
+              variant={filter === option ? "default" : "outline"}
+              onClick={() => setFilter(option)}
               className="text-xs whitespace-nowrap"
             >
-              {option.label}
+              {filterOptionLabel(option)}
             </Button>
           ))}
         </div>
 
         <div className="sella-sales-kpis">
-        <div className="rounded-2xl border border-primary bg-primary p-4 text-primary-foreground">
+        <div className="rounded-2xl border border-primary bg-primary p-3.5 sm:p-4 text-primary-foreground">
           <div className="flex items-center gap-2 mb-1">
             <TrendingUp size={16} className="text-white/80" />
             <span className="text-xs text-white/75 font-semibold">
-              Igiteranyo Gitegerejwe
+              {ui("Igiteranyo Gitegerejwe", "Total expected")}
             </span>
           </div>
-          <p className="text-xl sm:text-2xl font-extrabold tabular-nums tracking-tight">
+          <p className="text-xl sm:text-2xl font-bold tabular-nums tracking-tight">
             {formatCurrency(summary.expectedTotal)}
           </p>
-          <p className="text-[11px] text-white/60 mt-1">
-            {reports.length} iminsi yanditswe
+          <p className="text-xs text-white/60 mt-1">
+            {ui(`${reports.length} iminsi yanditswe`, `${reports.length} days recorded`)}
           </p>
         </div>
 
         <div className="grid grid-cols-3 gap-2.5">
           <div className="sella-stat p-3">
-            <p className="sella-stat-label">Yinjiye</p>
-            <p className="text-sm font-extrabold text-emerald-700 tabular-nums mt-1">
+            <p className="sella-stat-label">{ui("Yinjiye", "Received")}</p>
+            <p className="text-sm font-bold text-emerald-700 dark:text-emerald-300 tabular-nums mt-1">
               {formatCurrency(summary.receivedTotal)}
             </p>
           </div>
 
           <div className="sella-stat p-3">
-            <p className="sella-stat-label">Asigaye</p>
-            <p className="text-sm font-extrabold text-rose-700 tabular-nums mt-1">
+            <p className="sella-stat-label">{ui("Asigaye", "Unpaid")}</p>
+            <p className="text-sm font-bold text-rose-700 dark:text-rose-300 tabular-nums mt-1">
               {formatCurrency(summary.unpaidDebt)}
             </p>
           </div>
 
           <div className="sella-stat p-3">
-            <p className="sella-stat-label">Byose</p>
-            <p className="text-sm font-extrabold text-primary tabular-nums mt-1">
+            <p className="sella-stat-label">{ui("Byose", "Total")}</p>
+            <p className="text-sm font-bold text-primary tabular-nums mt-1">
               {formatCurrency(summary.expectedTotal)}
             </p>
           </div>
@@ -322,8 +340,8 @@ const ReportsPage = () => {
         ) : reports.length === 0 ? (
           <EmptyState
             icon={TrendingUp}
-            title="Nta makuru ahari"
-            description="Igurisha cyangwa kwishyura ideni bizagaragara hano."
+            title={ui("Nta makuru ahari", "No data yet")}
+            description={ui("Igurisha cyangwa kwishyura ideni bizagaragara hano.", "Sales and Ideni payments will appear here.")}
             actionLabel={ui("Igurisha rishya", "New sale")}
             onAction={() => navigate("/new-sale")}
           />
@@ -331,7 +349,7 @@ const ReportsPage = () => {
           <div className="sella-sales-board space-y-3">
             {recentSales.length > 0 && (
               <div className="space-y-2">
-                <h3 className="text-xs font-semibold text-slate-600">Igurisha rya vuba</h3>
+                <h3 className="text-sm font-semibold text-foreground">{ui("Igurisha rya vuba", "Recent sales")}</h3>
                 {recentSales.slice(0, 12).map((sale) => (
                   <div
                     key={sale.id}
@@ -341,8 +359,9 @@ const ReportsPage = () => {
                       <p className="text-sm font-medium truncate">
                         {sale.item_name} ×{sale.quantity}
                       </p>
-                      <p className="text-[11px] text-muted-foreground truncate">
-                        {sale.client_name || "Walk-in"} ·{" "}
+                      <p className="text-xs text-muted-foreground truncate">
+                        {sale.client_name || ui("Umukiriya wanyuze", "Walk-in")} ·{" "}
+                        {sale.cashier_name ? `${ui("Yagurishijwe na", "Sold by")} ${sale.cashier_name} · ` : ""}
                         {new Date(sale.created_at).toLocaleString()}
                       </p>
                     </div>
@@ -351,7 +370,7 @@ const ReportsPage = () => {
                         {formatCurrency(sale.sale_price * sale.quantity)}
                       </p>
                       <span
-                        className={`inline-block mt-1 text-[11px] font-semibold px-1.5 py-0.5 rounded-full ${statusBadge(
+                        className={`inline-block mt-1 text-xs font-semibold px-1.5 py-0.5 rounded-full ${statusBadge(
                           sale.payment_status || "paid"
                         )}`}
                       >
@@ -370,7 +389,7 @@ const ReportsPage = () => {
               <div
                 key={report.date}
                 className={cn(
-                  "sella-list-card p-4 space-y-3",
+                  "sella-list-card p-3.5 sm:p-4 space-y-3",
                   isToday(report.date) && "ring-2 ring-emerald-500/40"
                 )}
               >
@@ -380,8 +399,8 @@ const ReportsPage = () => {
                     <span className="text-xs font-semibold text-foreground">
                       {formatDateLabel(report.date)}
                       {isToday(report.date) && (
-                        <span className="ml-2 text-[11px] bg-green-700 text-white px-1.5 py-0.5 rounded-full font-bold">
-                          Uyu munsi
+                        <span className="ml-2 text-xs bg-green-700 text-white px-1.5 py-0.5 rounded-full font-bold">
+                          {ui("Uyu munsi", "Today")}
                         </span>
                       )}
                     </span>
@@ -394,31 +413,31 @@ const ReportsPage = () => {
 
                 <div className="grid grid-cols-3 gap-2">
                   <div className="rounded-xl bg-emerald-50/80 dark:bg-emerald-500/15 border border-emerald-200/50 dark:border-emerald-500/25 p-2 backdrop-blur-sm">
-                    <p className="text-[11px] text-emerald-600 dark:text-emerald-400 font-medium">Amafaranga yinjijwe</p>
+                    <p className="text-xs text-emerald-600 dark:text-emerald-400 font-medium">{ui("Amafaranga yinjijwe", "Received")}</p>
                     <p className="text-sm font-bold text-emerald-700 dark:text-emerald-300">
                       {formatCurrency(report.receivedTotal)}
                     </p>
                   </div>
 
                   <div className="rounded-xl bg-rose-50/80 dark:bg-rose-500/15 border border-rose-200/50 dark:border-rose-500/25 p-2 backdrop-blur-sm">
-                    <p className="text-[11px] text-rose-600 dark:text-rose-400 font-medium">Ideni ritarishyurwa</p>
+                    <p className="text-xs text-rose-600 dark:text-rose-400 font-medium">{ui("Ideni ritarishyurwa", "Unpaid Ideni")}</p>
                     <p className="text-sm font-bold text-rose-700 dark:text-rose-300">
                       {formatCurrency(report.unpaidDebt)}
                     </p>
                   </div>
 
                   <div className="rounded-xl bg-blue-50/80 dark:bg-blue-500/15 border border-blue-200/50 dark:border-blue-500/25 p-2 backdrop-blur-sm">
-                    <p className="text-[11px] text-primary dark:text-sky-400 font-medium">Igiteranyo cyose</p>
+                    <p className="text-xs text-primary dark:text-sky-400 font-medium">{ui("Igiteranyo cyose", "Total")}</p>
                     <p className="text-sm font-bold text-primary dark:text-sky-300">
                       {formatCurrency(report.expectedTotal)}
                     </p>
                   </div>
                 </div>
 
-                <div className="grid grid-cols-3 gap-2 text-[11px] text-muted-foreground">
-                  <div>Ubucuruzi: {formatCurrency(report.salesTotal)}</div>
-                  <div>Ideni ryishyuwe: {formatCurrency(report.debtsPaid)}</div>
-                  <div>Ideni ryo kuri uwo munsi: {formatCurrency(report.unpaidDebt)}</div>
+                <div className="grid grid-cols-3 gap-2 text-xs text-muted-foreground">
+                  <div>{ui("Ubucuruzi", "Sales")}: {formatCurrency(report.salesTotal)}</div>
+                  <div>{ui("Ideni ryishyuwe", "Ideni paid")}: {formatCurrency(report.debtsPaid)}</div>
+                  <div>{ui("Ideni ryo kuri uwo munsi", "Ideni that day")}: {formatCurrency(report.unpaidDebt)}</div>
                 </div>
               </div>
             ))}
@@ -430,17 +449,17 @@ const ReportsPage = () => {
       <Dialog open={showClearHistoryModal} onOpenChange={setShowClearHistoryModal}>
         <DialogContent className="max-w-sm mx-4 rounded-2xl space-y-4">
           <DialogHeader>
-            <DialogTitle className="text-base">Siba sales report history</DialogTitle>
+            <DialogTitle className="text-base">{ui("Siba amateka ya raporo", "Clear report history")}</DialogTitle>
           </DialogHeader>
-          <p className="text-[12px] text-muted-foreground">
-            Ibi bizasiba amateka ya sales/report (sales + daily report keys) kugirango utangire bushya.
+          <p className="text-xs text-muted-foreground">
+            {ui("Ibi bizasiba amateka ya raporo y'igurisha kugirango utangire bushya.", "This clears your sales report history so you can start fresh.")}
           </p>
           <input
             type="password"
             inputMode="numeric"
             maxLength={4}
             autoComplete="off"
-            placeholder="PIN y'umuyobozi"
+            placeholder={ui("PIN y'umuyobozi", "Owner PIN")}
             value={clearPin}
             onChange={(e) => setClearPin(e.target.value.replace(/\D/g, "").slice(0, 4))}
             className="sella-input-glass w-full rounded-xl px-3 py-2 text-sm"
@@ -452,14 +471,14 @@ const ReportsPage = () => {
               variant="destructive"
               className="flex-1"
             >
-              {isClearingHistory ? "Processing..." : "Yes, clear history"}
+              {isClearingHistory ? ui("Tegereza…", "Processing…") : ui("Yego, siba amateka", "Yes, clear history")}
             </Button>
             <Button
               onClick={() => setShowClearHistoryModal(false)}
               variant="outline"
               className="flex-1"
             >
-              Cancel
+              {ui("Bireke", "Cancel")}
             </Button>
           </div>
         </DialogContent>

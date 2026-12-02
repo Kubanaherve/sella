@@ -62,6 +62,9 @@ export async function recordPayment(...args: Parameters<typeof local.recordPayme
 export async function listRecentSales(...args: Parameters<typeof local.listRecentSales>) {
   return isCloudBackend() ? cloud.listRecentSales(...args) : local.listRecentSales(...args);
 }
+export async function listItemIdsSoldSince(sinceIso: string) {
+  return isCloudBackend() ? cloud.listItemIdsSoldSince(sinceIso) : local.listItemIdsSoldSince(sinceIso);
+}
 export async function deleteDebt(...args: Parameters<typeof local.deleteDebt>) {
   return isCloudBackend() ? cloud.deleteDebt(...args) : local.deleteDebt(...args);
 }
@@ -90,6 +93,9 @@ export async function findInventoryMatch(
 }
 export async function getDashboardStats() {
   return isCloudBackend() ? cloud.getDashboardStats() : local.getDashboardStats();
+}
+export async function getClosingShift() {
+  return isCloudBackend() ? cloud.getClosingShift() : local.getClosingShift();
 }
 export async function getDailyReports() {
   return isCloudBackend() ? cloud.getDailyReports() : local.getDailyReports();

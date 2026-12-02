@@ -15,6 +15,26 @@
         if (m) m.setAttribute("content", m.getAttribute("content") + ", maximum-scale=1.0");
       })();
     </script>
+    <script>
+      // Theme lock: restore the owner's saved light/dark choice synchronously,
+      // before CSS paints and before React mounts, so it never flashes or resets.
+      // Key and colours match src/contexts/ThemeContext.tsx.
+      (function () {
+        try {
+          var saved = localStorage.getItem("sella_appearance");
+          var dark = saved === "dark";
+          var root = document.documentElement;
+          root.classList.toggle("dark", dark);
+          root.style.colorScheme = dark ? "dark" : "light";
+          root.setAttribute("data-appearance", dark ? "dark" : "light");
+          if (saved === "dark" || saved === "light") {
+            root.style.setProperty("--sella-boot-bg", dark ? "#040816" : "#F3F6FB");
+          }
+        } catch (e) {
+          /* storage blocked: default light */
+        }
+      })();
+    </script>
     <meta name="color-scheme" content="light dark" />
     
     <title>Sella — Sales, stock, and credit | KUBANA Friend TECHNOLOGIES</title>
@@ -24,10 +44,19 @@
     
     <!-- PWA Meta Tags: theme-color is brand blue; launch field is pure black -->
     <meta name="theme-color" content="#1A6FFF" />
+    <script>
+      (function () {
+        try {
+          if (localStorage.getItem("sella_appearance") === "dark") {
+            document.querySelector('meta[name="theme-color"]').setAttribute("content", "#040816");
+          }
+        } catch (e) {}
+      })();
+    </script>
     <style>
       /* Kill white flash before JS — shared launch field across web / PWA / native webview */
       html, body, #root {
-        background-color: #000000;
+        background-color: var(--sella-boot-bg, #000000);
         margin: 0;
       }
       html.sella-native-boot,

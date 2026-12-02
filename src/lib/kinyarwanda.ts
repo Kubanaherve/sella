@@ -331,7 +331,7 @@ const WEEKDAY_LABELS_RW = [
   "Kuwa Gatandatu",
 ];
 
-const MONTH_LABELS_RW = [
+export const MONTH_LABELS_RW = [
   "Mutarama",
   "Gashyantare",
   "Werurwe",

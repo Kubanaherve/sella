@@ -1,6 +1,7 @@
 import { formatCurrency } from "@/lib/kinyarwanda";
 import type { PaymentMethod } from "@/db/types";
 import { toRwf } from "@/lib/money";
+import { brandingToPdfParts, type ReceiptBranding } from "@/lib/receiptBranding";
 
 export type ReceiptLine = {
   name: string;
@@ -34,6 +35,8 @@ export type ReceiptData = {
   /** Cash handed to the cashier, including the part returned as change. */
   cashTendered?: number;
   queuedOffline?: boolean;
+  /** Sella Pro: custom header, footer, and company stamp. Omitted for Normal shops. */
+  branding?: ReceiptBranding | null;
 };
 
 /** Deterministic accent from shop name (not a trademark claim). */
@@ -121,7 +124,7 @@ async function buildReceiptDoc(data: ReceiptData) {
     shopName: data.shopName,
     shopPhone: data.shopPhone,
     shopEmail: data.shopEmail,
-    shopLocation: "Kigali, Rwanda",
+    shopLocation: data.branding?.address || "Kigali, Rwanda",
     receiptNumber: data.receiptNumber,
     invoiceNumber: data.receiptNumber,
     createdAt: data.createdAt,
@@ -133,6 +136,7 @@ async function buildReceiptDoc(data: ReceiptData) {
     previousBalance,
     payment,
     thankYouMessage: data.thankYouMessage,
+    branding: data.branding ? brandingToPdfParts(data.branding, data.shopName) : null,
   });
 }
 

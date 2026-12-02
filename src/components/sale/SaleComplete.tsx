@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { formatCurrency, labels } from "@/lib/kinyarwanda";
 import {
@@ -9,16 +9,17 @@ import {
 import { getReceiptPrefs } from "@/lib/receiptPrefs";
 import { ThermalReceipt } from "@/components/sale/ThermalReceipt";
 import { phoneToWhatsAppDigits } from "@/lib/phone";
-import { printPdfBlob, sharePdfBlob } from "@/lib/sharePdf";
+import { printPdfBlob } from "@/lib/sharePdf";
+import { sendPdfToWhatsApp } from "@/lib/whatsappPdfShare";
 import { GlassDocPreviewModal } from "@/components/GlassDocPreviewModal";
+import { EbmCopyCard } from "@/components/receipt/EbmCopyCard";
+import { StampPreview } from "@/components/receipt/StampPreview";
+import { useReceiptBranding } from "@/hooks/useReceiptBranding";
+import { useAppLanguage } from "@/i18n/useAppLanguage";
+import { brandingToPdfParts } from "@/lib/receiptBranding";
 import { notify } from "@/lib/notify";
 import { ui } from "@/lib/uiLang";
-import {
-  CheckCircle2,
-  FileText,
-  Printer,
-  X,
-} from "lucide-react";
+import { CheckCircle2, FileText, Loader2, Printer, X } from "lucide-react";
 import { WhatsAppIcon, SmsIcon } from "@/components/icons/MessagingIcons";
 
 type Props = {
@@ -26,8 +27,17 @@ type Props = {
   onClose: () => void;
 };
 
-export function SaleComplete({ data, onClose }: Props) {
+export function SaleComplete({ data: saleData, onClose }: Props) {
+  useAppLanguage();
   const prefs = useMemo(() => getReceiptPrefs(), []);
+  const { active: branding } = useReceiptBranding();
+  // Pro shops print their own header, footer, and stamp. Normal shops get the standard receipt.
+  const data = useMemo<ReceiptData>(() => ({ ...saleData, branding }), [saleData, branding]);
+  const brandParts = useMemo(
+    () => (branding ? brandingToPdfParts(branding, data.shopName) : null),
+    [branding, data.shopName]
+  );
+
   const [showPrinter, setShowPrinter] = useState(false);
   const [printerPlay, setPrinterPlay] = useState(false);
   const [pdfPreviewOpen, setPdfPreviewOpen] = useState(false);
@@ -35,6 +45,13 @@ export function SaleComplete({ data, onClose }: Props) {
   const [previewBlob, setPreviewBlob] = useState<Blob | null>(null);
   const [previewLoading, setPreviewLoading] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [sending, setSending] = useState(false);
+
+  // The real PDF is built ahead of the tap. Browsers only allow file sharing
+  // straight from a tap, so the file has to be ready when the button is pressed.
+  const readyBlob = useRef<{ key: string; blob: Blob } | null>(null);
+  const building = useRef<Promise<Blob> | null>(null);
+  const dataKey = useMemo(() => JSON.stringify({ r: data.receiptNumber, b: data.branding ?? null }), [data]);
 
   const fileName = `sella-receipt-${data.receiptNumber}.pdf`;
 
@@ -45,6 +62,30 @@ export function SaleComplete({ data, onClose }: Props) {
         ? labels.statusPartial
         : labels.statusCredit;
 
+  const buildBlob = useCallback(async (): Promise<Blob> => {
+    if (readyBlob.current?.key === dataKey) return readyBlob.current.blob;
+    if (!building.current) {
+      building.current = receiptPdfBlob(data)
+        .then((blob) => {
+          readyBlob.current = { key: dataKey, blob };
+          return blob;
+        })
+        .finally(() => {
+          building.current = null;
+        });
+    }
+    return building.current;
+  }, [data, dataKey]);
+
+  useEffect(() => {
+    if (!prefs.enabled || !prefs.allowPdf) return;
+    // Let the popup finish its 200ms entrance first. Budget phones stay smooth.
+    const timer = window.setTimeout(() => {
+      void buildBlob().catch(() => undefined);
+    }, 450);
+    return () => window.clearTimeout(timer);
+  }, [buildBlob, prefs.enabled, prefs.allowPdf]);
+
   useEffect(() => {
     return () => {
       if (previewUrl) URL.revokeObjectURL(previewUrl);
@@ -53,18 +94,18 @@ export function SaleComplete({ data, onClose }: Props) {
 
   const openPdfPreview = async () => {
     if (!prefs.enabled || !prefs.allowPdf) {
-      notify.message("Resi zirahagaritswe mu igenamiterere");
+      notify.message(ui("Resi zirahagaritswe mu igenamiterere", "Receipts are turned off in settings"));
       return;
     }
     setPdfPreviewOpen(true);
     setPreviewLoading(true);
     try {
       if (previewUrl) URL.revokeObjectURL(previewUrl);
-      const blob = await receiptPdfBlob(data);
+      const blob = await buildBlob();
       setPreviewBlob(blob);
       setPreviewUrl(URL.createObjectURL(blob));
     } catch {
-      notify.error("Ntibashoboye gutegura preview");
+      notify.error(ui("Ntibashoboye gutegura preview", "Could not prepare the preview"));
       setPdfPreviewOpen(false);
     } finally {
       setPreviewLoading(false);
@@ -77,7 +118,7 @@ export function SaleComplete({ data, onClose }: Props) {
 
   const generateWithAnim = () => {
     if (!prefs.enabled || !prefs.allowPdf) {
-      notify.message("Resi zirahagaritswe mu igenamiterere");
+      notify.message(ui("Resi zirahagaritswe mu igenamiterere", "Receipts are turned off in settings"));
       return;
     }
     if (prefs.showAnimation) {
@@ -94,30 +135,58 @@ export function SaleComplete({ data, onClose }: Props) {
     void openPdfPreview();
   };
 
-  const shareWhatsApp = () => {
-    if (!prefs.allowWhatsApp) {
-      notify.message("Kohereza kuri WhatsApp birahagaritswe");
-      return;
-    }
+  const shareWhatsAppText = () => {
     const msg = buildWhatsAppReceiptMessage(data);
-    const digits = data.customerPhone
-      ? phoneToWhatsAppDigits(data.customerPhone)
-      : "";
+    const digits = data.customerPhone ? phoneToWhatsAppDigits(data.customerPhone) : "";
     const url = digits
       ? `https://wa.me/${digits}?text=${encodeURIComponent(msg)}`
       : `https://wa.me/?text=${encodeURIComponent(msg)}`;
     window.open(url, "_blank");
   };
 
+  /** One tap: the actual PDF goes to the client on WhatsApp. */
+  const sendPdfToClient = async () => {
+    if (!prefs.enabled || !prefs.allowPdf || !prefs.allowWhatsApp) {
+      notify.message(
+        ui("Kohereza PDF kuri WhatsApp birahagaritswe mu igenamiterere", "Sending PDFs on WhatsApp is turned off in settings")
+      );
+      return;
+    }
+    if (sending) return;
+    setSending(true);
+    try {
+      const blob = await buildBlob();
+      const outcome = await sendPdfToWhatsApp({
+        blob,
+        fileName,
+        phone: data.customerPhone,
+        title: ui("Resi ya Sella", "Sella receipt"),
+        text: buildWhatsAppReceiptMessage(data),
+      });
+      if (outcome === "shared") {
+        notify.success(ui("Resi yoherejwe", "Receipt shared"));
+      } else if (outcome === "fallback") {
+        notify.info(
+          ui(
+            "PDF yamanuwe. Yomekeho muri WhatsApp.",
+            "PDF downloaded. Attach it in the WhatsApp chat that just opened."
+          )
+        );
+      }
+    } catch {
+      notify.error(ui("Kohereza byanze", "Sharing failed"));
+    } finally {
+      setSending(false);
+    }
+  };
+
   const shareSms = () => {
     if (!prefs.allowSms) {
-      notify.message("Kohereza kuri SMS birahagaritswe");
+      notify.message(ui("Kohereza kuri SMS birahagaritswe", "SMS sharing is turned off in settings"));
       return;
     }
     const msg = buildWhatsAppReceiptMessage(data);
-    const digits = data.customerPhone
-      ? data.customerPhone.replace(/\D/g, "")
-      : "";
+    const digits = data.customerPhone ? data.customerPhone.replace(/\D/g, "") : "";
     const url = digits
       ? `sms:${digits}?body=${encodeURIComponent(msg)}`
       : `sms:?body=${encodeURIComponent(msg)}`;
@@ -128,7 +197,7 @@ export function SaleComplete({ data, onClose }: Props) {
   useEffect(() => {
     if (!data.customerPhone) return;
     if (prefs.autoSendWhatsApp && prefs.allowWhatsApp) {
-      shareWhatsApp();
+      shareWhatsAppText();
     } else if (prefs.autoSendSms && prefs.allowSms) {
       shareSms();
     }
@@ -138,7 +207,7 @@ export function SaleComplete({ data, onClose }: Props) {
 
   const printReceipt = () => {
     if (!prefs.allowPrint) {
-      notify.message("Printinga irahagaritswe");
+      notify.message(ui("Printinga irahagaritswe", "Printing is turned off in settings"));
       return;
     }
     // Check if running inside Sella Desktop Shell with native IPC print
@@ -153,20 +222,18 @@ export function SaleComplete({ data, onClose }: Props) {
     window.print();
   };
 
-  const sendPdf = async () => {
+  const sendPreviewPdf = async () => {
     if (!previewBlob) return;
     setBusy(true);
     try {
-      const result = await sharePdfBlob({
+      const outcome = await sendPdfToWhatsApp({
         blob: previewBlob,
         fileName,
-        title: "Sella Receipt",
+        phone: data.customerPhone,
+        title: ui("Resi ya Sella", "Sella receipt"),
         text: buildWhatsAppReceiptMessage(data),
       });
-      notify.shareResult(result, {
-        shared: ui("Resi yoherejwe", "Receipt shared"),
-        downloaded: ui("PDF yamanitswe", "PDF downloaded"),
-      });
+      if (outcome === "shared") notify.success(ui("Resi yoherejwe", "Receipt shared"));
     } catch {
       notify.error(ui("Kohereza byanze", "Sharing failed"));
     } finally {
@@ -180,39 +247,51 @@ export function SaleComplete({ data, onClose }: Props) {
     try {
       await printPdfBlob(previewBlob);
     } catch {
-      notify.error("Printinga byanze");
+      notify.error(ui("Printinga byanze", "Printing failed"));
     } finally {
       setBusy(false);
     }
   };
 
+  const sendLabel = ui("Ohereza PDF kuri WhatsApp", "Send PDF to Client");
+
   return (
     <>
-      <div className="fixed inset-0 z-[80] sella-overlay flex items-end sm:items-center justify-center p-3">
-        <div className="sella-popup-glass w-full max-w-md rounded-3xl overflow-hidden">
-          <div className="sella-popup-header-glass px-5 pt-5 pb-4 relative">
+      <div
+        className="fixed inset-0 z-[80] sella-overlay flex items-end sm:items-center justify-center p-0 sm:p-4"
+        role="dialog"
+        aria-modal="true"
+        aria-label={labels.saleCompleted}
+      >
+        <div className="sella-popup-glass flex max-h-[100dvh] w-full max-w-md flex-col rounded-t-3xl sm:rounded-3xl overflow-hidden">
+          <div className="sella-popup-header-glass relative shrink-0 px-4 pb-4 pt-4 sm:px-5">
             <button
               type="button"
-              className="absolute right-3 top-3 z-10 w-9 h-9 rounded-full bg-white/20 border border-white/30 flex items-center justify-center backdrop-blur-md"
+              className="sella-modal-close absolute right-2 top-2 z-10 !border-white/30 !bg-white/20 text-white backdrop-blur-md"
               onClick={onClose}
-              aria-label="Close"
+              aria-label={ui("Funga", "Close")}
             >
               <X size={18} />
             </button>
-            <div className="relative z-10 flex items-center gap-2">
-              <CheckCircle2 size={22} />
-              <p className="font-bold text-lg">{labels.saleCompleted}</p>
+            <div className="relative z-10 flex items-center gap-2 pr-12">
+              <CheckCircle2 size={20} />
+              <p className="text-base font-bold sm:text-lg">{labels.saleCompleted}</p>
             </div>
-            <p className="relative z-10 text-white/80 text-xs mt-1">{statusLabel}</p>
+            <p className="relative z-10 mt-1 text-xs font-medium text-white/80">{statusLabel}</p>
             {data.queuedOffline && (
-              <div className="relative z-10 mt-2 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-500/20 border border-amber-300/40 text-amber-200 text-xs font-medium">
-                <span>⚠️ Stock unconfirmed · syncs automatically when online</span>
+              <div className="relative z-10 mt-2 inline-flex items-center gap-1.5 rounded-full border border-amber-300/40 bg-amber-500/20 px-2.5 py-1 text-xs font-medium text-amber-100">
+                <span>
+                  {ui(
+                    "Stock ntiremezwa · bizahuzwa interineti ikigaruka",
+                    "Stock unconfirmed · syncs automatically when online"
+                  )}
+                </span>
               </div>
             )}
-            <p className="relative z-10 text-3xl font-extrabold mt-3 tabular-nums">
+            <p className="relative z-10 mt-3 text-xl font-bold tabular-nums sm:text-2xl">
               {formatCurrency(data.total)}
             </p>
-            <div className="relative z-10 mt-2 flex gap-4 text-xs text-white/85">
+            <div className="relative z-10 mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-white/85">
               <span>
                 {labels.received}: {formatCurrency(data.paid)}
               </span>
@@ -227,24 +306,49 @@ export function SaleComplete({ data, onClose }: Props) {
             </div>
           </div>
 
-          <div className="relative z-10 p-4 space-y-3">
-            <div className="rounded-2xl border border-white/70 bg-white/50 px-3 py-2.5 text-sm backdrop-blur-sm">
-              <p className="font-semibold">{data.customerName}</p>
+          <div className="relative z-10 min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain p-3.5 sella-safe-pad-bottom sm:p-4">
+            <div className="rounded-2xl border border-slate-200/80 bg-card/80 p-3.5 text-sm dark:border-white/10">
+              {brandParts?.headline || brandParts?.detail ? (
+                <div className="mb-2 border-b border-dashed border-border pb-2">
+                  <p className="truncate text-sm font-semibold text-foreground">{data.shopName}</p>
+                  {brandParts.headline ? (
+                    <p className="truncate text-xs font-medium text-primary">{brandParts.headline}</p>
+                  ) : null}
+                  {brandParts.detail ? (
+                    <p className="text-xs text-muted-foreground">{brandParts.detail}</p>
+                  ) : null}
+                </div>
+              ) : null}
+              <p className="font-semibold text-foreground">{data.customerName}</p>
               {data.customerPhone ? (
                 <p className="text-xs text-muted-foreground">{data.customerPhone}</p>
               ) : null}
               <div className="mt-2 space-y-1">
                 {data.lines.map((l, i) => (
-                  <div key={i} className="flex justify-between text-xs gap-2">
+                  <div key={i} className="flex justify-between gap-2 text-xs">
                     <span className="truncate">
                       {l.name} × {l.quantity}
                     </span>
-                    <span className="font-semibold shrink-0">
+                    <span className="shrink-0 font-semibold tabular-nums">
                       {formatCurrency(l.unitPrice * l.quantity)}
                     </span>
                   </div>
                 ))}
               </div>
+              {brandParts && (brandParts.footerLines.length > 0 || brandParts.stamp) ? (
+                <div className="mt-3 flex items-end justify-between gap-3 border-t border-dashed border-border pt-2">
+                  <p className="min-w-0 flex-1 text-xs text-muted-foreground">
+                    {brandParts.footerLines.join(" ")}
+                  </p>
+                  {brandParts.stamp ? (
+                    <StampPreview
+                      spec={brandParts.stamp}
+                      width={brandParts.stamp.shape === "circle" ? 72 : 96}
+                      className="shrink-0"
+                    />
+                  ) : null}
+                </div>
+              ) : null}
             </div>
 
             {showPrinter && (
@@ -255,39 +359,51 @@ export function SaleComplete({ data, onClose }: Props) {
               />
             )}
 
-            <div className="grid grid-cols-2 gap-2">
+            <Button
+              type="button"
+              onClick={() => void sendPdfToClient()}
+              disabled={sending}
+              className="h-12 w-full gap-2 rounded-xl bg-[#25D366] text-sm font-semibold text-white shadow-[0_8px_20px_rgba(37,211,102,0.28)] hover:bg-[#1FB955]"
+            >
+              {sending ? (
+                <Loader2 size={18} className="animate-spin" />
+              ) : (
+                <WhatsAppIcon size={20} className="shrink-0 text-white" />
+              )}
+              <span className="truncate">{sendLabel}</span>
+            </Button>
+            <p className="-mt-1 text-center text-xs text-muted-foreground">
+              {ui(
+                "Umukiriya yakira PDF nyayo kuri WhatsApp ukanze rimwe.",
+                "The client gets the real PDF on WhatsApp in 1 tap."
+              )}
+            </p>
+
+            <div className="grid grid-cols-3 gap-2">
               <Button
                 variant="outline"
-                className="h-11 gap-1.5"
-                onClick={() => void openPdfPreview()}
+                className="h-11 gap-1.5 rounded-xl px-2 text-sm"
+                onClick={generateWithAnim}
               >
-                <FileText size={15} /> Preview
+                <FileText size={15} /> {ui("Reba PDF", "Preview")}
               </Button>
               <Button
                 variant="outline"
-                className="h-11 gap-1.5"
+                className="h-11 gap-1.5 rounded-xl px-2 text-sm"
                 onClick={printReceipt}
               >
                 <Printer size={15} /> {labels.print}
               </Button>
               <Button
                 variant="outline"
-                className="h-11 gap-2 bg-[#25D366]/10 border-[#25D366]/30 text-[#128C7E] hover:bg-[#25D366]/20 font-semibold"
-                onClick={shareWhatsApp}
-              >
-                <WhatsAppIcon size={18} className="text-[#25D366] shrink-0" /> WhatsApp
-              </Button>
-              <Button
-                variant="outline"
-                className="h-11 gap-2 bg-primary/10 border-primary/30 text-primary hover:bg-primary/20 font-semibold"
+                className="h-11 gap-1.5 rounded-xl border-primary/30 bg-primary/10 px-2 text-sm font-medium text-primary hover:bg-primary/20"
                 onClick={shareSms}
               >
-                <SmsIcon size={18} className="text-primary shrink-0" /> SMS
-              </Button>
-              <Button className="h-11 btn-navy col-span-2" onClick={generateWithAnim}>
-                <FileText size={15} className="mr-1.5" /> PDF
+                <SmsIcon size={16} className="shrink-0 text-primary" /> SMS
               </Button>
             </div>
+
+            <EbmCopyCard data={data} />
           </div>
         </div>
       </div>
@@ -295,14 +411,15 @@ export function SaleComplete({ data, onClose }: Props) {
       <GlassDocPreviewModal
         open={pdfPreviewOpen}
         onClose={closePreview}
-        title="Preview ya resi"
-        subtitle="Uko PDF izagaragara ku telephone yawe"
+        title={ui("Preview ya resi", "Receipt preview")}
+        subtitle={ui("Uko PDF izagaragara ku telephone yawe", "How the PDF looks on your phone")}
         pdfUrl={previewUrl}
         loading={previewLoading}
         busy={busy}
-        sendLabel="Send"
-        printLabel="Print"
-        onSend={() => void sendPdf()}
+        sendLabel={sendLabel}
+        sendTone="whatsapp"
+        printLabel={labels.print}
+        onSend={() => void sendPreviewPdf()}
         onPrint={() => void printPdf()}
       />
 
@@ -312,6 +429,10 @@ export function SaleComplete({ data, onClose }: Props) {
           <div style={{ fontSize: "14px", fontWeight: "900", letterSpacing: "0.5px" }}>
             {data.shopName.toUpperCase()}
           </div>
+          {brandParts?.headline ? (
+            <div style={{ fontSize: "9px", fontWeight: 700 }}>{brandParts.headline}</div>
+          ) : null}
+          {brandParts?.detail ? <div style={{ fontSize: "9px" }}>{brandParts.detail}</div> : null}
           <div style={{ fontSize: "9px", color: "hsl(var(--foreground))" }}>
             RESI YA SELLA • POS RECEIPT
           </div>
@@ -329,7 +450,7 @@ export function SaleComplete({ data, onClose }: Props) {
         <div className="slip-divider" />
 
         <div style={{ fontSize: "10px", marginBottom: "4px" }}>
-          <strong>Umukiriya:</strong> {data.customerName || "Customer"}
+          <strong>{ui("Umukiriya", "Customer")}:</strong> {data.customerName || ui("Umukiriya wanyuze", "Walk-in customer")}
           {data.customerPhone ? ` (${data.customerPhone})` : ""}
         </div>
 
@@ -370,7 +491,19 @@ export function SaleComplete({ data, onClose }: Props) {
         <div className="slip-divider" />
 
         <div style={{ textAlign: "center", fontSize: "8.5px", marginTop: "8px", color: "hsl(var(--foreground))" }}>
-          <div>Murakoze guhaha muri {data.shopName}!</div>
+          {brandParts?.footerLines.length ? (
+            brandParts.footerLines.map((line, i) => <div key={i}>{line}</div>)
+          ) : (
+            <div>Murakoze guhaha muri {data.shopName}!</div>
+          )}
+          {brandParts?.stamp ? (
+            <div style={{ display: "flex", justifyContent: "center", margin: "6px 0" }}>
+              <StampPreview
+                spec={brandParts.stamp}
+                width={brandParts.stamp.shape === "circle" ? 84 : 110}
+              />
+            </div>
+          ) : null}
           <div>Powered by Sella • KUBANA FRIEND TECHNOLOGIES</div>
         </div>
       </div>

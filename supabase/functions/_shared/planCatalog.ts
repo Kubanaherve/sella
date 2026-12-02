@@ -8,6 +8,14 @@ export const PLAN_AMOUNT_RWF: Record<ProductPlan, Record<BillingInterval, number
   pro: { monthly: 48500, annual: 485000 },
 };
 
+/** Pro has no staff-PIN cap. Matches enforce_cashier_plan_limit() in the database. */
+export const UNLIMITED = Number.POSITIVE_INFINITY;
+
+export const PLAN_LIMITS: Record<ProductPlan, { shops: number; cashiers: number }> = {
+  normal: { shops: 1, cashiers: 1 },
+  pro: { shops: 3, cashiers: UNLIMITED },
+};
+
 export function planAmountRwf(product: ProductPlan, interval: BillingInterval): number {
   return PLAN_AMOUNT_RWF[product][interval];
 }

@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { ui } from "@/lib/uiLang";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -54,7 +55,7 @@ export const StoreProfileCard: React.FC = () => {
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!businessName.trim() || businessName.trim().length < 2) {
-      toast.error("Andika izina ry'iduka (nibura inyuguti 2)");
+      toast.error(ui("Andika izina ry'iduka (nibura inyuguti 2)", "Enter the shop name (at least 2 characters)"));
       return;
     }
 
@@ -225,7 +226,7 @@ export const StoreProfileCard: React.FC = () => {
             className="btn-navy text-xs h-9 px-4 flex items-center gap-1.5"
           >
             <Sparkles size={14} />
-            <span>{isSaving ? "Birabika..." : "Bika Amakuru y'Iduka"}</span>
+            <span>{isSaving ? ui("Birabika...", "Saving...") : ui("Bika Amakuru y'Iduka", "Save shop details")}</span>
           </Button>
         </div>
       </form>

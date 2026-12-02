@@ -1,4 +1,5 @@
 import { db, newId, nowIso } from "./localDb";
+import { buildClosingShift, type ClosingShift } from "@/lib/closingShift";
 import type {
   Client,
   CreateSaleOrderInput,
@@ -850,6 +851,20 @@ export async function listRecentSales(limit = 40): Promise<
   return out;
 }
 
+/** Inventory item ids with at least one sale on or after `sinceIso`. */
+export async function listItemIdsSoldSince(sinceIso: string): Promise<string[]> {
+  const profileId = await requireProfileId();
+  const ids = new Set<string>();
+  await db.sales
+    .where("created_at")
+    .aboveOrEqual(sinceIso)
+    .filter((s) => ownedByProfile(s, profileId) && !!s.inventory_item_id)
+    .each((s) => {
+      if (s.inventory_item_id) ids.add(s.inventory_item_id);
+    });
+  return Array.from(ids);
+}
+
 export async function deleteDebt(debtId: string, ownerPin: string) {
   const pin = assertDebtDeleteAllowed(ownerPin);
   const profileId = await requireProfileId();
@@ -1168,6 +1183,16 @@ export async function getDailyReports(): Promise<DailyReport[]> {
     db.debts.filter((d) => ownedByProfile(d, profileId)).toArray(),
   ]);
   return buildLedgerDailyReports({ sales, payments, debts });
+}
+
+export async function getClosingShift(): Promise<ClosingShift> {
+  const profileId = await requireProfileId();
+  const [sales, payments, debts] = await Promise.all([
+    db.sales.filter((s) => ownedByProfile(s, profileId)).toArray(),
+    db.payments.filter((p) => ownedByProfile(p, profileId)).toArray(),
+    db.debts.filter((d) => ownedByProfile(d, profileId)).toArray(),
+  ]);
+  return buildClosingShift({ sales, payments, debts });
 }
 
 export async function resetSalesMoney(ownerPin: string) {

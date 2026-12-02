@@ -17,7 +17,7 @@ export default function SubscribePage() {
 
   if (isNativeApp()) {
     return (
-      <div className="min-h-screen bg-[#FAFAFA] flex items-center justify-center p-6">
+      <div className="min-h-screen bg-[#F5F5F7] text-[#1D1D1F] flex items-center justify-center p-6">
         <ProMembershipNotice
           status={accessLabel(subscription)}
           onDismiss={() => navigate("/dashboard")}
@@ -27,12 +27,12 @@ export default function SubscribePage() {
   }
 
   return (
-    <div className="min-h-screen bg-[#F4F1EA] text-[#1A1A1A] font-sans">
-      <header className="border-b border-black/5 bg-white sticky top-0 z-30">
+    <div className="min-h-screen bg-[#F5F5F7] text-[#1D1D1F] font-sans">
+      <header className="border-b border-border bg-card sticky top-0 z-30">
         <div className="max-w-lg mx-auto px-4 h-14 flex items-center justify-between">
           <Link
             to="/dashboard"
-            className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#1A1A1A]"
+            className="inline-flex items-center gap-1.5 text-sm font-semibold text-foreground"
           >
             <ArrowLeft size={18} />
             <span>{rw ? "Subira" : "Back"}</span>

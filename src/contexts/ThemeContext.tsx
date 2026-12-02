@@ -12,7 +12,12 @@ import { applyNativeChrome } from "@/lib/nativeChrome";
 
 export type AppAppearance = "light" | "dark";
 
-const STORAGE_KEY = "sella_appearance";
+/** Must match the inline restore script in index.html. */
+export const APPEARANCE_STORAGE_KEY = "sella_appearance";
+const STORAGE_KEY = APPEARANCE_STORAGE_KEY;
+
+/** Obsidian-navy dark canvas and clean light canvas. */
+export const SURFACE = { dark: "#040816", light: "#F3F6FB" } as const;
 
 type ThemeContextValue = {
   appearance: AppAppearance;
@@ -23,10 +28,17 @@ type ThemeContextValue = {
 
 const ThemeContext = createContext<ThemeContextValue | null>(null);
 
-function readStoredAppearance(): AppAppearance {
-  // This release always starts in light mode. A saved dark preference
-  // or the system theme must not paint the desktop app dark on launch.
-  return "light";
+/**
+ * The owner's saved choice. No saved choice means light. The phone's system
+ * theme is never used, and the choice survives reloads because index.html
+ * applies it before React mounts.
+ */
+export function readStoredAppearance(): AppAppearance {
+  try {
+    return localStorage.getItem(STORAGE_KEY) === "dark" ? "dark" : "light";
+  } catch {
+    return "light";
+  }
 }
 
 export function applyAppearanceToDom(appearance: AppAppearance) {
@@ -36,7 +48,7 @@ export function applyAppearanceToDom(appearance: AppAppearance) {
   root.dataset.appearance = appearance;
   // index.html starts black to hide the white flash before JS. After boot,
   // paint the real light/dark canvas on html + #root so gutters match the app.
-  const surface = appearance === "dark" ? "#111827" : "#F3F6FB";
+  const surface = appearance === "dark" ? SURFACE.dark : SURFACE.light;
   if (!root.classList.contains("sella-native-boot")) {
     root.style.backgroundColor = surface;
     if (typeof document !== "undefined") {
@@ -49,7 +61,7 @@ export function applyAppearanceToDom(appearance: AppAppearance) {
   if (meta && !root.classList.contains("sella-native-boot")) {
     meta.setAttribute(
       "content",
-      appearance === "dark" ? BRAND.colors.ink : BRAND.colors.blue
+      appearance === "dark" ? SURFACE.dark : BRAND.colors.blue
     );
   }
 }
@@ -68,16 +80,15 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     readStoredAppearance()
   );
 
-  const setAppearance = useCallback((_next: AppAppearance) => {
-    const forced: AppAppearance = "light";
-    setAppearanceState(forced);
+  const setAppearance = useCallback((next: AppAppearance) => {
+    setAppearanceState(next);
     try {
-      localStorage.setItem(STORAGE_KEY, forced);
+      localStorage.setItem(STORAGE_KEY, next);
     } catch {
-      /* ignore */
+      /* private mode: the choice still applies for this session */
     }
-    applyAppearanceToDom(forced);
-    void syncNativeChrome(forced);
+    applyAppearanceToDom(next);
+    void syncNativeChrome(next);
   }, []);
 
   const toggleAppearance = useCallback(() => {
