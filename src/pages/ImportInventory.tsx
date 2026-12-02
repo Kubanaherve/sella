@@ -201,7 +201,7 @@ export default function ImportInventoryPage() {
           {(["upload", "map", "preview", "confirm", "done"] as Step[]).map((s, i) => (
             <div
               key={s}
-              className={`shrink-0 text-[10px] font-semibold px-2.5 py-1 rounded-full border ${
+              className={`shrink-0 text-[11px] font-semibold px-2.5 py-1 rounded-full border ${
                 STEPS.indexOf(step) >= i
                   ? "bg-primary text-white border-primary"
                   : "bg-white/70 dark:bg-white/10 text-muted-foreground border-border/80 dark:border-white/10 backdrop-blur-sm"
@@ -368,7 +368,7 @@ export default function ImportInventoryPage() {
                     <p className="font-semibold truncate">
                       #{row.rowIndex} {row.data.item_name || "—"}
                     </p>
-                    <span className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground">
+                    <span className="text-[11px] font-bold uppercase tracking-wide text-muted-foreground">
                       {row.action}
                     </span>
                   </div>

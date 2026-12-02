@@ -318,7 +318,7 @@ const DashboardPage = () => {
                 </span>
                 <span
                   className={cn(
-                    "text-[10px] font-semibold px-2 py-0.5 rounded-full border",
+                    "text-[11px] font-semibold px-2 py-0.5 rounded-full border",
                     hasProFeatures(subscription)
                       ? "bg-emerald-500/10 text-emerald-800 dark:text-emerald-300 border-emerald-500/20"
                       : canWrite
@@ -458,7 +458,7 @@ const DashboardPage = () => {
             <div className="sella-dash-side space-y-4">
             <div className="grid grid-cols-2 gap-3 sella-stagger">
               <div className="sella-stat sella-card-enter">
-                <p className="text-[10px] text-muted-foreground mb-1">
+                <p className="text-[11px] text-muted-foreground mb-1">
                   {labels.totalUnpaid}
                 </p>
                 <p className="text-base font-bold text-rose-600 dark:text-rose-400 tabular-nums">
@@ -468,7 +468,7 @@ const DashboardPage = () => {
               <div className="sella-stat sella-card-enter">
                 <div className="flex items-center gap-1.5 mb-1">
                   <Users size={12} className="text-primary dark:text-[#5AC8FA]" />
-                  <p className="text-[10px] text-muted-foreground">{labels.customers}</p>
+                  <p className="text-[11px] text-muted-foreground">{labels.customers}</p>
                 </div>
                 <p className="text-base font-bold text-primary dark:text-[#5AC8FA] tabular-nums">
                   {stats.totalCustomers}
@@ -529,7 +529,7 @@ const DashboardPage = () => {
                     >
                       <item.icon size={20} strokeWidth={2.25} />
                     </div>
-                    <span className="text-[10px] font-semibold text-center leading-tight">
+                    <span className="text-[11px] font-semibold text-center leading-tight">
                       {item.label}
                     </span>
                   </button>

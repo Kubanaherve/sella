@@ -55,7 +55,7 @@ export function BillingHistory() {
     <div className="glass-card rounded-2xl border border-border/60 p-4 space-y-3 text-sm">
       <div className="flex items-center justify-between">
         <p className="font-semibold">Payment history & receipts</p>
-        <span className="text-[10px] uppercase font-bold text-muted-foreground tracking-wider">
+        <span className="text-[11px] uppercase font-bold text-muted-foreground tracking-wider">
           Official Ledger
         </span>
       </div>
@@ -82,7 +82,7 @@ export function BillingHistory() {
               <div className="flex justify-between items-center gap-2 font-semibold">
                 <span>{formatRwf(Number(row.amount))}</span>
                 <span
-                  className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider ${
+                  className={`px-2 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wider ${
                     row.status === "completed"
                       ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30"
                       : "bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/30"

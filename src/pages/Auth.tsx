@@ -689,21 +689,21 @@ const AuthPage = () => {
 
         <div className="w-full max-w-sm glass-card mt-6 space-y-3 text-sm">
           <div>
-            <p className="text-[10px] text-muted-foreground uppercase tracking-wide">Shop</p>
+            <p className="text-[11px] text-muted-foreground uppercase tracking-wide">Shop</p>
             <p className="font-semibold">{confirmData.businessName}</p>
           </div>
           <div>
-            <p className="text-[10px] text-muted-foreground uppercase tracking-wide">Email</p>
+            <p className="text-[11px] text-muted-foreground uppercase tracking-wide">Email</p>
             <p className="font-semibold break-all">{confirmData.email}</p>
           </div>
           <div>
-            <p className="text-[10px] text-muted-foreground uppercase tracking-wide">
+            <p className="text-[11px] text-muted-foreground uppercase tracking-wide">
               {t("Telefone", "Phone")}
             </p>
             <p className="font-semibold">{confirmData.phone}</p>
           </div>
           <div className="rounded-xl bg-primary/10 border border-primary/20 p-3 text-center">
-            <p className="text-[10px] text-muted-foreground uppercase tracking-wide mb-1">
+            <p className="text-[11px] text-muted-foreground uppercase tracking-wide mb-1">
               Shop code
             </p>
             <p className="text-2xl font-bold tracking-widest text-primary">{confirmData.shopCode}</p>
@@ -778,7 +778,7 @@ const AuthPage = () => {
               placeholder="urugero: SEL-8421"
               className="input-glow h-11 text-center font-mono font-bold tracking-widest text-base uppercase"
             />
-            <p className="text-[10px] text-muted-foreground mt-0.5 text-center">
+            <p className="text-[11px] text-muted-foreground mt-0.5 text-center">
               {t("Iyi code uyihabwa na nyir'ubucuruzi", "Get this code from your store owner")}
             </p>
           </div>
@@ -1040,7 +1040,7 @@ const AuthPage = () => {
                   <p className="font-semibold flex items-center gap-1.5">
                     <span>{account.shopName || account.displayName}</span>
                     {account.isStaff && (
-                      <span className="text-[10px] bg-primary/10 text-primary px-1.5 py-0.5 rounded font-bold">
+                      <span className="text-[11px] bg-primary/10 text-primary px-1.5 py-0.5 rounded font-bold">
                         Cashier
                       </span>
                     )}
@@ -1049,7 +1049,7 @@ const AuthPage = () => {
                     {account.isStaff ? `${account.displayName} · ${account.phone}` : account.phone}
                   </p>
                   {account.shopCode && (
-                    <p className="text-[10px] text-primary font-medium tracking-wider">
+                    <p className="text-[11px] text-primary font-medium tracking-wider">
                       {account.shopCode}
                     </p>
                   )}
@@ -1165,15 +1165,15 @@ const AuthPage = () => {
               className="input-glow h-11"
             />
             {nameStatus === "checking" && (
-              <p className="text-[10px] text-muted-foreground mt-1">{t("Turareba...", "Checking...")}</p>
+              <p className="text-[11px] text-muted-foreground mt-1">{t("Turareba...", "Checking...")}</p>
             )}
             {nameStatus === "ok" && (
-              <p className="text-[10px] text-emerald-600 mt-1">
+              <p className="text-[11px] text-emerald-600 mt-1">
                 {t("Izina rirabona — urashobora kukoresha", "Name available")}
               </p>
             )}
             {nameStatus === "taken" && (
-              <p className="text-[10px] text-destructive mt-1">
+              <p className="text-[11px] text-destructive mt-1">
                 {t("Iri zina ryarafashwe — hitamo irindi", "Name already taken — choose another")}
               </p>
             )}
@@ -1219,7 +1219,7 @@ const AuthPage = () => {
               placeholder="you@email.com"
               className="input-glow h-11"
             />
-            <p className="text-[10px] text-muted-foreground mt-1">
+            <p className="text-[11px] text-muted-foreground mt-1">
               {t(
                 "Tuzakohereza shop code n'amakuru kuri iyi email",
                 "We'll email your shop code & details here"

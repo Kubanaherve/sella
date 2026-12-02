@@ -842,7 +842,7 @@ const DebtsPage = () => {
                       {formatCurrency(customer.amount)}
                     </p>
                     <span
-                      className={`text-[9px] font-bold uppercase px-2 py-0.5 rounded-full border ${
+                      className={`text-[11px] font-bold uppercase px-2 py-0.5 rounded-full border ${
                         paidForCustomer(customer) > 0
                           ? "text-amber-800 dark:text-amber-300 bg-amber-100 dark:bg-amber-500/20 border-amber-200/60 dark:border-amber-500/30"
                           : "text-rose-800 dark:text-rose-300 bg-rose-100 dark:bg-rose-500/20 border-rose-200/60 dark:border-rose-500/30"
@@ -894,7 +894,7 @@ const DebtsPage = () => {
                       {formatCurrency(selectedCustomer.amount)}
                     </p>
                     <span
-                      className={`relative z-10 inline-flex mt-2 text-[10px] font-bold uppercase tracking-wide border px-2.5 py-1 rounded-full backdrop-blur-md ${
+                      className={`relative z-10 inline-flex mt-2 text-[11px] font-bold uppercase tracking-wide border px-2.5 py-1 rounded-full backdrop-blur-md ${
                         unpaid
                           ? "bg-rose-500/90 border-rose-200 text-white"
                           : "bg-amber-400/90 border-amber-200 text-amber-950"
@@ -908,7 +908,7 @@ const DebtsPage = () => {
                         {formatCurrency(selectedCustomer.amount)}
                       </p>
                     ) : null}
-                    <p className="relative z-10 text-[10px] text-white/70 mt-2">
+                    <p className="relative z-10 text-[11px] text-white/70 mt-2">
                       Yafashe: {formatDate(selectedCustomer.created_at)}
                     </p>
                   </>
@@ -974,7 +974,7 @@ const DebtsPage = () => {
                       <span className="w-12 h-12 rounded-[14px] bg-[#0284C7] text-white flex items-center justify-center shadow-sm">
                         <SmsIcon size={20} className="text-white" />
                       </span>
-                      <span className="text-[10px] font-bold text-slate-700 text-center leading-tight">
+                      <span className="text-[11px] font-bold text-slate-700 text-center leading-tight">
                         SMS (Ubutumwa)
                       </span>
                     </button>
@@ -986,7 +986,7 @@ const DebtsPage = () => {
                       <span className="w-12 h-12 rounded-[14px] bg-[#1A6FFF] text-white flex items-center justify-center shadow-sm">
                         <Phone size={20} />
                       </span>
-                      <span className="text-[10px] font-bold text-slate-700 text-center leading-tight">
+                      <span className="text-[11px] font-bold text-slate-700 text-center leading-tight">
                         Hamagara
                       </span>
                     </button>
@@ -1000,7 +1000,7 @@ const DebtsPage = () => {
                   <span className="w-12 h-12 rounded-[14px] bg-[#16A34A] text-white flex items-center justify-center shadow-sm">
                     <Check size={20} />
                   </span>
-                  <span className="text-[10px] font-bold text-slate-700 text-center leading-tight">
+                  <span className="text-[11px] font-bold text-slate-700 text-center leading-tight">
                     Kwishyura
                   </span>
                 </button>
@@ -1023,7 +1023,7 @@ const DebtsPage = () => {
                           <span className="font-bold text-sm">INVOICE</span>
                         </div>
                         <span
-                          className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded-full ${
+                          className={`text-[11px] font-bold uppercase px-2 py-0.5 rounded-full ${
                             unpaid
                               ? "bg-rose-500 text-white"
                               : "bg-amber-400 text-amber-950"
@@ -1033,7 +1033,7 @@ const DebtsPage = () => {
                         </span>
                       </div>
                       <div className="bg-white px-3 py-2 space-y-1">
-                        <div className="flex justify-between text-[10px] text-slate-500">
+                        <div className="flex justify-between text-[11px] text-slate-500">
                           <span>Bill To: {selectedCustomer.name}</span>
                           <span>From: {shopName}</span>
                         </div>
@@ -1068,13 +1068,13 @@ const DebtsPage = () => {
                           </div>
                         ) : null}
                         <div className="flex justify-between items-center pt-1 border-t border-slate-100">
-                          <span className="text-[9px] text-slate-400">
+                          <span className="text-[11px] text-slate-400">
                             {selectedCustomer.due_date
                               ? `Due ${formatDate(selectedCustomer.due_date)}`
                               : "Generated by Sella"}
                           </span>
                           <span
-                            className={`text-[10px] font-bold px-2 py-0.5 rounded ${
+                            className={`text-[11px] font-bold px-2 py-0.5 rounded ${
                               unpaid
                                 ? "bg-rose-600 text-white"
                                 : "bg-amber-500 text-white"

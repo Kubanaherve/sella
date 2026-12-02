@@ -161,7 +161,7 @@ export function GooglePlayBadge({
 
       {/* 2-Line Typography Block */}
       <div className="flex flex-col text-start leading-none justify-center">
-        <span className="text-[8.5px] sm:text-[9px] font-medium tracking-[0.14em] uppercase text-slate-300 group-hover:text-white transition-colors">
+        <span className="text-[8.5px] sm:text-[11px] font-medium tracking-[0.14em] uppercase text-slate-300 group-hover:text-white transition-colors">
           {kicker}
         </span>
         <span className="text-[15px] sm:text-[16px] font-bold tracking-tight text-white mt-0.5 font-sans">
@@ -271,7 +271,7 @@ export function AppStoreBadge({
 
       {/* 2-Line Typography Block */}
       <div className="flex flex-col text-start leading-none justify-center">
-        <span className="text-[8.5px] sm:text-[9px] font-medium tracking-[0.06em] text-slate-300 group-hover:text-white transition-colors">
+        <span className="text-[8.5px] sm:text-[11px] font-medium tracking-[0.06em] text-slate-300 group-hover:text-white transition-colors">
           {kicker}
         </span>
         <span className="text-[15px] sm:text-[16px] font-bold tracking-tight text-white mt-0.5 font-sans">
@@ -347,7 +347,7 @@ export function WindowsBadge({
 
       {/* 2-Line Typography Block */}
       <div className="flex flex-col text-start leading-none justify-center">
-        <span className="text-[8.5px] sm:text-[9px] font-medium tracking-[0.12em] uppercase text-slate-300 group-hover:text-white transition-colors">
+        <span className="text-[8.5px] sm:text-[11px] font-medium tracking-[0.12em] uppercase text-slate-300 group-hover:text-white transition-colors">
           {kicker}
         </span>
         <span className="text-[15px] sm:text-[16px] font-bold tracking-tight text-white mt-0.5 font-sans">
@@ -423,7 +423,7 @@ export function MacBadge({
 
       {/* 2-Line Typography Block */}
       <div className="flex flex-col text-start leading-none justify-center">
-        <span className="text-[8.5px] sm:text-[9px] font-medium tracking-[0.08em] uppercase text-slate-300 group-hover:text-white transition-colors">
+        <span className="text-[8.5px] sm:text-[11px] font-medium tracking-[0.08em] uppercase text-slate-300 group-hover:text-white transition-colors">
           {kicker}
         </span>
         <span className="text-[15px] sm:text-[16px] font-bold tracking-tight text-white mt-0.5 font-sans">

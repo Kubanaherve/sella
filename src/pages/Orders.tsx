@@ -142,7 +142,7 @@ export default function OrdersPage() {
                 }`}
               >
                 <span>{tab.label}</span>
-                <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-black/15 dark:bg-white/15">
+                <span className="text-[11px] px-1.5 py-0.2 rounded-full bg-black/15 dark:bg-white/15">
                   {tab.count}
                 </span>
               </button>
@@ -182,7 +182,7 @@ export default function OrdersPage() {
                           {order.order_number}
                         </span>
                         <span
-                          className={`text-[9px] font-bold px-2 py-0.5 rounded-full uppercase ${
+                          className={`text-[11px] font-bold px-2 py-0.5 rounded-full uppercase ${
                             order.status === "completed"
                               ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400"
                               : order.status === "cancelled"
@@ -193,7 +193,7 @@ export default function OrdersPage() {
                           {order.status}
                         </span>
                       </div>
-                      <p className="text-[10px] text-muted-foreground mt-0.5">
+                      <p className="text-[11px] text-muted-foreground mt-0.5">
                         {new Date(order.created_at).toLocaleString("rw-RW")}
                       </p>
                     </div>
@@ -202,7 +202,7 @@ export default function OrdersPage() {
                       <p className="font-black text-sm tabular-nums text-foreground">
                         {formatCurrency(order.total_amount)}
                       </p>
-                      <span className="text-[10px] font-semibold text-muted-foreground capitalize">
+                      <span className="text-[11px] font-semibold text-muted-foreground capitalize">
                         {order.delivery_type === "pickup" ? "Kwidurira mu iduka" : "Kukugezaho"}
                       </span>
                     </div>
@@ -232,7 +232,7 @@ export default function OrdersPage() {
                         href={`https://wa.me/${order.customer_phone.replace(/\D/g, "")}?text=${encodeURIComponent(orderPreparingMessage(order.customer_name, order.order_number))}`}
                         target="_blank"
                         rel="noreferrer"
-                        className="h-8 px-2.5 rounded-lg bg-emerald-600 text-white flex items-center gap-1 font-bold text-[11px] hover:bg-emerald-700"
+                        className="h-8 px-2.5 rounded-lg bg-emerald-700 text-white flex items-center gap-1 font-bold text-[11px] hover:bg-emerald-700"
                       >
                         <MessageCircle size={12} />
                         <span>WhatsApp</span>

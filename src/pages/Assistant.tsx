@@ -101,7 +101,7 @@ export default function AssistantPage() {
                 )}
               >
                 {m.role === "assistant" && (
-                  <div className="flex items-center gap-1.5 text-[10px] font-semibold text-primary mb-1">
+                  <div className="flex items-center gap-1.5 text-[11px] font-semibold text-primary mb-1">
                     <Sparkles size={12} />
                     ChatSella
                   </div>

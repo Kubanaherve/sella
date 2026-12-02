@@ -146,7 +146,7 @@ const InboxPage = () => {
 
         <div className="flex-1 min-w-0">
           <h1 className="text-base font-bold truncate">Inbox y'Ubutumwa</h1>
-          <p className="text-[10px] text-muted-foreground truncate">
+          <p className="text-[11px] text-muted-foreground truncate">
             Aha ni ho ubona amakuru y'amadeni ashaje n'amadeni manini.
           </p>
         </div>
@@ -187,7 +187,7 @@ const InboxPage = () => {
                     <p className="text-sm font-bold text-destructive">
                       {formatCurrency(alert.amount)}
                     </p>
-                    <p className="text-[10px] text-muted-foreground">
+                    <p className="text-[11px] text-muted-foreground">
                       {formatDate(alert.createdAt)}
                     </p>
                   </div>

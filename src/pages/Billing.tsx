@@ -276,7 +276,7 @@ export default function BillingPage() {
                       </td>
                       <td className="py-3">
                         <span
-                          className={`px-2 py-0.5 rounded-full text-[10px] font-semibold border ${
+                          className={`px-2 py-0.5 rounded-full text-[11px] font-semibold border ${
                             p.status === "completed"
                               ? "bg-emerald-50 text-emerald-800 border-emerald-200"
                               : p.status === "pending"

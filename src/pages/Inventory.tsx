@@ -354,13 +354,13 @@ const InventoryPage: React.FC = () => {
             </p>
             {!isCashierMode && (
               <div className="mt-3 flex flex-wrap gap-2">
-                <span className="inline-flex items-center rounded-full bg-white/15 px-2.5 py-1 text-[10px] font-bold text-white/95 backdrop-blur-md border border-white/20">
+                <span className="inline-flex items-center rounded-full bg-white/15 px-2.5 py-1 text-[11px] font-bold text-white/95 backdrop-blur-md border border-white/20">
                   Igiciro cyo kugura {formatCurrency(stats.totalCost)}
                 </span>
-                <span className="inline-flex items-center rounded-full bg-white/15 px-2.5 py-1 text-[10px] font-bold text-white/95 backdrop-blur-md border border-white/20">
+                <span className="inline-flex items-center rounded-full bg-white/15 px-2.5 py-1 text-[11px] font-bold text-white/95 backdrop-blur-md border border-white/20">
                   Margin ku stock {formatCurrency(stats.profit)}
                 </span>
-                <span className="inline-flex items-center rounded-full bg-white/15 px-2.5 py-1 text-[10px] font-bold text-white/95 backdrop-blur-md border border-white/20">
+                <span className="inline-flex items-center rounded-full bg-white/15 px-2.5 py-1 text-[11px] font-bold text-white/95 backdrop-blur-md border border-white/20">
                   Margin {stats.margin.toFixed(1)}%
                 </span>
               </div>
@@ -378,7 +378,7 @@ const InventoryPage: React.FC = () => {
               <p className="text-lg font-extrabold tabular-nums leading-none text-[#0B3FCC] dark:text-[#5AC8FA]">
                 {stats.units}
               </p>
-              <p className="text-[10px] text-muted-foreground mt-1">
+              <p className="text-[11px] text-muted-foreground mt-1">
                 Ibintu byose
               </p>
             </div>
@@ -399,7 +399,7 @@ const InventoryPage: React.FC = () => {
                 <p className="text-lg font-extrabold tabular-nums leading-none text-amber-800 dark:text-amber-300">
                   {stats.low}
                 </p>
-                <p className="text-[10px] text-muted-foreground mt-1">
+                <p className="text-[11px] text-muted-foreground mt-1">
                   Stock nke
                 </p>
               </div>
@@ -480,7 +480,8 @@ const InventoryPage: React.FC = () => {
           {isLoading && items.length === 0 ? (
             <ListPageSkeleton rows={5} />
           ) : filteredItems.length === 0 ? (
-            <div className="glass-card">
+            // EmptyState is already a card; the extra glass-card wrapper drew a card in a card.
+            <div>
               <EmptyState
                 icon={PackageOpen}
                 title={
@@ -531,7 +532,7 @@ const InventoryPage: React.FC = () => {
                           </p>
                         </div>
                         <span
-                          className="shrink-0 text-[10px] font-bold px-2 py-0.5 rounded-full border border-white/50 backdrop-blur-sm"
+                          className="shrink-0 text-[11px] font-bold px-2 py-0.5 rounded-full border border-white/50 backdrop-blur-sm"
                           style={{ background: stock.bg, color: stock.color }}
                         >
                           {stock.label}
@@ -540,7 +541,7 @@ const InventoryPage: React.FC = () => {
 
                       <div className="mt-2.5 grid grid-cols-3 gap-2">
                         <div className="glass-sub-card px-2 py-1.5">
-                          <p className="text-[9px] text-muted-foreground font-medium">
+                          <p className="text-[11px] text-muted-foreground font-medium">
                             Gurisha
                           </p>
                           <p className="text-xs font-extrabold tabular-nums truncate text-[#0B3FCC] dark:text-[#5AC8FA]">
@@ -548,7 +549,7 @@ const InventoryPage: React.FC = () => {
                           </p>
                         </div>
                         <div className="glass-sub-card px-2 py-1.5">
-                          <p className="text-[9px] text-muted-foreground font-medium">
+                          <p className="text-[11px] text-muted-foreground font-medium">
                             Stock
                           </p>
                           <p
@@ -561,7 +562,7 @@ const InventoryPage: React.FC = () => {
                           </p>
                         </div>
                         <div className="glass-sub-card px-2 py-1.5">
-                          <p className="text-[9px] text-muted-foreground font-medium">
+                          <p className="text-[11px] text-muted-foreground font-medium">
                             {isCashierMode ? "Igipimo" : "Margin"}
                           </p>
                           {isCashierMode ? (
@@ -612,7 +613,7 @@ const InventoryPage: React.FC = () => {
                     </div>
                   </div>
                   {low && (
-                    <div className="px-3.5 py-1.5 bg-amber-400/12 border-t border-amber-200/40 text-[10px] font-semibold text-amber-900 flex items-center gap-1.5 backdrop-blur-sm">
+                    <div className="px-3.5 py-1.5 bg-amber-400/12 border-t border-amber-200/40 text-[11px] font-semibold text-amber-900 flex items-center gap-1.5 backdrop-blur-sm">
                       <AlertTriangle size={12} />
                       Ongera stock — hasigaye {item.quantity}
                     </div>

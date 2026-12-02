@@ -141,7 +141,7 @@ export function GlassDocPreviewModal({
               {title}
             </h2>
             {subtitle ? (
-              <p className="truncate text-[10px] leading-tight text-slate-500 dark:text-slate-400">
+              <p className="truncate text-[11px] leading-tight text-slate-500 dark:text-slate-400">
                 {subtitle}
               </p>
             ) : null}

@@ -100,7 +100,7 @@ export function PricingCards() {
                 ar: "الدفع السنوي",
               })}
             </span>
-            <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800">
+            <span className="text-[11px] font-bold px-1.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800">
               {msg({
                 rw: "Iminsi 60 y'ubuntu",
                 en: "Save 2 months",
@@ -414,7 +414,7 @@ export function PricingCards() {
 
         {/* ── CARD 3: PRO PLAN ── */}
         <article className="rounded-2xl border-2 border-[#0B3FCC] bg-white p-6 flex flex-col justify-between shadow-md relative">
-          <div className="absolute -top-3 right-6 bg-[#0B3FCC] text-white text-[10px] font-bold uppercase tracking-wider px-3 py-1 rounded-full shadow-xs">
+          <div className="absolute -top-3 right-6 bg-[#0B3FCC] text-white text-[11px] font-bold uppercase tracking-wider px-3 py-1 rounded-full shadow-xs">
             {msg({
               rw: "Amahitamo ya benshi",
               en: "Most Popular",

@@ -153,7 +153,7 @@ const AdminDashboardPage = () => {
     <div className="glass-card p-3">
       <p className="text-[11px] text-muted-foreground">{label}</p>
       <p className="text-xl font-bold mt-0.5">{value}</p>
-      {hint ? <p className="text-[10px] text-muted-foreground mt-1">{hint}</p> : null}
+      {hint ? <p className="text-[11px] text-muted-foreground mt-1">{hint}</p> : null}
     </div>
   );
 
@@ -171,7 +171,7 @@ const AdminDashboardPage = () => {
         </button>
         <div className="min-w-0 flex-1">
           <h1 className="font-bold truncate">Admin · {COMPANY.productName}</h1>
-          <p className="text-[10px] text-muted-foreground truncate">
+          <p className="text-[11px] text-muted-foreground truncate">
             {COMPANY.legalName}
           </p>
         </div>

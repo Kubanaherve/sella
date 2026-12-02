@@ -1150,8 +1150,9 @@
 .sella-btn-confirm {
   @apply w-full font-bold text-white rounded-2xl flex items-center justify-center gap-2;
   min-height: 52px;
-  background: #16a34a;
-  box-shadow: 0 10px 24px rgba(22, 163, 74, 0.35);
+  /* green-700: 5:1 with white text (green-600 was 3.3:1, below WCAG AA). */
+  background: #15803d;
+  box-shadow: 0 10px 24px rgba(21, 128, 61, 0.3);
   transition: transform var(--sella-motion-button) var(--sella-ease), opacity 140ms ease;
 }
 .sella-btn-confirm:active:not(:disabled) {

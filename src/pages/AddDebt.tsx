@@ -720,7 +720,7 @@ const NewSalePage: React.FC = () => {
             ))}
             <div className="grid grid-cols-2 gap-2 text-sm pt-1">
               <div className="rounded-xl bg-emerald-50 border border-emerald-100 p-2.5">
-                <p className="text-[10px] text-emerald-700">{labels.payingNow}</p>
+                <p className="text-[11px] text-emerald-700">{labels.payingNow}</p>
                 <p className="font-bold text-emerald-800 tabular-nums">
                   {formatCurrency(Math.min(paidNow, orderTotal))}
                 </p>
@@ -733,7 +733,7 @@ const NewSalePage: React.FC = () => {
                 }}
               >
                 <p
-                  className="text-[10px] font-semibold"
+                  className="text-[11px] font-semibold"
                   style={{ color: remaining > 0 ? UI.credit : UI.cash }}
                 >
                   {remaining > 0 ? "Ideni / Credit" : labels.changeDue}
@@ -899,7 +899,7 @@ const NewSalePage: React.FC = () => {
                           {item.item_name}
                         </p>
                         <span
-                          className="inline-flex mt-1 text-[10px] font-bold px-2 py-0.5 rounded-full"
+                          className="inline-flex mt-1 text-[11px] font-bold px-2 py-0.5 rounded-full"
                           style={{ background: stock.bg, color: stock.color }}
                         >
                           {stock.label} · {item.quantity}
@@ -1046,13 +1046,13 @@ const NewSalePage: React.FC = () => {
               )}
               <div className="border-t border-border pt-3 grid grid-cols-2 gap-2 text-sm">
                 <div className="rounded-xl bg-emerald-50 p-2.5">
-                  <p className="text-[10px] text-emerald-700">Yishyuye nonaha</p>
+                  <p className="text-[11px] text-emerald-700">Yishyuye nonaha</p>
                   <p className="font-bold text-emerald-800">
                     {formatCurrency(Math.min(paidNow, orderTotal))}
                   </p>
                 </div>
                 <div className="rounded-xl bg-amber-50 p-2.5">
-                  <p className="text-[10px] text-amber-700">
+                  <p className="text-[11px] text-amber-700">
                     {remaining > 0 ? "Ideni" : "Gusubiza"}
                   </p>
                   <p className="font-bold text-amber-800">

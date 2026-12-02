@@ -47,7 +47,7 @@ export function DownloadCenter() {
                   <path d="M150.37 130.25c-2.45 5.66-5.35 10.87-8.71 15.66-4.58 6.53-8.33 11.05-11.22 13.56-4.48 4.12-9.28 6.23-14.42 6.35-3.69 0-8.14-1.05-13.32-3.18-5.19-2.12-9.97-3.17-14.34-3.17-4.58 0-9.49 1.05-14.75 3.17-5.26 2.13-9.5 3.24-12.74 3.35-4.35.13-9.16-1.9-14.42-6.08-3.69-3.08-7.66-7.85-11.9-14.34-6.3-9.74-11.2-20.89-14.7-33.44-3.5-12.56-5.25-24.3-5.25-35.24 0-14.07 3.5-25.75 10.5-35.05 7-9.3 15.82-14.05 26.47-14.25 4.9 0 10.27 1.25 16.12 3.75 5.85 2.5 9.77 3.75 11.75 3.75 1.74 0 5.76-1.29 12.06-3.87 6.3-2.58 11.8-3.72 16.5-3.41 12.55.76 22.42 5.37 29.62 13.84-11.08 6.74-16.51 16.03-16.3 27.87.21 9.35 3.86 17.15 10.95 23.4 7.09 6.25 15.54 9.8 25.35 10.66-2.5 7.4-5.38 14.67-8.65 21.82zM119.22 31.85c0-7.07 2.61-13.78 7.82-20.13 5.22-6.35 11.74-10.25 19.58-11.72.33 1.09.5 2.07.5 2.94 0 6.96-2.67 13.6-8.02 19.93-5.34 6.32-11.74 10.23-19.19 11.73-.22-.98-.44-1.93-.69-2.85v.1z" />
                 </svg>
               </div>
-              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-50 text-[#0B3FCC] border border-blue-200">
+              <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-blue-50 text-[#0B3FCC] border border-blue-200">
                 iOS 15.0+
               </span>
             </div>
@@ -89,7 +89,7 @@ export function DownloadCenter() {
                   <path fill="#34A853" d="M356.2 165.2L87.6 17.6C71.2 8.4 56.6 9.4 47.8 18.8L275 246l81.2-80.8z" />
                 </svg>
               </div>
-              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+              <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
                 Android 8.0+
               </span>
             </div>
@@ -128,7 +128,7 @@ export function DownloadCenter() {
                   <path d="M0 12.402l35.689-4.86.016 34.423-35.67.203zm35.67 33.529l.028 34.453L.028 75.48.016 45.719zm4.326-39.027L87.914 0v41.527l-47.918.378zm47.929 44.925v41.77L39.996 81.02V46.685z" />
                 </svg>
               </div>
-              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-50 text-[#0B3FCC] border border-blue-200 uppercase">
+              <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-blue-50 text-[#0B3FCC] border border-blue-200 uppercase">
                 {t("WEB-142" as CatalogueId)}
               </span>
             </div>
@@ -164,7 +164,7 @@ export function DownloadCenter() {
               <div className="w-12 h-12 rounded-2xl bg-slate-100 text-slate-900 flex items-center justify-center shadow-xs border border-slate-200">
                 <Laptop size={22} />
               </div>
-              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 border border-slate-200">
+              <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 border border-slate-200">
                 Apple Silicon & Intel
               </span>
             </div>
@@ -200,7 +200,7 @@ export function DownloadCenter() {
               <div className="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center shadow-xs border border-emerald-200">
                 <Zap size={22} />
               </div>
-              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+              <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
                 {t("WEB-137" as CatalogueId)}
               </span>
             </div>
@@ -239,7 +239,7 @@ export function DownloadCenter() {
         <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-6 shadow-xs flex flex-col justify-between">
           <div className="space-y-3">
             <div className="flex items-center justify-between">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
                 {t("WEB-139" as CatalogueId)}
               </span>
               <QrCode size={18} className="text-slate-500" />

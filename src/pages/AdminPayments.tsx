@@ -203,7 +203,7 @@ const AdminPaymentsPage = () => {
                   RWF {Number(p.amount).toLocaleString()} · {p.plan_tier}
                 </p>
                 <span
-                  className={`text-[10px] font-bold uppercase tracking-wide px-2 py-0.5 rounded-full ${statusTone(
+                  className={`text-[11px] font-bold uppercase tracking-wide px-2 py-0.5 rounded-full ${statusTone(
                     p.status
                   )}`}
                 >
@@ -219,7 +219,7 @@ const AdminPaymentsPage = () => {
                   Provider tx: {p.external_transaction_id}
                 </p>
               )}
-              <p className="text-[10px] text-muted-foreground">
+              <p className="text-[11px] text-muted-foreground">
                 {new Date(p.created_at).toLocaleString()} · {ageMin}m ago
                 {p.verified_at
                   ? ` · verified ${new Date(p.verified_at).toLocaleString()}`
