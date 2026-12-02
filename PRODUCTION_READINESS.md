@@ -181,7 +181,7 @@ Before/after screenshots (375 px, same journey on both builds):
 
 ---
 
-## 6. Test results (run 2 December 2026, Node 22, Chromium via Playwright)
+## 6. Round 2 test results (run 2 December 2026, Node 22, Chromium via Playwright)
 
 | Check | Before | After |
 |---|---|---|
@@ -210,17 +210,19 @@ the live Supabase project.
 
 ## 7. Performance (measured with `vite build`)
 
-| Metric | Before | After |
-|---|---|---|
-| `dist/` (web deploy and native bundle) | 112 MB | 15 MB |
-| Main JS chunk | 687 kB (224 kB gzip) | 583 kB (201 kB gzip) |
-| Landing page on native startup | in main chunk | not loaded |
-| Service-worker precache | 4.31 MB | 3.99 MB |
-| Spreadsheet import code | 352 kB (`xlsx`) | 22 kB (`fflate` + reader), loaded on demand |
+| Metric | Original baseline | After round 2 | Current launch branch |
+|---|---|---|---|
+| `dist/` (web deploy and native bundle) | 112 MB | 15 MB | 17 MB |
+| Main JS chunk | 687 kB (224 kB gzip) | 583 kB (201 kB gzip) | 654.52 kB (220.18 kB gzip) |
+| Landing page on native startup | in main chunk | not loaded | not loaded |
+| Service-worker precache | 4.31 MB | 3.99 MB | 4,052.76 KiB |
+| Spreadsheet import code | 352 kB (`xlsx`) | 22 kB | 22 kB (`fflate` + reader), loaded on demand |
 
-Remaining weight: `react-router` and `dexie` dominate the main chunk; PDF
-libraries (≈1 MB) and `xlsx` (350 kB) are already lazy. No device timing was
-measured.
+The current build passes but Vite warns that the 654.52 kB main JS chunk and
+628.11 kB PDF vendor chunk exceed its 600 kB warning threshold. The PDF chunk
+is split from the main bundle. Device timing and performance on slow networks
+were not measured; review further code splitting before release if profiling
+shows a real-device impact.
 
 ---
 
@@ -319,7 +321,7 @@ the iOS 26 SDK since April 2026.
 
 ---
 
-## 11. Ratings (out of 10, evidence in §§3–8)
+## 11. Ratings (out of 10, evidence in §§3–8 and the launch-pass results below)
 
 | Category | Before | After | Basis |
 |---|---|---|---|
@@ -329,7 +331,7 @@ the iOS 26 SDK since April 2026.
 | Functionality | 5 | 7.5 | core sale, stock, settings and deletion flows verified in a browser |
 | Code quality | 4 | 8 | strict TypeScript; date-format regression tests; targeted color literals replaced with shared tokens; 11 brand/payment literals remain in the reviewed shared-render set |
 | Security | 6 | 7.5 | 0 production advisories, fail-closed test payments, raw-body webhook; live database not verified |
-| Performance | 5 | 7 | bundle 112 → 15 MB, main chunk −15%, import code 352 → 22 kB; no device timings |
+| Performance | 5 | 7 | bundle 112 → 17 MB, main chunk 687 → 654.52 kB, import code 352 → 22 kB; current build warns on >600 kB chunks; no device timings |
 | Accessibility | 4 | 7.5 | zoom, labels, names, contrast, text size, and 44 px targets; no screen-reader testing |
 | Mobile compatibility | 5 (web at phone width) · **unverified** on devices | 8 (web at 360–375 px) · **unverified** on devices | shop-owner screens and marketing headers checked in Chromium; no native emulator, simulator, or device run |
 | Production readiness | 4 | 6.5 | CI, store assets, drafts, localization, and owner runbook prepared; production configuration, native/device validation, and approvals remain |
@@ -370,7 +372,9 @@ Verification performed for this pass:
 
 - `npm run verify` — pass: typecheck, lint, 43 test files / 280 tests, and
   production build. Main JS output is 654.52 kB (220.18 kB gzip); the existing
-  PDF vendor chunk is 628.11 kB (186.53 kB gzip).
+  PDF vendor chunk is 628.11 kB (186.53 kB gzip). Vite warns that both exceed
+  the 600 kB chunk-size threshold; the build still passes. The generated `dist/`
+  directory is 17 MB.
 - `node scripts/verify-i18n.js` — exit 0; 103 existing visible raw-string
   warnings remain outside the localized copy covered above.
 - `git diff --check` — pass.
@@ -390,6 +394,8 @@ Still unverified or blocked:
 - Public web deployment and HTTPS legal/account-deletion URLs.
 - Physical Android/iPhone shop-day behavior, offline sync, assistive
   technology, native screenshots, native signing, and iPad support decision.
+- Real-device performance; the current main and PDF chunks exceed Vite's 600 kB
+  warning threshold, so profile on supported devices before release.
 - Final legal/privacy approvals, provider/analytics/retention answers,
   reviewer accounts, and store-console declarations.
 - Store submission or production rollout; neither was performed or authorized.
