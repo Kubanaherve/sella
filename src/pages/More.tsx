@@ -14,6 +14,7 @@ import {
   ShoppingBag,
   Store,
   ExternalLink,
+  BellRing,
 } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
 import { useAuth } from "@/contexts/AuthContext";
@@ -22,7 +23,7 @@ import { useAccountStatus } from "@/contexts/AccountStatusContext";
 import { hapticLight } from "@/lib/haptics";
 import { accessLabel } from "@/lib/entitlements";
 import { BrandMark } from "@/components/BrandMark";
-import { ThemeToggle } from "@/components/ThemeToggle";
+import { ui } from "@/lib/uiLang";
 import { labels } from "@/lib/kinyarwanda";
 import { LanguagePicker } from "@/components/LanguagePicker";
 import { t } from "@/i18n";
@@ -147,10 +148,12 @@ const MorePage = () => {
       hide: !isSuperAdmin,
     },
     {
-      icon: Bell,
-      label: "Notifications",
+      icon: BellRing,
+      label: ui("Amatangazo ya konti", "Account notifications"),
+      hint: ui("Ifatabuguzi, kwishyura no kumenyeshwa kuri telefoni", "Billing, payments and phone alerts"),
       path: "/notifications",
-      hide: false,
+      // Billing notifications come from the cloud account only.
+      hide: mode !== "cloud",
     },
     {
       icon: LogOut,
@@ -187,15 +190,6 @@ const MorePage = () => {
           </div>
         </div>
 
-        <div className="sella-list-card p-3 space-y-2">
-          <p className="px-1 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-            Appearance
-          </p>
-          <ThemeToggle />
-          <p className="px-1 text-[11px] text-muted-foreground">
-            Manual glass light/dark — does not follow your phone system theme.
-          </p>
-        </div>
         </div>
 
         <div className="sella-list-card sella-settings-list p-0 divide-y divide-border/60">

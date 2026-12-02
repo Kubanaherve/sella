@@ -786,18 +786,12 @@ const DebtsPage = () => {
             </p>
           </div>
           <div className="relative z-10 flex items-center gap-3">
-            <button
-              type="button"
-              onClick={() => void openPdfPreview()}
-              disabled={isDownloading}
-              className="flex items-center gap-1 text-xs text-white/90 hover:text-white transition-colors bg-white/15 rounded-full px-2.5 py-1.5 border border-white/20 backdrop-blur-md"
-              title="Reba PDF mbere"
+            {/* The header already has the PDF action; a second identical button here was noise. */}
+            <div
+              className="flex items-center gap-1 text-white/85"
+              aria-label={ui(`Abakiriya ${customers.length}`, `${customers.length} customers`)}
             >
-              <FileText size={14} />
-              <span className="text-[11px]">PDF</span>
-            </button>
-            <div className="flex items-center gap-1 text-white/85">
-              <Users size={16} />
+              <Users size={16} aria-hidden="true" />
               <span className="text-sm">{customers.length}</span>
             </div>
           </div>

@@ -70,6 +70,8 @@ export default function LandingPage() {
   const [activeScreen, setActiveScreen] = useState<ScreenId>("pos");
   const native = isNativeApp();
   const storeOffers = resolvePlatformCatalog(platformEnvFromImportMeta(import.meta.env), "web");
+  const androidStoreHref = storeOffers.find((offer) => offer.id === "android")?.href || undefined;
+  const iosStoreHref = storeOffers.find((offer) => offer.id === "ios")?.href || undefined;
 
   return (
     <div
@@ -287,17 +289,15 @@ export default function LandingPage() {
                       </a>
                     </div>
 
-                    {/* Official Google Play & App Store Badges */}
-                    <div className="flex flex-wrap items-center gap-2.5 pt-1">
-                      <GooglePlayBadge
-                        size="sm"
-                        href={storeOffers.find((offer) => offer.id === "android")?.href || undefined}
-                      />
-                      <AppStoreBadge
-                        size="sm"
-                        href={storeOffers.find((offer) => offer.id === "ios")?.href || undefined}
-                      />
-                    </div>
+                    {/* Store badges only once a real listing exists. Disabled
+                        "Coming soon" buttons above the fold read as unfinished;
+                        the download section below still lists each platform. */}
+                    {(androidStoreHref || iosStoreHref) && (
+                      <div className="flex flex-wrap items-center gap-2.5 pt-1">
+                        {androidStoreHref && <GooglePlayBadge size="sm" href={androidStoreHref} />}
+                        {iosStoreHref && <AppStoreBadge size="sm" href={iosStoreHref} />}
+                      </div>
+                    )}
                   </div>
                 )}
 

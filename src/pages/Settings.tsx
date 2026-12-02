@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import {
   ArrowLeft,
@@ -18,26 +18,45 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useAuth } from "@/contexts/AuthContext";
-import { getSupabase } from "@/integrations/supabase/client";
 import { deleteAccountRemote } from "@/services/billing";
 import { clearAppUnlock } from "@/lib/appUnlock";
 import { removeRememberedAccount } from "@/lib/rememberedAccounts";
 import { notify } from "@/lib/notify";
 import { ui } from "@/lib/uiLang";
+import { getAppLanguage } from "@/lib/appLanguage";
 import { businessCategoryLabel } from "@/lib/businessCategories";
 import { useOwnerPin } from "@/hooks/useOwnerPin";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 
 export default function SettingsPage() {
   const navigate = useNavigate();
   const { profile, user, logout, refreshProfile, mode } = useAuth();
   const { askOwnerPin, ownerPinDialog } = useOwnerPin();
 
-  const [ownerName, setOwnerName] = useState(
-    (profile && "owner_name" in profile && profile.owner_name) || ""
-  );
-  const [businessName, setBusinessName] = useState(
-    (profile && "business_name" in profile && profile.business_name) || ""
-  );
+
+  // The profile often arrives after first render (refresh, deep link, slow
+  // network). Fill the form when it does, unless the owner already typed.
+  const editedRef = useRef(false);
+  const profileOwnerName =
+    (profile && "owner_name" in profile && profile.owner_name) ||
+    // Local shops created before owner_name was stored keep it in display_name.
+    (profile && "display_name" in profile && profile.display_name) ||
+    "";
+  const profileBusinessName = (profile && "business_name" in profile && profile.business_name) || "";
+  const [ownerName, setOwnerName] = useState(profileOwnerName);
+  const [businessName, setBusinessName] = useState(profileBusinessName);
+  useEffect(() => {
+    if (editedRef.current) return;
+    setOwnerName(profileOwnerName);
+    setBusinessName(profileBusinessName);
+  }, [profileOwnerName, profileBusinessName]);
 
   const [saving, setSaving] = useState(false);
   const [copiedCode, setCopiedCode] = useState(false);
@@ -82,20 +101,13 @@ export default function SettingsPage() {
 
     setSaving(true);
     try {
-      const sb = getSupabase();
-      const { data: authUser } = await sb.auth.getUser();
-      if (!authUser.user) throw new Error("Authentication required");
-
-      const { error } = await sb
-        .from("profiles")
-        .update({
-          owner_name: ownerName.trim(),
-          business_name: businessName.trim(),
-        })
-        .eq("user_id", authUser.user.id);
-
-      if (error) throw error;
-
+      // Data layer picks cloud or local; the raw Supabase call failed in local mode.
+      const { updateStoreProfile } = await import("@/db/api");
+      await updateStoreProfile({
+        owner_name: ownerName.trim(),
+        business_name: businessName.trim(),
+      });
+      editedRef.current = false;
       await refreshProfile();
       notify.success(ui("Umwirondoro w'iduka wahinduwe", "Shop profile updated"));
     } catch (err: unknown) {
@@ -158,13 +170,14 @@ export default function SettingsPage() {
           <div className="flex items-center gap-4">
             <Link
               to="/dashboard"
-              className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#6B7280] hover:text-[#111827] transition-colors"
+              className="inline-flex items-center justify-center gap-1.5 min-h-11 min-w-11 -ml-2 px-2 rounded-lg text-xs font-semibold text-[#6B7280] hover:text-[#111827] transition-colors"
+              aria-label={ui("Subira ku Dashboard", "Back to Dashboard")}
             >
-              <ArrowLeft size={16} />
-              <span>{ui("Subira ku Dashboard", "Back to Dashboard")}</span>
+              <ArrowLeft size={18} aria-hidden="true" />
+              <span className="sr-only sm:not-sr-only">{ui("Subira ku Dashboard", "Back to Dashboard")}</span>
             </Link>
-            <span className="text-[#E5E7EB]">/</span>
-            <span className="text-sm font-bold text-[#0F172A]">{ui("Igenamiterere", "Account Settings")}</span>
+            <span className="hidden sm:inline text-[#E5E7EB]" aria-hidden="true">/</span>
+            <span className="text-sm font-bold text-[#0F172A]">{ui("Igenamiterere", "Account settings")}</span>
           </div>
 
           <Link
@@ -195,32 +208,32 @@ export default function SettingsPage() {
               to="/login"
               className="px-4 py-2 bg-[#0F172A] hover:bg-[#1E293B] text-white font-semibold rounded-lg shrink-0 shadow-xs"
             >
-              Sign In
+              {ui("Injira", "Sign in")}
             </Link>
           </div>
         )}
 
         {/* Profile Card */}
         <div className="bg-white rounded-2xl border border-[#E5E7EB] p-6 sm:p-8 shadow-xs space-y-6">
-          <div className="flex items-center justify-between pb-4 border-b border-[#E5E7EB]">
+          <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-[#E5E7EB]">
             <div>
-              <h2 className="text-base font-bold text-[#0F172A]">Shop Information</h2>
+              <h2 className="text-base font-bold text-[#0F172A]">{ui("Amakuru y'iduka", "Shop information")}</h2>
               <p className="text-xs text-[#6B7280]">
-                Public and administrative identity for your retail business.
+                {ui("Izina n'amakuru abakiriya n'abakozi babona.", "The name and details customers and staff see.")}
               </p>
             </div>
 
             {shopCode && (
               <div className="flex items-center gap-2">
                 <div className="text-right">
-                  <div className="text-[10px] font-semibold uppercase text-[#6B7280]">Shop Code</div>
-                  <div className="text-sm font-mono font-bold text-[#0F172A]">{shopCode}</div>
+                  <div className="text-[11px] font-semibold uppercase text-[#6B7280]">{ui("Kode y'iduka", "Shop code")}</div>
+                  <div className="text-sm font-mono font-bold text-[#0F172A] whitespace-nowrap">{shopCode}</div>
                 </div>
                 <button
                   type="button"
                   onClick={handleCopyCode}
-                  className="p-2 rounded-lg border border-[#E5E7EB] hover:bg-[#FAFAFA] text-[#6B7280] hover:text-[#111827] transition-colors"
-                  aria-label="Copy shop code"
+                  className="min-h-11 min-w-11 inline-flex items-center justify-center rounded-lg border border-[#E5E7EB] hover:bg-[#FAFAFA] text-[#6B7280] hover:text-[#111827] transition-colors"
+                  aria-label={ui("Koporora kode y'iduka", "Copy shop code")}
                 >
                   {copiedCode ? <Check size={16} className="text-emerald-600" /> : <Copy size={16} />}
                 </button>
@@ -232,14 +245,17 @@ export default function SettingsPage() {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="space-y-1.5">
                 <label className="block text-xs font-semibold text-[#111827]">
-                  Shop / Business Name
+                  {ui("Izina ry'iduka", "Shop / Business Name")}
                 </label>
                 <div className="relative">
                   <Store className="absolute left-3.5 top-3 text-[#6B7280]" size={16} />
                   <Input
                     type="text"
                     value={businessName}
-                    onChange={(e) => setBusinessName(e.target.value)}
+                    onChange={(e) => {
+                      editedRef.current = true;
+                      setBusinessName(e.target.value);
+                    }}
                     className="pl-10 h-11 text-sm bg-white border-[#E5E7EB] rounded-xl focus-visible:ring-1 focus-visible:ring-[#0F172A]"
                     disabled={saving}
                     required
@@ -249,14 +265,17 @@ export default function SettingsPage() {
 
               <div className="space-y-1.5">
                 <label className="block text-xs font-semibold text-[#111827]">
-                  Owner / Manager Name
+                  {ui("Amazina ya nyir'iduka", "Owner / Manager Name")}
                 </label>
                 <div className="relative">
                   <User className="absolute left-3.5 top-3 text-[#6B7280]" size={16} />
                   <Input
                     type="text"
                     value={ownerName}
-                    onChange={(e) => setOwnerName(e.target.value)}
+                    onChange={(e) => {
+                      editedRef.current = true;
+                      setOwnerName(e.target.value);
+                    }}
                     className="pl-10 h-11 text-sm bg-white border-[#E5E7EB] rounded-xl focus-visible:ring-1 focus-visible:ring-[#0F172A]"
                     disabled={saving}
                     required
@@ -268,7 +287,7 @@ export default function SettingsPage() {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="space-y-1.5">
                 <label className="block text-xs font-semibold text-[#111827]">
-                  Registered Phone Number
+                  {ui("Telefoni yanditse", "Registered Phone Number")}
                 </label>
                 <div className="relative">
                   <Phone className="absolute left-3.5 top-3 text-[#6B7280]" size={16} />
@@ -283,7 +302,7 @@ export default function SettingsPage() {
 
               <div className="space-y-1.5">
                 <label className="block text-xs font-semibold text-[#111827]">
-                  Registered Email Address
+                  {ui("Imeyili yanditse", "Registered Email Address")}
                 </label>
                 <div className="relative">
                   <Mail className="absolute left-3.5 top-3 text-[#6B7280]" size={16} />
@@ -299,10 +318,10 @@ export default function SettingsPage() {
 
             <div className="space-y-1.5">
               <label className="block text-xs font-semibold text-[#111827]">
-                Commercial Sector / Category
+                {ui("Icyiciro cy'ubucuruzi", "Commercial Sector / Category")}
               </label>
               <div className="p-3 rounded-xl bg-[#FAFAFA] border border-[#E5E7EB] text-xs font-medium text-[#111827]">
-                {businessCategoryLabel(category, "en")}
+                {businessCategoryLabel(category, getAppLanguage() === "en" ? "en" : "rw")}
               </div>
             </div>
 
@@ -315,12 +334,12 @@ export default function SettingsPage() {
                 {saving ? (
                   <span className="flex items-center gap-1.5">
                     <Loader2 size={14} className="animate-spin" />
-                    <span>Saving…</span>
+                    <span>{ui("Birabikwa…", "Saving…")}</span>
                   </span>
                 ) : (
                   <span className="flex items-center gap-1.5">
                     <Save size={14} />
-                    <span>Save Changes</span>
+                    <span>{ui("Bika impinduka", "Save changes")}</span>
                   </span>
                 )}
               </Button>
@@ -334,9 +353,9 @@ export default function SettingsPage() {
             to="/receipt-settings"
             className="p-5 rounded-2xl border border-[#E5E7EB] bg-white hover:bg-[#FAFAFA] transition-colors space-y-1.5 block shadow-xs"
           >
-            <div className="font-semibold text-sm text-[#0F172A]">Receipt Customization</div>
+            <div className="font-semibold text-sm text-[#0F172A]">{ui("Resi n'icapiro", "Receipts and printing")}</div>
             <p className="text-xs text-[#6B7280] leading-relaxed">
-              Add your shop logo, footer note, and return policy for printed and digital receipts.
+              {ui("Ikirango, ubutumwa bwo hasi n'amabwiriza yo gusubiza ibicuruzwa kuri resi.", "Logo, footer note and return policy on printed and digital receipts.")}
             </p>
           </Link>
 
@@ -344,9 +363,9 @@ export default function SettingsPage() {
             to="/staff"
             className="p-5 rounded-2xl border border-[#E5E7EB] bg-white hover:bg-[#FAFAFA] transition-colors space-y-1.5 block shadow-xs"
           >
-            <div className="font-semibold text-sm text-[#0F172A]">Staff & Cashier PINs</div>
+            <div className="font-semibold text-sm text-[#0F172A]">{ui("Abakozi na PIN zabo", "Staff and cashier PINs")}</div>
             <p className="text-xs text-[#6B7280] leading-relaxed">
-              Add staff members and set 4-digit PINs for shift registers and cashiers.
+              {ui("Ongeraho abakozi kandi ubahe PIN y'imibare 4.", "Add staff and give each cashier a 4-digit PIN.")}
             </p>
           </Link>
         </div>
@@ -360,13 +379,19 @@ export default function SettingsPage() {
             <div className="space-y-1">
               <h2 className="text-base font-bold text-[#0F172A]">{ui("Siba konti n'amakuru yose", "Delete Account & Erase All Data")}</h2>
               <p className="text-xs text-[#6B7280] leading-relaxed">
-                In compliance with Apple App Store Guideline 5.1.1(v), Google Play Data Safety requirements, and Rwanda Law Nº 058/2021, you can permanently delete your shop account, authentication records, customer credit books, inventory, and sales history directly from this portal.
+                {ui(
+                  "Siba konti y'iduka n'amakuru yose: abakiriya, ideni, ububiko n'amateka y'igurisha.",
+                  "Delete your shop account and everything in it: customers, credit records, stock and sales history."
+                )}
               </p>
             </div>
           </div>
 
           <div className="p-4 rounded-xl bg-red-50 border border-red-200 text-xs text-red-800 leading-relaxed">
-            <strong>Warning:</strong> This action is permanent and immediate. Once deleted, all cloud ledgers, customer records, and receipt histories cannot be recovered.
+            {ui(
+              "Ibi ntibisubizwa inyuma. Amakuru amaze gusibwa ntashobora kugarurwa.",
+              "This cannot be undone. Deleted data cannot be recovered."
+            )}
           </div>
 
           <div className="pt-2 flex justify-end">
@@ -387,72 +412,82 @@ export default function SettingsPage() {
         </section>
       </main>
 
-      {/* Confirmation Modal */}
-      {deleteModalOpen && (
-        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl border border-[#E5E7EB] p-6 max-w-md w-full space-y-4 shadow-xl text-left">
-            <div className="space-y-1">
-              <h3 className="text-lg font-bold text-red-600 flex items-center gap-2">
-                <Trash2 size={18} />
-                <span>Confirm Permanent Deletion</span>
-              </h3>
-              <p className="text-xs text-[#6B7280] leading-relaxed">
-                This will delete your entire shop account (<strong>{businessName || "Shop"}</strong>), all client credit records, inventory items, and transaction logs.
-              </p>
+      {/* Confirmation dialog: Radix gives focus trap, Escape and screen-reader semantics. */}
+      <Dialog
+        open={deleteModalOpen}
+        onOpenChange={(open) => {
+          if (!deleting) setDeleteModalOpen(open);
+        }}
+      >
+        <DialogContent className="max-w-md rounded-2xl">
+          <DialogHeader className="text-left">
+            <DialogTitle className="text-lg font-bold text-red-600 flex items-center gap-2">
+              <Trash2 size={18} aria-hidden="true" />
+              <span>{ui("Emeza gusiba burundu", "Confirm permanent deletion")}</span>
+            </DialogTitle>
+            <DialogDescription className="text-xs text-[#6B7280] leading-relaxed">
+              {ui(
+                `Ibi bisiba konti ya ${businessName || "iduka"}, abakiriya, ideni, ububiko n'amateka y'igurisha.`,
+                `This deletes ${businessName || "your shop"}, its customers, credit records, stock and sales history.`
+              )}
+            </DialogDescription>
+          </DialogHeader>
+
+          {deleteError && (
+            <div role="alert" className="p-3 rounded-xl bg-red-50 border border-red-200 text-xs text-red-700">
+              {deleteError}
+            </div>
+          )}
+
+          <form onSubmit={handlePermanentAccountDeletion} className="space-y-4">
+            <div className="space-y-1.5">
+              <label htmlFor="delete-confirm" className="block text-xs font-semibold text-[#111827]">
+                {ui("Andika", "Type")} <span className="font-mono text-red-600 font-bold">DELETE</span>{" "}
+                {ui("kugira ngo wemeze", "to confirm")}
+              </label>
+              <Input
+                id="delete-confirm"
+                type="text"
+                autoComplete="off"
+                autoCapitalize="characters"
+                placeholder="DELETE"
+                value={deleteConfirmationText}
+                onChange={(e) => setDeleteConfirmationText(e.target.value)}
+                disabled={deleting}
+                className="h-11 text-sm bg-white border-[#E5E7EB] rounded-xl focus-visible:ring-1 focus-visible:ring-red-500 font-mono"
+                required
+              />
             </div>
 
-            {deleteError && (
-              <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-xs text-red-700">
-                {deleteError}
-              </div>
-            )}
-
-            <form onSubmit={handlePermanentAccountDeletion} className="space-y-4">
-              <div className="space-y-1.5">
-                <label className="block text-xs font-semibold text-[#111827]">
-                  Type <span className="font-mono text-red-600 font-bold">DELETE</span> to confirm:
-                </label>
-                <Input
-                  type="text"
-                  placeholder="DELETE"
-                  value={deleteConfirmationText}
-                  onChange={(e) => setDeleteConfirmationText(e.target.value)}
-                  disabled={deleting}
-                  className="h-11 text-sm bg-white border-[#E5E7EB] rounded-xl focus-visible:ring-1 focus-visible:ring-red-500 font-mono"
-                  required
-                />
-              </div>
-
-              <div className="flex justify-end gap-2 pt-2">
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => setDeleteModalOpen(false)}
-                  disabled={deleting}
-                  className="text-xs border-[#E5E7EB] bg-white"
-                >
-                  Cancel
-                </Button>
-                <Button
-                  type="submit"
-                  variant="destructive"
-                  disabled={deleting || deleteConfirmationText.trim().toUpperCase() !== "DELETE"}
-                  className="text-xs font-semibold"
-                >
-                  {deleting ? (
-                    <span className="flex items-center gap-1.5">
-                      <Loader2 size={14} className="animate-spin" />
-                      <span>Erasing all data…</span>
-                    </span>
-                  ) : (
-                    <span>Permanently Erase Everything</span>
-                  )}
-                </Button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
+            <DialogFooter className="gap-2 sm:gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setDeleteModalOpen(false)}
+                disabled={deleting}
+                className="h-11 text-sm border-[#E5E7EB] bg-white"
+              >
+                {ui("Reka", "Cancel")}
+              </Button>
+              <Button
+                type="submit"
+                variant="destructive"
+                disabled={deleting || deleteConfirmationText.trim().toUpperCase() !== "DELETE"}
+                className="h-11 text-sm font-semibold"
+              >
+                {deleting ? (
+                  <span className="flex items-center gap-1.5">
+                    <Loader2 size={14} className="animate-spin" aria-hidden="true" />
+                    <span>{ui("Birasibwa…", "Deleting…")}</span>
+                  </span>
+                ) : (
+                  <span>{ui("Siba burundu", "Delete permanently")}</span>
+                )}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
       {ownerPinDialog}
     </div>
   );

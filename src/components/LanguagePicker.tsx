@@ -1,3 +1,4 @@
+import { GlobalLanguageSwitcher } from "@/components/GlobalLanguageSwitcher";
 import { APP_LANGUAGES } from "@/i18n";
 import { t } from "@/i18n";
 import { useAppLanguage } from "@/i18n/useAppLanguage";
@@ -9,22 +10,9 @@ export function LanguagePicker({ compact = false }: { compact?: boolean }) {
   const choose = (next: AppLanguage) => setAppLanguage(next);
 
   if (compact) {
-    return (
-      <div className="flex flex-wrap justify-end gap-1 max-w-[280px]">
-        {APP_LANGUAGES.map((item) => (
-          <button
-            key={item.id}
-            type="button"
-            onClick={() => choose(item.id)}
-            className={`text-[10px] px-1.5 py-1 rounded font-bold ${
-              lang === item.id ? "bg-white text-primary" : "text-slate-600"
-            }`}
-          >
-            {item.id.toUpperCase()}
-          </button>
-        ))}
-      </div>
-    );
+    // Ten language codes in a row wrapped awkwardly and were ~20px tap
+    // targets. The dropdown shows full names and has a 36px target.
+    return <GlobalLanguageSwitcher />;
   }
 
   return (

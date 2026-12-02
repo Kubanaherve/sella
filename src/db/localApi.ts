@@ -117,6 +117,7 @@ export async function signupLocal(input: {
     phone: input.phone.trim(),
     phone_normalized,
     display_name: input.displayName.trim(),
+    owner_name: input.displayName.trim(),
     business_name: businessName,
     email,
     email_normalized: email,

@@ -395,8 +395,10 @@
     @apply relative flex flex-col items-center justify-center gap-1 text-[11px] font-medium tracking-tight text-neutral-500 hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-neutral-100;
     min-height: 44px; /* Accessible 44px touch target */
     border-radius: 0.75rem;
-    padding: 0.25rem 0.5rem;
-    transition: all 150ms ease;
+    /* Narrow side padding: five Kinyarwanda labels must fit at 360px. */
+    padding: 0.25rem 0.125rem;
+    min-width: 0;
+    transition: background-color 150ms ease, color 150ms ease, transform 150ms ease;
   }
 
   .sella-tab:active {
@@ -408,7 +410,7 @@
   }
 
   .sella-tab-active {
-    @apply text-primary font-semibold;
+    @apply text-primary;
     background: #F4F4F5;
   }
 

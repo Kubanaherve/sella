@@ -128,7 +128,7 @@ export default function SignupPage() {
   return (
     <div className="min-h-screen bg-[#FAFAFA] text-slate-900 flex flex-col justify-center py-12 sm:px-6 lg:px-8 selection:bg-[#0B3FCC] selection:text-white font-sans">
       <div className="sm:mx-auto sm:w-full sm:max-w-md text-center space-y-2">
-        <Link to="/" className="inline-flex items-center gap-2 mb-2" aria-label="Sella">
+        <Link to="/" className="flex w-fit mx-auto items-center gap-2 mb-3" aria-label="Sella">
           <BrandMark variant="icon" size="sm" framed={false} />
           <span className="text-2xl font-bold tracking-tight text-slate-900">Sella</span>
         </Link>
@@ -333,11 +333,11 @@ export default function SignupPage() {
         <div className="mt-6 text-center text-xs text-slate-500">
           {rw ? "Ufunguye konti, wemera " : "By creating an account, you agree to Sella's "}
           <Link to="/terms" className="text-slate-700 underline">
-            Terms of Service
+            {rw ? "Amabwiriza yo gukoresha" : "Terms of Service"}
           </Link>{" "}
-          and{" "}
+          {rw ? "n'" : "and"}{" "}
           <Link to="/privacy" className="text-slate-700 underline">
-            Privacy Policy
+            {rw ? "Politiki y'ibanga" : "Privacy Policy"}
           </Link>
           .
         </div>
