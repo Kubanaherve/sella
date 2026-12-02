@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!--
+	  DRAFT ONLY — owner/build review required before submission.
+	  Empty values below mirror the checked Capacitor/Cordova vendor manifests;
+	  they are not a claim that the complete Sella app collects no data.
+	  Review all app/webview data flows, transitive SDKs and the release archive.
+	-->
+	<key>NSPrivacyAccessedAPITypes</key>
+	<array/>
+	<!-- TODO(owner): audit all linked SDKs and confirm any required-reason APIs. -->
+	<key>NSPrivacyCollectedDataTypes</key>
+	<array/>
+	<!-- TODO(owner): add verified app/SDK data declarations; do not treat [] as final. -->
+	<key>NSPrivacyTracking</key>
+	<false/>
+	<!-- TODO(owner): confirm tracking status; the false value is provisional, not verified. -->
+	<key>NSPrivacyTrackingDomains</key>
+	<array/>
+	<!-- TODO(owner): confirm tracking domains against the shipped configuration. -->
+</dict>
+</plist>
