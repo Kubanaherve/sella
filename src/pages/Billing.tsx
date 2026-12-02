@@ -11,9 +11,23 @@ import { listMyPayments, type BillingHistoryRow } from "@/services/billing";
 import { downloadInvoicePdf } from "@/lib/invoicePdf";
 import { buildSubscriptionReceipt } from "@/lib/subscriptionReceipt";
 import { AccountStatusModal } from "@/components/AccountStatusModal";
+import { AccountHeader } from "@/components/account/AccountHeader";
 import { WebMomoCheckout } from "@/components/payments/WebMomoCheckout";
 import { notify } from "@/lib/notify";
 import { ui } from "@/lib/uiLang";
+import { getAppLanguage } from "@/lib/appLanguage";
+
+function dateLocale(): string {
+  return getAppLanguage() === "en" ? "en-GB" : "fr-RW";
+}
+
+function paymentStatusLabel(status: string): { label: string; className: string } {
+  if (status === "completed")
+    return { label: ui("Byishyuwe", "Paid"), className: "bg-emerald-50 text-emerald-800 border-emerald-200" };
+  if (status === "pending")
+    return { label: ui("Bitegerejwe", "Pending"), className: "bg-amber-50 text-amber-800 border-amber-200" };
+  return { label: ui("Byanze", "Failed"), className: "bg-red-50 text-red-800 border-red-200" };
+}
 
 export default function BillingPage() {
   const navigate = useNavigate();
@@ -66,7 +80,7 @@ export default function BillingPage() {
         (profile && "phone" in profile && profile.phone) || "";
 
       await downloadInvoicePdf(
-        buildSubscriptionReceipt(row, { shopName, ownerName, phone: shopPhone }, "en")
+        buildSubscriptionReceipt(row, { shopName, ownerName, phone: shopPhone }, getAppLanguage() === "en" ? "en" : "rw")
       );
       notify.success(ui("Inyemezabuguzi yamanitswe", "Electronic receipt downloaded"));
     } catch {
@@ -120,28 +134,16 @@ export default function BillingPage() {
   return (
     <div className="min-h-screen bg-[#FAFAFA] text-[#111827] font-sans selection:bg-[#0F172A] selection:text-white">
       {/* Top Header */}
-      <header className="border-b border-[#E5E7EB] bg-white sticky top-0 z-30">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
-          <div className="flex items-center gap-4">
-            <Link
-              to="/dashboard"
-              className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#6B7280] hover:text-[#111827] transition-colors"
-            >
-              <ArrowLeft size={16} />
-              <span>{ui("Subira ku Dashboard", "Back to Dashboard")}</span>
-            </Link>
-            <span className="text-[#E5E7EB]">/</span>
-            <span className="text-sm font-bold text-[#0F172A]">{ui("Kwishyura n'Umwihariko", "Billing & Subscription")}</span>
-          </div>
-
-          <div className="flex items-center gap-3 text-xs">
-            <span className="hidden sm:inline text-[#6B7280]">Signed in as</span>
-            <span className="font-semibold text-[#111827] bg-[#FAFAFA] px-2.5 py-1 rounded-md border border-[#E5E7EB]">
+      <AccountHeader
+        title={ui("Kwishyura n'ifatabuguzi", "Billing and subscription")}
+        right={
+          userEmail ? (
+            <span className="hidden sm:inline font-semibold text-[#111827] bg-[#FAFAFA] px-2.5 py-1 rounded-md border border-[#E5E7EB] max-w-[14rem] truncate">
               {userEmail}
             </span>
-          </div>
-        </div>
-      </header>
+          ) : null
+        }
+      />
 
       <main className="max-w-6xl mx-auto px-4 sm:px-6 py-8 space-y-8">
         {!user && !profile && (
@@ -165,16 +167,16 @@ export default function BillingPage() {
         {/* Account Status Card */}
         <section className="bg-white rounded-2xl border border-[#E5E7EB] p-6 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-6">
           <div className="space-y-2">
-            <div className="flex items-center gap-3">
-              <h1 className="text-xl font-bold tracking-tight text-[#0F172A]">{shopName}</h1>
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+              <h1 className="text-xl font-bold tracking-tight text-[#0F172A] min-w-0 break-words">{shopName}</h1>
               {shopCode && (
-                <span className="text-xs font-mono bg-[#FAFAFA] border border-[#E5E7EB] px-2 py-0.5 rounded text-[#6B7280]">
+                <span className="text-xs font-mono whitespace-nowrap bg-[#FAFAFA] border border-[#E5E7EB] px-2 py-0.5 rounded text-[#6B7280]">
                   {shopCode}
                 </span>
               )}
             </div>
             <p className="text-sm text-[#6B7280]">
-              Registered email: <strong className="text-[#111827]">{userEmail}</strong>
+              {ui("Imeyili yanditse:", "Registered email:")} <strong className="text-[#111827]">{userEmail}</strong>
             </p>
           </div>
 
@@ -219,98 +221,82 @@ export default function BillingPage() {
 
         <WebMomoCheckout />
 
-        {/* Subscription & Payment History Table */}
-        <section className="bg-white rounded-2xl border border-[#E5E7EB] p-6 shadow-xs space-y-4">
-          <div className="flex items-center justify-between pb-3 border-b border-[#E5E7EB]">
-            <div>
-              <h2 className="text-base font-bold text-[#0F172A]">Subscription & Payment History</h2>
-              <p className="text-xs text-[#6B7280]">
-                Official records of all transactions processed for this shop account.
-              </p>
-            </div>
-            <span className="text-[11px] font-semibold uppercase tracking-wider text-[#6B7280]">
-              Audited Ledger
-            </span>
+        {/* Subscription payment history: a stacked list reads well at phone width. */}
+        <section className="bg-white rounded-2xl border border-[#E5E7EB] p-4 sm:p-6 shadow-xs space-y-3">
+          <div className="pb-3 border-b border-[#E5E7EB]">
+            <h2 className="text-base font-bold text-[#0F172A]">
+              {ui("Amateka yo kwishyura ifatabuguzi", "Subscription payment history")}
+            </h2>
+            <p className="text-xs text-[#6B7280]">
+              {ui(
+                "Ubwishyu bwose bwa Sella bwakozwe n'iri duka.",
+                "Every Sella payment made for this shop."
+              )}
+            </p>
           </div>
 
           {loadingPayments ? (
-            <div className="py-8 text-center text-xs text-[#6B7280] flex items-center justify-center gap-2">
-              <Loader2 size={16} className="animate-spin" />
-              <span>Loading payment history…</span>
+            <div className="py-8 text-center text-xs text-[#6B7280] flex items-center justify-center gap-2" role="status">
+              <Loader2 size={16} className="animate-spin" aria-hidden="true" />
+              <span>{ui("Birimo gufungura…", "Loading payment history…")}</span>
             </div>
           ) : !payments || payments.length === 0 ? (
             <div className="py-8 text-center text-xs text-[#6B7280]">
-              No payments recorded yet. Upgrading will log your transaction reference here.
+              {ui(
+                "Nta bwishyu burabaho. Nyuma yo kwishyura, referansi yabwo izagaragara hano.",
+                "No payments yet. After you pay, the reference will appear here."
+              )}
             </div>
           ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs">
-                <thead>
-                  <tr className="border-b border-[#E5E7EB] text-[#6B7280]">
-                    <th className="pb-3 font-semibold">Date</th>
-                    <th className="pb-3 font-semibold">Reference</th>
-                    <th className="pb-3 font-semibold">Method</th>
-                    <th className="pb-3 font-semibold">Amount</th>
-                    <th className="pb-3 font-semibold">Status</th>
-                    <th className="pb-3 font-semibold text-right">Receipt</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-[#E5E7EB]">
-                  {payments.map((p) => (
-                    <tr key={p.id} className="hover:bg-[#FAFAFA] transition-colors">
-                      <td className="py-3 text-[#111827]">
-                        {new Date(p.created_at).toLocaleDateString("en-GB", {
-                          day: "numeric",
-                          month: "short",
-                          year: "numeric",
-                        })}
-                      </td>
-                      <td className="py-3 font-mono text-[#6B7280] text-[11px]">
-                        {p.reference_id || p.id.slice(0, 8)}
-                      </td>
-                      <td className="py-3 text-[#111827] uppercase">
-                        {p.payment_method.replace(/_/g, " ")}
-                      </td>
-                      <td className="py-3 font-semibold text-[#0F172A]">
-                        {formatRwf(p.amount)}
-                      </td>
-                      <td className="py-3">
+            <ul className="divide-y divide-[#E5E7EB]">
+              {payments.map((p) => {
+                const status = paymentStatusLabel(p.status);
+                return (
+                  <li key={p.id} className="py-3 flex items-center gap-3">
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-baseline justify-between gap-3">
+                        <p className="text-sm font-semibold text-[#0F172A] tabular-nums">
+                          {formatRwf(p.amount)}
+                        </p>
+                        <p className="text-xs text-[#6B7280] shrink-0">
+                          {new Date(p.created_at).toLocaleDateString(dateLocale(), {
+                            day: "numeric",
+                            month: "short",
+                            year: "numeric",
+                          })}
+                        </p>
+                      </div>
+                      <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-[#6B7280]">
+                        <span className="uppercase">{p.payment_method.replace(/_/g, " ")}</span>
+                        <span aria-hidden="true">·</span>
+                        <span className="font-mono break-all">{p.reference_id || p.id.slice(0, 8)}</span>
                         <span
-                          className={`px-2 py-0.5 rounded-full text-[11px] font-semibold border ${
-                            p.status === "completed"
-                              ? "bg-emerald-50 text-emerald-800 border-emerald-200"
-                              : p.status === "pending"
-                              ? "bg-amber-50 text-amber-800 border-amber-200"
-                              : "bg-red-50 text-red-800 border-red-200"
-                          }`}
+                          className={`px-2 py-0.5 rounded-full font-semibold border ${status.className}`}
                         >
-                          {p.status}
+                          {status.label}
                         </span>
-                      </td>
-                      <td className="py-3 text-right">
-                        {p.status === "completed" ? (
-                          <button
-                            type="button"
-                            onClick={() => handleDownloadReceipt(p)}
-                            disabled={downloadingId === p.id}
-                            className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#0F172A] hover:underline"
-                          >
-                            {downloadingId === p.id ? (
-                              <Loader2 size={12} className="animate-spin" />
-                            ) : (
-                              <Download size={12} />
-                            )}
-                            <span>PDF</span>
-                          </button>
+                      </div>
+                    </div>
+                    {p.status === "completed" && (
+                      <button
+                        type="button"
+                        onClick={() => handleDownloadReceipt(p)}
+                        disabled={downloadingId === p.id}
+                        className="shrink-0 min-h-11 min-w-11 px-3 inline-flex items-center justify-center gap-1 rounded-xl border border-[#E5E7EB] text-xs font-semibold text-[#0F172A] hover:bg-[#FAFAFA]"
+                        aria-label={ui("Kurura inyemezabwishyu", "Download receipt")}
+                      >
+                        {downloadingId === p.id ? (
+                          <Loader2 size={14} className="animate-spin" aria-hidden="true" />
                         ) : (
-                          <span className="text-[#6B7280]">—</span>
+                          <Download size={14} aria-hidden="true" />
                         )}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                        <span>PDF</span>
+                      </button>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
           )}
         </section>
       </main>

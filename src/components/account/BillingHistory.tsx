@@ -6,6 +6,8 @@ import { downloadInvoicePdf } from "@/lib/invoicePdf";
 import { buildSubscriptionReceipt } from "@/lib/subscriptionReceipt";
 import { Download, FileCheck, Loader2 } from "lucide-react";
 import { toast } from "sonner";
+import { ui } from "@/lib/uiLang";
+import { getAppLanguage } from "@/lib/appLanguage";
 
 export function BillingHistory() {
   const { mode, profile } = useAuth();
@@ -21,7 +23,7 @@ export function BillingHistory() {
         if (!cancelled) setRows(data);
       })
       .catch((err: unknown) => {
-        if (!cancelled) setError(err instanceof Error ? err.message : "Could not load payments");
+        if (!cancelled) setError(err instanceof Error ? err.message : ui("Ntibyakunze gufungura ubwishyu", "Could not load payments"));
       });
     return () => {
       cancelled = true;
@@ -40,12 +42,12 @@ export function BillingHistory() {
         (profile && "phone" in profile && profile.phone) || "";
 
       await downloadInvoicePdf(
-        buildSubscriptionReceipt(row, { shopName, ownerName, phone: shopPhone }, "rw")
+        buildSubscriptionReceipt(row, { shopName, ownerName, phone: shopPhone }, getAppLanguage() === "en" ? "en" : "rw")
       );
-      toast.success("Inyemezabwishyu yakoporowe (Receipt downloaded)");
+      toast.success(ui("Inyemezabwishyu yakuwe", "Receipt downloaded"));
     } catch (err) {
       console.error(err);
-      toast.error("Failed to generate receipt PDF");
+      toast.error(ui("Ntibyakunze gutegura PDF", "Could not create the receipt PDF"));
     } finally {
       setDownloadingId(null);
     }
@@ -54,7 +56,7 @@ export function BillingHistory() {
   return (
     <div className="glass-card rounded-2xl border border-border/60 p-4 space-y-3 text-sm">
       <div className="flex items-center justify-between">
-        <p className="font-semibold">Payment history & receipts</p>
+        <p className="font-semibold">{ui("Amateka yo kwishyura n'inyemezabwishyu", "Payment history and receipts")}</p>
         <span className="text-[11px] uppercase font-bold text-muted-foreground tracking-wider">
           Official Ledger
         </span>
@@ -63,14 +65,14 @@ export function BillingHistory() {
         Completed payments can be downloaded as official electronic receipts for your business records and tax filings.
       </p>
       {mode !== "cloud" && (
-        <p className="text-xs text-muted-foreground">Payment history is stored for cloud accounts.</p>
+        <p className="text-xs text-muted-foreground">{ui("Amateka yo kwishyura abikwa kuri konti zo kuri interineti gusa.", "Payment history is kept for online accounts only.")}</p>
       )}
       {error && <p className="text-xs text-destructive">{error}</p>}
       {mode === "cloud" && rows === null && !error && (
-        <p className="text-xs text-muted-foreground">Loading payments…</p>
+        <p className="text-xs text-muted-foreground">{ui("Birimo gufungura…", "Loading payments…")}</p>
       )}
       {rows && rows.length === 0 && (
-        <p className="text-xs text-muted-foreground">No payments yet.</p>
+        <p className="text-xs text-muted-foreground">{ui("Nta bwishyu burabaho.", "No payments yet.")}</p>
       )}
       {rows && rows.length > 0 && (
         <ul className="space-y-2">
@@ -117,7 +119,7 @@ export function BillingHistory() {
                   ) : (
                     <Download size={13} />
                   )}
-                  <span>Download Official Receipt PDF</span>
+                  <span>{ui("Kurura inyemezabwishyu (PDF)", "Download receipt (PDF)")}</span>
                 </button>
               )}
             </li>
