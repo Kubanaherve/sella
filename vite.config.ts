@@ -292,10 +292,7 @@ export default defineConfig(({ mode }) => ({
           ) {
             return "vendor-pdf";
           }
-          if (
-            id.includes("node_modules/xlsx") ||
-            id.includes("node_modules/papaparse")
-          ) {
+          if (id.includes("node_modules/papaparse")) {
             return "vendor-sheets";
           }
           if (id.includes("node_modules/@supabase")) {
