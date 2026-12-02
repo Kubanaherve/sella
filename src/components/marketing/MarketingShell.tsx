@@ -1,8 +1,7 @@
 import { useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
-import { Menu, Moon, Sun, X } from "lucide-react";
+import { Menu, X } from "lucide-react";
 import { BrandMark } from "@/components/BrandMark";
-import { useTheme } from "@/contexts/ThemeContext";
 import { COMPANY } from "@/lib/company";
 import { MARKETING_PATHS } from "@/lib/site";
 
@@ -16,7 +15,6 @@ const NAV = [
 ] as const;
 
 export function MarketingShell({ children }: { children: ReactNode }) {
-  const { toggleAppearance, isDark } = useTheme();
   const [open, setOpen] = useState(false);
 
   return (
@@ -43,14 +41,6 @@ export function MarketingShell({ children }: { children: ReactNode }) {
           </nav>
 
           <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={toggleAppearance}
-              aria-label={isDark ? "Switch to light theme" : "Switch to dark theme"}
-              className="w-9 h-9 rounded-full flex items-center justify-center border border-slate-200 dark:border-white/10 bg-white/80 dark:bg-white/5 text-slate-700 dark:text-slate-200"
-            >
-              {isDark ? <Sun size={16} className="text-amber-400" /> : <Moon size={16} />}
-            </button>
             <Link to="/login" className="hidden sm:inline text-xs font-semibold px-3 py-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-white/5">
               Sign in
             </Link>
@@ -62,7 +52,7 @@ export function MarketingShell({ children }: { children: ReactNode }) {
             </Link>
             <button
               type="button"
-              className="lg:hidden w-9 h-9 rounded-full border border-slate-200 dark:border-white/10 inline-flex items-center justify-center"
+              className="lg:hidden w-11 h-11 rounded-full border border-slate-200 dark:border-white/10 inline-flex items-center justify-center"
               aria-expanded={open}
               aria-label={open ? "Close menu" : "Open menu"}
               onClick={() => setOpen((v) => !v)}
