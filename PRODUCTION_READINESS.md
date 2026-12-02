@@ -108,7 +108,7 @@ Status: ✅ done · ⚠️ partly done · ⏳ not started · ⛔ needs the owner
 | F11 pinch-zoom blocked | ✅ | `index.html` |
 | F12 dependency advisories | ✅ | 14 → 0; `xlsx` replaced by `src/lib/xlsxReader.ts` (round 2) |
 | F13 dead dark-mode toggle | ✅ | removed (mobile + desktop) |
-| F14 mixed languages | ⚠️ | Signed-in screens fixed (Settings, More, Signup, Billing). The marketing sub-pages (/features, /pricing, …) are still English-only |
+| F14 mixed languages | ✅ | Signed-in screens and marketing routes are bilingual; `src/i18n/catalogue.json`, `src/i18n/locales/rw.json`, and public/marketing shells |
 | F15 tab labels truncated | ✅ | fits at 360 px |
 | F16 signup badge overlap | ✅ | |
 | F17 "Coming soon" above the fold | ✅ | badges appear when a store link is set |
@@ -267,10 +267,10 @@ the iOS 26 SDK since April 2026.
 | Permissions minimal | ✅ (F9) |
 | Privacy policy URL (`/privacy`) public over HTTPS | ⛔ deploy the web app |
 | Account deletion in app and on the web (`/delete-account`) | ✅ code · ⛔ public URL |
-| Data safety form | ⛔ owner (data: phone, e-mail, name, shop sales/customer records; payments via Paypack/Flutterwave on web) |
+| Data safety form | ⚠️ code-evidence draft created in `docs/store/DATA_SAFETY_DRAFT.md` · ⛔ owner verifies deployed flows, provider settings, categories, and final answers |
 | Content rating questionnaire | ⛔ owner |
 | Store listing draft | ✅ `docs/release/store-listings/google-play.md` |
-| Feature graphic 1024×500, phone screenshots | ⛔ owner (see `docs/store/PLAY_ASSETS.md`) |
+| Feature graphic 1024×500, phone screenshots | ✅ prepared locally (4 phone screens + feature graphic; see `store-assets/README.md`) · ⛔ owner review/upload and native-build comparison |
 | Reviewer test account | ⛔ owner creates one in production |
 | Internal testing track | ⛔ owner |
 
@@ -282,9 +282,10 @@ the iOS 26 SDK since April 2026.
 | Build with Xcode 26 / iOS 26 SDK | ⛔ needs a Mac |
 | Usage strings accurate | ✅ (camera/photos only when the user attaches a file) |
 | `ITSAppUsesNonExemptEncryption` | ✅ `false` in Info.plist (HTTPS and SHA-256 only); owner confirms in App Store Connect |
-| Privacy manifest (`PrivacyInfo.xcprivacy`) for the app | ⛔ owner declares collected data; confirm each Capacitor plugin ships its own manifest |
+| Privacy manifest (`PrivacyInfo.xcprivacy`) for the app | ⚠️ provisional plist draft passes syntax validation but is not in the Xcode project · ⛔ owner confirms declarations and each shipped SDK/plugin |
+| App Privacy form | ⚠️ code-evidence draft created in `docs/store/DATA_SAFETY_DRAFT.md` · ⛔ owner verifies final binary, SDKs, and provider configurations |
 | App icon 1024×1024 opaque | ✅ `AppIcon-512@2x.png` is 1024×1024, now without alpha |
-| Screenshots 6.9"/6.5" | ⛔ |
+| Screenshots 6.9"/6.5"/6.1" | ✅ prepared locally · ⛔ compare with final native build; provide 13-inch iPad capture if iPad is supported |
 | Account deletion in app | ✅ |
 | No in-app purchase of digital subscriptions on iOS | ✅ checkout stays on the web (`VITE_IS_NATIVE_APP=true`); owner should confirm this matches App Review guidance for their case |
 | Reviewer demo account and notes | ⛔ |
@@ -294,20 +295,27 @@ the iOS 26 SDK since April 2026.
 
 ## 10. Owner actions (cannot be done from the repository)
 
-1. **Push this branch.** The session could read the public repo but GitHub refused
-   the push (the Claude GitHub App is not installed on `Kubanaherve`). A git
-   bundle with all commits was provided instead (see the session summary).
-2. Redeploy `test-payment-confirm` and set `APP_ENV=production`,
-   `PAYMENT_MODE=live`, `ENABLE_TEST_PAYMENTS=false` on production.
-3. Apply the pending security migrations (`docs/SECURITY_REMEDIATION_PHASE1.md`).
-4. Decide the public business e-mail: `COMPANY.businessEmail` falls back to a
-   personal student address when `VITE_BUSINESS_EMAIL` is not set. Set it in
-   every build.
-5. Tell shops that legacy `.xls` files must be saved as `.xlsx` or CSV before import.
-6. Create signing keys, store accounts, listings, graphics, ratings and data
-   disclosures (§9). Do not invent declarations; describe what the app collects.
-7. Deploy the web app so `/privacy`, `/terms`, `/delete-account` have public URLs.
-8. Test on real Android and iOS devices, including TalkBack and VoiceOver.
+1. Review and merge `feature/store-launch` using the repository's approved
+   workflow. Do not push directly to `main`; no push or deployment was made
+   during this pass.
+2. Complete the staging-first migrations, edge-function deployments, and
+   read-only SQL checks in `docs/release/LAUNCH_RUNBOOK.md`; only then repeat
+   the approved changes in production.
+3. Confirm production payment settings and redeploy `test-payment-confirm`;
+   set `APP_ENV=production`, `PAYMENT_MODE=live`, and
+   `ENABLE_TEST_PAYMENTS=false`.
+4. Approve the legal/privacy wording and the evidence-based Play/App Privacy
+   drafts; resolve the open provider, analytics, retention, and deletion
+   questions before submitting declarations.
+5. Set the real public business e-mail and approved web environment values,
+   deploy the reviewed build, and verify `/privacy`, `/terms`, and
+   `/delete-account` over public HTTPS.
+6. Run the full shop-day test on physical Android and iPhone devices, including
+   offline sync, and resolve failures. Complete signing, internal testing,
+   TestFlight, reviewer access, store declarations, and screenshot/native-build
+   checks.
+7. Approve any store submission or rollout explicitly. Do not invent business
+   details, credentials, signing values, or privacy declarations.
 
 ---
 
@@ -315,13 +323,73 @@ the iOS 26 SDK since April 2026.
 
 | Category | Before | After | Basis |
 |---|---|---|---|
-| UI design | 5 | 7 | black app background, overlaps and clipped controls fixed; still ~750 hard-coded colours and heavy glass styling |
-| User experience | 4 | 7.5 | crash, covered sheets, cash-as-credit, zero-stock import and unreachable landing menu fixed; marketing sub-pages still English |
-| Graphics and branding | 6 | 6 | brand assets unchanged; asset hygiene better; Apple 1024 icon and store graphics still missing |
+| UI design | 5 | 8 | targeted shop-owner screens use semantic tokens; checked at 360/375 px; native rendering remains unverified |
+| User experience | 4 | 8 | core flows and narrow layouts improved; nine marketing routes now support Kinyarwanda and English |
+| Graphics and branding | 6 | 8.5 | 17 store PNGs prepared from the running app and official brand assets; native-build fidelity and owner approval remain |
 | Functionality | 5 | 7.5 | core sale, stock, settings and deletion flows verified in a browser |
-| Code quality | 4 | 7.5 | full `strict` TypeScript at 0 errors, dead code removed, shared helpers tested; ~750 hard-coded colours remain |
+| Code quality | 4 | 8 | strict TypeScript; date-format regression tests; targeted color literals replaced with shared tokens; 11 brand/payment literals remain in the reviewed shared-render set |
 | Security | 6 | 7.5 | 0 production advisories, fail-closed test payments, raw-body webhook; live database not verified |
 | Performance | 5 | 7 | bundle 112 → 15 MB, main chunk −15%, import code 352 → 22 kB; no device timings |
-| Accessibility | 4 | 7 | zoom, labels, names, contrast, text size, 44 px targets; no screen-reader testing |
-| Mobile compatibility | 5 (web at phone width) · **unverified** on devices | 7 (web at 360–375 px) · **unverified** on devices | no emulator or simulator in this environment |
-| Production readiness | 4 | 6 | iOS icon and export flag ready; signing, store graphics, disclosures and deployment remain |
+| Accessibility | 4 | 7.5 | zoom, labels, names, contrast, text size, and 44 px targets; no screen-reader testing |
+| Mobile compatibility | 5 (web at phone width) · **unverified** on devices | 8 (web at 360–375 px) · **unverified** on devices | shop-owner screens and marketing headers checked in Chromium; no native emulator, simulator, or device run |
+| Production readiness | 4 | 6.5 | CI, store assets, drafts, localization, and owner runbook prepared; production configuration, native/device validation, and approvals remain |
+
+### Launch-readiness pass — 2 December 2026
+
+The ratings above are repository-preparation scores, not release approval. A
+10 means the item has been verified for release; a high score does not waive
+the owner actions below or in the runbook.
+
+Completed in this pass:
+
+- Added `.github/workflows/ci.yml` for pull requests and pushes to `main`, using
+  Node 22/npm caching and the typecheck, lint, test, build, and i18n checks.
+- Created 17 RGB PNG store assets: four 1080×1920 Google Play phone screens,
+  one 1024×500 feature graphic, and four-screen sets at Apple's 6.9", 6.5",
+  and 6.1" Dynamic Island sizes. File dimensions and byte sizes are recorded
+  in `store-assets/README.md`. These are responsive web captures, not native
+  binary screenshots.
+- Added code-evidence drafts for Google Play Data Safety and Apple App Privacy,
+  plus a provisional `ios/App/App/PrivacyInfo.xcprivacy`. The manifest was
+  syntax-checked and deliberately not added to the Xcode project.
+- Localized `/features`, `/benefits`, `/how-it-works`, `/pricing`, `/download`,
+  `/about`, `/contact`, `/support`, `/faq`, and the marketing shells for
+  Kinyarwanda and English. `node scripts/verify-i18n.js` exits successfully;
+  it still reports 103 raw-string warnings elsewhere in the repository.
+- Replaced literal colors with semantic design tokens on the targeted owner
+  screens; the eight page files' 149 hex literals are now zero, and the
+  directly rendered shared-component set was reduced from 236 to 11 remaining
+  brand/payment literals.
+- Added explicit Kinyarwanda date labels and regression tests, shortened the
+  narrow-screen debts heading, and removed root `app.json`, which shadowed the
+  `/app` entry screen when served by Vite.
+- Added the owner-facing, ordered release steps and current official store
+  requirement sources in `docs/release/LAUNCH_RUNBOOK.md`.
+
+Verification performed for this pass:
+
+- `npm run verify` — pass: typecheck, lint, 43 test files / 280 tests, and
+  production build. Main JS output is 654.52 kB (220.18 kB gzip); the existing
+  PDF vendor chunk is 628.11 kB (186.53 kB gzip).
+- `node scripts/verify-i18n.js` — exit 0; 103 existing visible raw-string
+  warnings remain outside the localized copy covered above.
+- `git diff --check` — pass.
+- Playwright/Chromium — all nine marketing routes rendered in both `rw` and
+  `en`; `/features`, `/pricing`, `/download`, and `/contact` were checked at
+  360 px and 375 px with no horizontal overflow. Language controls and the
+  public-shell menu button measured at least 44 px. `/app` loaded the shop
+  entry screen after removing the conflicting root JSON file.
+- The eight populated owner screens were previously checked at 360 px and
+  375 px with no horizontal overflow or browser errors; no production backend
+  or credentials were used.
+
+Still unverified or blocked:
+
+- Staging and production database state, security migrations, edge-function
+  configuration, and live payment mode; no backend changes were made.
+- Public web deployment and HTTPS legal/account-deletion URLs.
+- Physical Android/iPhone shop-day behavior, offline sync, assistive
+  technology, native screenshots, native signing, and iPad support decision.
+- Final legal/privacy approvals, provider/analytics/retention answers,
+  reviewer accounts, and store-console declarations.
+- Store submission or production rollout; neither was performed or authorized.
