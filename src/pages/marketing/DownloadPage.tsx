@@ -2,13 +2,16 @@ import { PublicShell } from "@/components/marketing/PublicShell";
 import { DownloadCenter } from "@/components/marketing/DownloadCenter";
 import { Seo } from "@/components/marketing/Seo";
 import { t, type CatalogueId } from "@/i18n";
+import { useTranslation } from "@/i18n";
 
 export default function DownloadPage() {
+  const { t: translate } = useTranslation();
+
   return (
     <PublicShell>
       <Seo
-        title="Download Sella"
-        description="Open Sella in the browser. iPhone, Android, and Windows links appear only when those builds are published."
+        title={translate("WEB-211")}
+        description={translate("WEB-212")}
         path="/download"
       />
       <div className="mx-auto max-w-5xl px-4 py-12">

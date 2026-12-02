@@ -2126,5 +2126,505 @@
     "en": "Try again",
     "fr": "Réessayer",
     "sw": "Jaribu tena"
+  },
+  "WEB-143": {
+    "rw": "Ibiranga Sella",
+    "en": "Features"
+  },
+  "WEB-144": {
+    "rw": "Akamaro ka Sella",
+    "en": "Benefits"
+  },
+  "WEB-145": {
+    "rw": "Uko ikora",
+    "en": "How it works"
+  },
+  "WEB-146": {
+    "rw": "Simbuka ujye ku biri ku rupapuro",
+    "en": "Skip to main content"
+  },
+  "WEB-147": {
+    "rw": "Fungura Sella",
+    "en": "Open Sella"
+  },
+  "WEB-148": {
+    "rw": "Abo turibo",
+    "en": "About"
+  },
+  "WEB-149": {
+    "rw": "Fungura porogaramu yo kuri web",
+    "en": "Open the web app"
+  },
+  "WEB-150": {
+    "rw": "Igicuruzwa cya {company}. Cunga igurisha, sitoki n’amadeni y’abakiliya.",
+    "en": "A product of {company}. Shop sales, stock, and customer credit."
+  },
+  "WEB-151": {
+    "rw": "Igitabo cyifashishwa",
+    "en": "User guide"
+  },
+  "WEB-152": {
+    "rw": "Siba konti",
+    "en": "Delete account"
+  },
+  "WEB-153": {
+    "rw": "Ibiranga Sella — igurisha, amadeni na sitoki",
+    "en": "Sella features — sales, credit, and stock"
+  },
+  "WEB-154": {
+    "rw": "Ibiranga Sella bifasha mu kugurisha, gucunga amadeni y’abakiliya na sitoki, gutanga resi, kugurisha nta interineti no gukoresha konti imwe ku bikoresho bitandukanye.",
+    "en": "Sella features for shop sales, customer credit, inventory, receipts, offline selling, and one account across devices."
+  },
+  "WEB-155": {
+    "rw": "Igicuruzwa",
+    "en": "Product"
+  },
+  "WEB-156": {
+    "rw": "Ibyo iduka rishobora gukora muri Sella",
+    "en": "What the shop actually does in Sella"
+  },
+  "WEB-157": {
+    "rw": "Dore imikorere iri muri porogaramu ubu. Porogaramu za telefone na mudasobwa zizakoresha iyi konti imwe nizimara gushyirwa ahagurishirizwa porogaramu.",
+    "en": "These are the workflows in the product today. Phone and desktop store apps use this same account when they are published."
+  },
+  "WEB-158": {
+    "rw": "Kugurisha kuri kontwari",
+    "en": "Sales at the counter"
+  },
+  "WEB-159": {
+    "rw": "Andika igurisha, gabanya ubwishyu hagati ya cash na MoMo, kandi ukomeze kwakira abakiliya. Igurisha ryishyuwe ku ideni rihuzwa n’umukiliya.",
+    "en": "Record a sale, split cash and mobile money, and keep the line moving. Credit sales stay attached to the customer."
+  },
+  "WEB-160": {
+    "rw": "Ideni ry’umukiliya",
+    "en": "Customer credit"
+  },
+  "WEB-161": {
+    "rw": "Reba ufite ideni, umubare usigaye n’igihe cyo kwishyura. Ohereza umukiliya ubutumwa bumwibutsa kuri WhatsApp uhereye ku rupapuro rw’amadeni.",
+    "en": "See who owes what, what is left, and when it is due. Send a WhatsApp reminder with the balance from the debt screen."
+  },
+  "WEB-162": {
+    "rw": "Sitoki",
+    "en": "Inventory"
+  },
+  "WEB-163": {
+    "rw": "Kurikirana ingano y’ibicuruzwa biri mu iduka. Igurisha ryo kuri cloud rigabanya sitoki muri transaction imwe ya database, bityo igurisha ridakozwe neza ntirisige itegeko ryanditswe igice.",
+    "en": "Track quantities in the shop. Cloud sales deduct stock inside a database transaction so a failed checkout does not leave a half-written order."
+  },
+  "WEB-164": {
+    "rw": "Resi na fagitire",
+    "en": "Receipts and invoices"
+  },
+  "WEB-165": {
+    "rw": "Capa cyangwa usangize PDF iriho izina ry’iduka na nimero yo kwishyuriraho. Umukiliya abona inyandiko ashobora gufungura kuri telefoni ye.",
+    "en": "Print or share a PDF with the shop name and pay number. Customers get a record they can open on their phone."
+  },
+  "WEB-166": {
+    "rw": "Gukorera kuri kontwari nta interineti",
+    "en": "Offline counter"
+  },
+  "WEB-167": {
+    "rw": "Ububiko bwo kuri iki gikoresho butuma ukomeza kugurisha igihe interineti yabuze. Iyo ukoresha cloud, amakuru ahuzwa interineti yagarutse.",
+    "en": "The local database keeps selling when the network drops. Cloud mode syncs when the connection returns."
+  },
+  "WEB-168": {
+    "rw": "Konti imwe y’iduka",
+    "en": "One shop account"
+  },
+  "WEB-169": {
+    "rw": "Kode y’iduka, telefoni na PIN. Urubuga, porogaramu yo kuri web n’izashyirwa ahagurishirizwa porogaramu bizamenya iyi konti imwe.",
+    "en": "A shop code, a phone, and a PIN. The same account is what the website, the web app, and future store apps recognize."
+  },
+  "WEB-170": {
+    "rw": "Reba ibiciro",
+    "en": "See pricing"
+  },
+  "WEB-171": {
+    "rw": "Bona porogaramu",
+    "en": "Get the app"
+  },
+  "WEB-172": {
+    "rw": "Amadeni make atakara mu nyandiko",
+    "en": "Fewer lost debts"
+  },
+  "WEB-173": {
+    "rw": "Ideni ribikwa mu gitabo cy’amadeni, aho kuba ku rupapuro rw’agatabo. Buri deni rifitanye isano n’umukiliya, amafaranga asigaye n’uburyo bwo kumwibutsa.",
+    "en": "Credit is a ledger, not a notebook page. Each balance has a customer, a remaining amount, and a reminder path."
+  },
+  "WEB-174": {
+    "rw": "Kontwari ikomeza gukora nta interineti",
+    "en": "A counter that still works offline"
+  },
+  "WEB-175": {
+    "rw": "Amaduka yo muri Kigali no mu ntara ashobora kubura umurongo. Sella ibika kopi kuri iki gikoresho kugira ngo igurisha ridategereza interineti.",
+    "en": "Shops in Kigali and upcountry lose signal. Sella keeps a local copy so a sale does not wait on the network."
+  },
+  "WEB-176": {
+    "rw": "Abakiliya bahabwa ubutumwa busobanutse",
+    "en": "Customers get a clear message"
+  },
+  "WEB-177": {
+    "rw": "Ubutumwa bwo kwibutsa kuri WhatsApp bukoresha amagambo y’iduka n’amafaranga asigaye kwishyurwa, aho kohereza ubutumwa budasobanutse.",
+    "en": "WhatsApp reminders use the shop’s own wording and the amount still owed, instead of a vague chase."
+  },
+  "WEB-178": {
+    "rw": "Amafaranga abarwa mu mafaranga yuzuye",
+    "en": "Money stays in whole francs"
+  },
+  "WEB-179": {
+    "rw": "Amafaranga abarwa nk’imibare yuzuye ya faranga nyarwanda kugira ngo igiteranyo kitagira uduce twa faranga.",
+    "en": "Amounts are handled as Rwandan franc integers so totals do not drift by a fraction of a franc."
+  },
+  "WEB-180": {
+    "rw": "Iduka ryawe riguma ari iryawe",
+    "en": "Your shop stays yours"
+  },
+  "WEB-181": {
+    "rw": "Amakuru abikwa kuri cloud agenerwa iduka ryinjiye muri konti. Amakuru y’andi maduka ntaba muri konti yawe.",
+    "en": "Cloud data is scoped to the signed-in shop. Another shop’s rows are not part of your account."
+  },
+  "WEB-182": {
+    "rw": "Ifatabuguzi ryemezwa na seriveri",
+    "en": "One subscription, checked by the server"
+  },
+  "WEB-183": {
+    "rw": "Seriveri ni yo igenzura niba iduka rishobora kwandika igurisha rishya. Ntibishoboka ko ipaji yiha ubwayo uburenganzira bwa Pro.",
+    "en": "The backend decides whether the shop can record new sales. A screen cannot grant itself Pro."
+  },
+  "WEB-184": {
+    "rw": "Impamvu amaduka akoresha Sella",
+    "en": "Why shops use Sella"
+  },
+  "WEB-185": {
+    "rw": "Sella ifasha amaduka gukurikirana amadeni, gukomeza kugurisha nta interineti, kwibutsa abakiliya kuri WhatsApp no gukoresha konti imwe ku bikoresho bitandukanye.",
+    "en": "Sella helps shops track credit, keep selling offline, remind customers on WhatsApp, and keep one account across devices."
+  },
+  "WEB-186": {
+    "rw": "Akamaro ka Sella",
+    "en": "Benefits"
+  },
+  "WEB-187": {
+    "rw": "Kwirukanka inyuma y’amadeni bigabanuke. Kontwari irusheho gusobanuka.",
+    "en": "Less chasing. A clearer counter."
+  },
+  "WEB-188": {
+    "rw": "Sella yakorewe amaduka agurisha ku ideni, yakira MoMo kandi akeneye ko ibitabo byayo bihura n’amafaranga ari mu kabati.",
+    "en": "Sella is built for shops that sell on credit, take MoMo, and need the books to match the drawer."
+  },
+  "WEB-189": {
+    "rw": "Reba uko umunsi w’iduka ukora",
+    "en": "See how a day in the shop works"
+  },
+  "WEB-190": {
+    "rw": "Fungura iduka",
+    "en": "Create the shop"
+  },
+  "WEB-191": {
+    "rw": "Andikisha izina ry’iduka, iryawe, telefoni na PIN y’imibare 4. Sella iha iduka kode ushobora kubika kuri kontwari.",
+    "en": "Register the shop name, your name, phone, and a 4-digit PIN. Sella gives the shop a code you can keep at the counter."
+  },
+  "WEB-192": {
+    "rw": "Injira utangire kugurisha",
+    "en": "Unlock and sell"
+  },
+  "WEB-193": {
+    "rw": "Igihe cyose ugarutse kuri iryo duka, winjiza PIN. Andika igurisha, wakire cash cyangwa MoMo, cyangwa usige asigaye ari ideni.",
+    "en": "Each return opens the PIN pad for that shop. Add a sale, take cash or mobile money, or leave the rest as credit."
+  },
+  "WEB-194": {
+    "rw": "Kurikirana amafaranga asigaye",
+    "en": "Follow the balance"
+  },
+  "WEB-195": {
+    "rw": "Fungura amadeni, andika ubwishyu, cyangwa wohereze ubutumwa bwa WhatsApp bwibutsa amafaranga asigaye kwishyurwa.",
+    "en": "Open debts, record a payment, or send a WhatsApp reminder with the amount still owed."
+  },
+  "WEB-196": {
+    "rw": "Komeza ukoreshe konti imwe",
+    "en": "Keep the same account"
+  },
+  "WEB-197": {
+    "rw": "Igerageza ry’iminsi {days} na gahunda ya Pro biri kuri konti, si ku gikoresho kimwe. Injira muri porogaramu yo kuri web ubu. Porogaramu za telefone na mudasobwa zizakoresha iyo konti nizimara gushyirwa ahagurishirizwa porogaramu.",
+    "en": "The {days}-day trial and Pro plan live on the account, not on one device. Sign in on the web app now. Phone and desktop apps use that same account when their stores are live."
+  },
+  "WEB-198": {
+    "rw": "Uko Sella ikora",
+    "en": "How Sella works"
+  },
+  "WEB-199": {
+    "rw": "Fungura iduka, winjire ukoresheje PIN, wandike igurisha n’amadeni, kandi ukoreshe konti imwe muri porogaramu zose zasohotse.",
+    "en": "Create a shop, unlock with a PIN, record sales and credit, and keep the same Sella account on every released app."
+  },
+  "WEB-200": {
+    "rw": "Kuva kuri PIN ya mbere kugeza ku bwishyu bukurikiyeho",
+    "en": "From the first PIN to the next payment"
+  },
+  "WEB-201": {
+    "rw": "Intambwe enye. Nta porogaramu itandukanye kuri buri gikoresho.",
+    "en": "Four steps. No separate product for each device."
+  },
+  "WEB-202": {
+    "rw": "Tangira kuri web",
+    "en": "Start on the web"
+  },
+  "WEB-203": {
+    "rw": "Ibiciro bya Sella — Normal na Pro",
+    "en": "Sella Pricing — Normal & Pro"
+  },
+  "WEB-204": {
+    "rw": "Normal ni {normal} ku kwezi. Pro ni {pro} ku kwezi. Tangira n’igerageza ry’iminsi 7 ku buntu.",
+    "en": "Normal is {normal} per month. Pro is {pro} per month. Start with a 7-day free trial."
+  },
+  "WEB-205": {
+    "rw": "Ibiciro bisobanutse ku bacuruzi",
+    "en": "Transparent Merchant Pricing"
+  },
+  "WEB-206": {
+    "rw": "Tangira n’igerageza ry’iminsi 7 ku buntu. Hitamo Normal ku iduka rimwe rikorerwamo igurisha, cyangwa Pro ku mashami menshi n’abakozi bagurisha.",
+    "en": "Start with a real 7-day free trial. Choose Normal for a single counter register, or Pro for multi-shop branches and cashier staff."
+  },
+  "WEB-207": {
+    "rw": "Uko kwishyura ifatabuguzi bikora",
+    "en": "How subscription billing works"
+  },
+  "WEB-208": {
+    "rw": "Kwishyura ifatabuguzi bikorwa ku rubuga kandi ukoresheje MTN MoMo. Ubwishyu bwemejwe ni bwo bufungura iduka.",
+    "en": "Subscription billing stays on the website and uses MTN MoMo. A confirmed payment is what unlocks the shop."
+  },
+  "WEB-209": {
+    "rw": "Iminsi {days} y’inyongera",
+    "en": "{days}-Day Grace Period"
+  },
+  "WEB-210": {
+    "rw": "Igihe wishyuye nikirangira, konti yawe ihabwa indi minsi {days} mbere y’uko uburenganzira bwo guhindura amakuru bugabanywa. Amakuru y’iduka n’amadeni y’abakiliya ahora abitswe.",
+    "en": "When a paid period ends, your account receives a {days}-day grace period before write access is restricted. Your shop records and customer debts are always preserved."
+  },
+  "WEB-211": {
+    "rw": "Kuramo Sella",
+    "en": "Download Sella"
+  },
+  "WEB-212": {
+    "rw": "Fungura Sella muri mushakisha. Aho gukura porogaramu za iPhone, Android na Windows hazagaragara ari uko izo porogaramu zasohotse.",
+    "en": "Open Sella in the browser. iPhone, Android, and Windows links appear only when those builds are published."
+  },
+  "WEB-213": {
+    "rw": "Ibyerekeye {company}",
+    "en": "About {company}"
+  },
+  "WEB-214": {
+    "rw": "Sella ni porogaramu y’amaduka yakozwe na {company} mu Rwanda, yo gucunga igurisha, sitoki n’amadeni y’abakiliya.",
+    "en": "Sella is shop software from {company}, built in Rwanda for sales, stock, and customer credit."
+  },
+  "WEB-215": {
+    "rw": "Ikigo",
+    "en": "Company"
+  },
+  "WEB-216": {
+    "rw": "Sella ni porogaramu yacu y’amaduka. Ikigo ni cyo kiyifite. Izina ry’igicuruzwa rikomeza kuba Sella.",
+    "en": "Sella is our shop product. The company owns it. The product keeps its own name."
+  },
+  "WEB-217": {
+    "rw": "{company} ikorera amaduka agurisha ibicuruzwa, aguriza abakiliya kandi yakira ubwishyu kuri telefoni. Ikigo giherereye mu {country}.",
+    "en": "{company} builds Sella for shops that sell goods, extend credit, and collect with mobile money. The company is based in {country}."
+  },
+  "WEB-218": {
+    "rw": "Sella ni cyo abakiliya bakoresha: urubuga, porogaramu yo kuri web na porogaramu za telefone na mudasobwa uko zizagenda zisohoka. Konti, ifatabuguzi n’amakuru y’iduka bibikwa kuri sisitemu imwe kugira ngo umukiliya abe umuntu umwe kuri buri gikoresho.",
+    "en": "Sella is the product customers use: the website, the web application, and the phone and desktop apps as they are released. Accounts, subscriptions, and shop records stay on one backend so a customer is the same person on every platform."
+  },
+  "WEB-219": {
+    "rw": "Uwashinze: {founder}.",
+    "en": "Founder: {founder}."
+  },
+  "WEB-220": {
+    "rw": "Ibibazo birebana n’ikigo byohererezwa",
+    "en": "Questions about the company go to"
+  },
+  "WEB-221": {
+    "rw": "Twandikire",
+    "en": "Contact"
+  },
+  "WEB-223": {
+    "rw": "Andika izina ryawe, imeyili yemewe n’ubutumwa nibura bugizwe n’inyuguti 10.",
+    "en": "Add your name, a valid email, and a message of at least 10 characters."
+  },
+  "WEB-224": {
+    "rw": "Ubutumwa bwa Sella buvuye kuri {name}",
+    "en": "Sella contact from {name}"
+  },
+  "WEB-225": {
+    "rw": "Porogaramu yawe ya imeyili iri gufunguka. Ubutumwa buzoherezwa ari uko ukanze kohereza muri yo.",
+    "en": "Your email app is opening. The message is sent only after you press send there."
+  },
+  "WEB-226": {
+    "rw": "Twandikire — {company}",
+    "en": "Contact {company}"
+  },
+  "WEB-227": {
+    "rw": "Twandikire kuri {company} ku birebana na Sella. Iyi fomu ifungura porogaramu ya imeyili; ntivuga ko ubutumwa bwoherejwe.",
+    "en": "Contact {company} about Sella. The form opens your email app. It does not pretend a message was delivered."
+  },
+  "WEB-228": {
+    "rw": "Twandikire",
+    "en": "Contact"
+  },
+  "WEB-229": {
+    "rw": "Andikira ikigo",
+    "en": "Write to the company"
+  },
+  "WEB-230": {
+    "rw": "Ubutumwa bwoherezwa kuri {email}. Iyi fomu ntiyohereza ubutumwa kuri seriveri.",
+    "en": "Messages go to {email}. This form does not store the note on a server."
+  },
+  "WEB-231": {
+    "rw": "Izina",
+    "en": "Name"
+  },
+  "WEB-232": {
+    "rw": "Imeyili",
+    "en": "Email"
+  },
+  "WEB-233": {
+    "rw": "Ubutumwa",
+    "en": "Message"
+  },
+  "WEB-234": {
+    "rw": "Fungura imeyili",
+    "en": "Open email"
+  },
+  "WEB-235": {
+    "rw": "Ushobora no kohereza imeyili kuri {email} utanyuze kuri iyi fomu.",
+    "en": "You can also email {email} directly."
+  },
+  "WEB-236": {
+    "rw": "Uko wagurisha, ukurikirana amadeni kandi ukoresha iduka buri munsi.",
+    "en": "How to sell, track debts, and use the shop day to day."
+  },
+  "WEB-237": {
+    "rw": "Ibibazo bikunze kubazwa",
+    "en": "FAQ"
+  },
+  "WEB-238": {
+    "rw": "Igerageza, ubwishyu, ibikoresho na gusiba konti.",
+    "en": "Trial, payments, devices, and account deletion."
+  },
+  "WEB-239": {
+    "rw": "Konti n’ifatabuguzi",
+    "en": "Account and billing"
+  },
+  "WEB-240": {
+    "rw": "Injira, hanyuma ufungure Konti urebe gahunda yawe, ibirimo n’amateka y’ubwishyu.",
+    "en": "Sign in, then open Account to see your plan, features, and payment history."
+  },
+  "WEB-241": {
+    "rw": "Saba ko konti y’iduka n’amakuru ayirimo bisibwa.",
+    "en": "Request erasure of the shop account and its data."
+  },
+  "WEB-242": {
+    "rw": "Menya amakuru dukusanya n’impamvu tuyakusanya.",
+    "en": "What we collect and why."
+  },
+  "WEB-243": {
+    "rw": "Ohereza imeyili kuri {email}.",
+    "en": "Email {email}."
+  },
+  "WEB-244": {
+    "rw": "Ubufasha bwa Sella",
+    "en": "Sella support"
+  },
+  "WEB-245": {
+    "rw": "Shaka ubufasha bwa Sella: igitabo cyifashishwa, kwishyura, gusiba konti no kuvugana na {company}.",
+    "en": "Get help with Sella: user guide, billing, account deletion, and contact for {company}."
+  },
+  "WEB-246": {
+    "rw": "Ubufasha ku bacuruzi",
+    "en": "Help for shop owners"
+  },
+  "WEB-247": {
+    "rw": "Banza urebe igitabo cyifashishwa. Ku kibazo cy’ubwishyu cyangwa konti, injira ufungure Konti cyangwa wandikire ikigo.",
+    "en": "Start with the guide. For a billing or account problem, sign in and open Account, or write to the company."
+  },
+  "WEB-248": {
+    "rw": "Hari gahunda y’ubuntu?",
+    "en": "Is there a free plan?"
+  },
+  "WEB-249": {
+    "rw": "Amaduka mashya ahabwa igerageza ry’iminsi {days} ku buntu rikubiyemo ibikorwa byose bya kontwari. Nyuma yaho, kugira ngo wandike igurisha rishya bisaba Pro. Ushobora gukomeza gufungura konti kugira ngo wongere wishyure.",
+    "en": "New shops get a {days}-day free trial with the full counter. After that, recording new sales needs Pro. You can still open the account to renew."
+  },
+  "WEB-250": {
+    "rw": "Pro igura angahe?",
+    "en": "What does Pro cost?"
+  },
+  "WEB-251": {
+    "rw": "Wishyura {monthly} mbere y’ukwezi, cyangwa {annual} mbere y’umwaka. Igiciro kiri ku rupapuro rwo kwishyura ni cyo wishyura.",
+    "en": "{monthly} prepaid for a month, or {annual} prepaid for a year. The price on the checkout screen is the price that is charged."
+  },
+  "WEB-252": {
+    "rw": "Muzongera kwishyuza MoMo yanjye mu buryo bwikora?",
+    "en": "Will you charge my MoMo again automatically?"
+  },
+  "WEB-253": {
+    "rw": "Oya. Ubwishyu bwo ku rubuga buba ari ubw’igihe wahisemo. Icyo gihe nikirangira, wongera kwishyura ari uko ushaka gukomeza kwandika igurisha.",
+    "en": "No. Website payments are for a period you choose. When that period ends, you pay again if you want to keep recording sales."
+  },
+  "WEB-254": {
+    "rw": "Nshobora kwiyandikisha kuri web maze ngakoresha porogaramu ya telefoni?",
+    "en": "Can I subscribe on the website and use the phone app?"
+  },
+  "WEB-255": {
+    "rw": "Yego, iyo winjiye muri konti imwe. Niba uguze ifatabuguzi muri porogaramu ya iPhone cyangwa Android izaba iri mu maduka ya porogaramu, ubwo buguzi bukurikiza amategeko y’ubwishyu ya Apple cyangwa Google kandi bugenzurwa mbere yo kuvugurura konti.",
+    "en": "Yes, once you sign into the same account. If you buy inside the iPhone or Android app after those apps are on the stores, that purchase follows Apple or Google billing rules and is verified before the account is updated."
+  },
+  "WEB-256": {
+    "rw": "Nakura he porogaramu za Mac, Windows, iPhone na Android?",
+    "en": "Where are the Mac, Windows, iPhone, and Android downloads?"
+  },
+  "WEB-257": {
+    "rw": "Ziri ku ipaji yo gukuramo porogaramu. Akabuto kakugeza ku zindi serivisi kagaragara ari uko aderesi yemewe yashyizweho. Bitarashoboka, ikarita yanditseho ko izaza vuba.",
+    "en": "They are listed on the download page. A button links out only when an official address is configured. Until then the card says coming soon."
+  },
+  "WEB-258": {
+    "rw": "Sella ikora nta interineti?",
+    "en": "Does Sella work without internet?"
+  },
+  "WEB-259": {
+    "rw": "Kontwari ishobora gukomeza kugurisha ikoresheje ububiko bwo kuri iki gikoresho. Kubika amakuru kuri cloud no kugenzura ifatabuguzi bisaba interineti.",
+    "en": "The counter can keep selling from the local database. Cloud backup and subscription checks need a connection."
+  },
+  "WEB-260": {
+    "rw": "Nasiba nte amakuru yanjye?",
+    "en": "How do I delete my data?"
+  },
+  "WEB-261": {
+    "rw": "Koresha ahitwa “Siba konti” ku rubuga cyangwa “Konti” muri porogaramu. Icyo ni cyo gikorwa cyo gusiba amakuru gisobanurwa mu mabwiriza yerekeye ubuzima bwite.",
+    "en": "Use Delete account on the website, or Account inside the app. That request is the erasure path described in the privacy policy."
+  },
+  "WEB-262": {
+    "rw": "Sella ni iya nde?",
+    "en": "Who owns Sella?"
+  },
+  "WEB-263": {
+    "rw": "{company} ni yo ifite Sella. Imeyili y’ubufasha: {email}.",
+    "en": "{company} owns Sella. Support email: {email}."
+  },
+  "WEB-264": {
+    "rw": "Ibibazo bikunze kubazwa kuri Sella",
+    "en": "Sella FAQ"
+  },
+  "WEB-265": {
+    "rw": "Ibisubizo ku biciro bya Sella, igerageza, kuyikoresha nta interineti, kuyikuramo n’ikigo cyakoze iki gicuruzwa.",
+    "en": "Answers about Sella pricing, trials, offline use, downloads, and the company behind the product."
+  },
+  "WEB-266": {
+    "rw": "Ibisubizo bisobanutse",
+    "en": "Straight answers"
+  },
+  "WEB-267": {
+    "rw": "Iyo porogaramu itarasohoka cyangwa ubwishyu butaratangira, turabivuga.",
+    "en": "If a download or a payment is not live, we say so."
+  },
+  "WEB-268": {
+    "rw": "Byatanzwe na",
+    "en": "From"
   }
 }

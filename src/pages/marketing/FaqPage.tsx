@@ -1,58 +1,70 @@
 import { useState } from "react";
 import { MarketingIntro, MarketingShell } from "@/components/marketing/MarketingShell";
 import { Seo } from "@/components/marketing/Seo";
+import { useTranslation } from "@/i18n";
 import { COMPANY } from "@/lib/company";
 import { formatRwf, trialLengthDays } from "@/lib/plans";
 import { getAnnualPriceRwf, getMonthlyPriceRwf } from "@/lib/entitlements";
 
 export default function FaqPage() {
   const days = trialLengthDays();
+  const { t } = useTranslation();
   const items = [
     {
-      q: "Is there a free plan?",
-      a: `New shops get a ${days}-day free trial with the full counter. After that, recording new sales needs Pro. You can still open the account to renew.`,
+      q: "WEB-248",
+      a: "WEB-249",
     },
     {
-      q: "What does Pro cost?",
-      a: `${formatRwf(getMonthlyPriceRwf())} prepaid for a month, or ${formatRwf(getAnnualPriceRwf())} prepaid for a year. The price on the checkout screen is the price that is charged.`,
+      q: "WEB-250",
+      a: "WEB-251",
     },
     {
-      q: "Will you charge my MoMo again automatically?",
-      a: "No. Website payments are for a period you choose. When that period ends, you pay again if you want to keep recording sales.",
+      q: "WEB-252",
+      a: "WEB-253",
     },
     {
-      q: "Can I subscribe on the website and use the phone app?",
-      a: "Yes, once you sign into the same account. If you buy inside the iPhone or Android app after those apps are on the stores, that purchase follows Apple or Google billing rules and is verified before the account is updated.",
+      q: "WEB-254",
+      a: "WEB-255",
     },
     {
-      q: "Where are the Mac, Windows, iPhone, and Android downloads?",
-      a: "They are listed on the download page. A button links out only when an official address is configured. Until then the card says coming soon.",
+      q: "WEB-256",
+      a: "WEB-257",
     },
     {
-      q: "Does Sella work without internet?",
-      a: "The counter can keep selling from the local database. Cloud backup and subscription checks need a connection.",
+      q: "WEB-258",
+      a: "WEB-259",
     },
     {
-      q: "How do I delete my data?",
-      a: "Use Delete account on the website, or Account inside the app. That request is the erasure path described in the privacy policy.",
+      q: "WEB-260",
+      a: "WEB-261",
     },
     {
-      q: "Who owns Sella?",
-      a: `${COMPANY.legalName} owns Sella. Support email: ${COMPANY.businessEmail}.`,
+      q: "WEB-262",
+      a: "WEB-263",
     },
   ];
 
   return (
     <MarketingShell>
       <Seo
-        title="Sella FAQ"
-        description="Answers about Sella pricing, trials, offline use, downloads, and the company behind the product."
+        title={t("WEB-264")}
+        description={t("WEB-265")}
         path="/faq"
       />
-      <MarketingIntro kicker="FAQ" title="Straight answers" lede="If a download or a payment is not live, we say so." />
+      <MarketingIntro kicker={t("WEB-237")} title={t("WEB-266")} lede={t("WEB-267")} />
       <div className="max-w-3xl mx-auto px-4 pb-16 space-y-2">
         {items.map((item) => (
-          <FaqItem key={item.q} question={item.q} answer={item.a} />
+          <FaqItem
+            key={item.q}
+            question={t(item.q)}
+            answer={t(item.a, {
+              days,
+              monthly: formatRwf(getMonthlyPriceRwf()),
+              annual: formatRwf(getAnnualPriceRwf()),
+              company: COMPANY.legalName,
+              email: COMPANY.businessEmail,
+            })}
+          />
         ))}
       </div>
     </MarketingShell>

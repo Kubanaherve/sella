@@ -4,23 +4,37 @@ import { Menu, X } from "lucide-react";
 import { BrandMark } from "@/components/BrandMark";
 import { COMPANY } from "@/lib/company";
 import { MARKETING_PATHS } from "@/lib/site";
+import { useTranslation } from "@/i18n";
 
 const NAV = [
-  { href: "/features", label: "Features" },
-  { href: "/benefits", label: "Benefits" },
-  { href: "/how-it-works", label: "How it works" },
-  { href: "/pricing", label: "Pricing" },
-  { href: "/download", label: "Download" },
-  { href: "/support", label: "Support" },
+  { href: "/features", id: "WEB-143" },
+  { href: "/benefits", id: "WEB-144" },
+  { href: "/how-it-works", id: "WEB-145" },
+  { href: "/pricing", id: "WEB-002" },
+  { href: "/download", id: "WEB-003" },
+  { href: "/support", id: "WEB-049" },
 ] as const;
+
+const FOOTER_LABELS: Record<string, string> = {
+  "/features": "WEB-143",
+  "/benefits": "WEB-144",
+  "/how-it-works": "WEB-145",
+  "/pricing": "WEB-002",
+  "/download": "WEB-003",
+  "/about": "WEB-148",
+  "/contact": "WEB-221",
+  "/support": "WEB-049",
+  "/faq": "WEB-237",
+};
 
 export function MarketingShell({ children }: { children: ReactNode }) {
   const [open, setOpen] = useState(false);
+  const { t } = useTranslation();
 
   return (
     <div className="min-h-screen bg-[#F8FAFC] dark:bg-[#030712] text-slate-900 dark:text-slate-100 relative overflow-x-hidden selection:bg-[#1A6FFF] selection:text-white">
       <a href="#main" className="skip-link">
-        Skip to main content
+        {t("WEB-146")}
       </a>
       <div className="liquid-orb liquid-orb--blue w-[500px] h-[500px] -top-32 -left-32" aria-hidden="true" />
       <div className="liquid-orb liquid-orb--cyan w-[420px] h-[420px] top-[28%] -right-40" aria-hidden="true" />
@@ -35,26 +49,26 @@ export function MarketingShell({ children }: { children: ReactNode }) {
           <nav className="hidden lg:flex items-center gap-5 text-xs font-semibold text-slate-600 dark:text-white/70">
             {NAV.map((item) => (
               <Link key={item.href} to={item.href} className="hover:text-slate-900 dark:hover:text-white transition-colors">
-                {item.label}
+                {t(item.id)}
               </Link>
             ))}
           </nav>
 
           <div className="flex items-center gap-2">
             <Link to="/login" className="hidden sm:inline text-xs font-semibold px-3 py-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-white/5">
-              Sign in
+              {t("WEB-004")}
             </Link>
             <Link
               to="/login"
               className="hidden sm:inline h-9 px-4 rounded-xl text-xs font-bold bg-[#1A6FFF] text-white shadow-lg shadow-blue-500/20 inline-flex items-center"
             >
-              Open Sella
+              {t("WEB-147")}
             </Link>
             <button
               type="button"
               className="lg:hidden w-11 h-11 rounded-full border border-slate-200 dark:border-white/10 inline-flex items-center justify-center"
               aria-expanded={open}
-              aria-label={open ? "Close menu" : "Open menu"}
+              aria-label={open ? t("WEB-053") : t("WEB-052")}
               onClick={() => setOpen((v) => !v)}
             >
               {open ? <X size={16} /> : <Menu size={16} />}
@@ -70,14 +84,14 @@ export function MarketingShell({ children }: { children: ReactNode }) {
                 onClick={() => setOpen(false)}
                 className="px-2 py-2.5 text-sm font-semibold rounded-lg hover:bg-slate-100 dark:hover:bg-white/5"
               >
-                {item.label}
+                {t(item.id)}
               </Link>
             ))}
             <Link to="/about" onClick={() => setOpen(false)} className="px-2 py-2.5 text-sm font-semibold rounded-lg">
-              About
+              {t("WEB-148")}
             </Link>
             <Link to="/login" onClick={() => setOpen(false)} className="px-2 py-2.5 text-sm font-bold text-[#1A6FFF]">
-              Open the web app
+              {t("WEB-149")}
             </Link>
           </nav>
         )}
@@ -95,26 +109,26 @@ export function MarketingShell({ children }: { children: ReactNode }) {
               <span className="font-bold">Sella</span>
             </div>
             <p className="text-xs text-slate-500 dark:text-white/50 max-w-xs leading-relaxed">
-              A product of {COMPANY.legalName}. Shop sales, stock, and customer credit.
+              {t("WEB-150", { company: COMPANY.legalName })}
             </p>
           </div>
           <div className="flex flex-wrap gap-x-5 gap-y-2 text-xs text-slate-500 dark:text-white/50">
             {MARKETING_PATHS.map((path) => (
               <Link key={path} to={path} className="hover:text-slate-900 dark:hover:text-white capitalize">
-                {path.slice(1).replace(/-/g, " ")}
+                {t(FOOTER_LABELS[path])}
               </Link>
             ))}
             <Link to="/docs" className="hover:text-slate-900 dark:hover:text-white">
-              User guide
+              {t("WEB-151")}
             </Link>
             <Link to="/privacy" className="hover:text-slate-900 dark:hover:text-white">
-              Privacy
+              {t("MISC-011")}
             </Link>
             <Link to="/terms" className="hover:text-slate-900 dark:hover:text-white">
-              Terms
+              {t("MISC-010")}
             </Link>
             <Link to="/delete-account" className="hover:text-slate-900 dark:hover:text-white">
-              Delete account
+              {t("WEB-152")}
             </Link>
             <a href={`mailto:${COMPANY.businessEmail}`} className="hover:text-slate-900 dark:hover:text-white">
               {COMPANY.businessEmail}
