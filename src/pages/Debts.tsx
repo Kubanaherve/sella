@@ -73,7 +73,7 @@ const PAGE_SIZE = 50;
 const DebtsPage = () => {
   const navigate = useNavigate();
   const { canWrite, profile } = useAuth();
-  const { isCashier } = useCashierMode();
+  const { isCashierMode: isCashier } = useCashierMode();
   const { askOwnerPin, ownerPinDialog } = useOwnerPin();
 
   const shopName =

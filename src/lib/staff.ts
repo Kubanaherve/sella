@@ -9,6 +9,7 @@ export interface ShopInfo {
   ownerName: string | null;
   shopCode: string;
   ownerId?: string;
+  hasWriteAccess?: boolean;
 }
 
 export interface StaffSalesStats {

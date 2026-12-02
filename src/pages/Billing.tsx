@@ -9,6 +9,7 @@ import { formatRwf } from "@/lib/plans";
 import { accessLabel, hasProFeatures, hasWriteAccess } from "@/lib/entitlements";
 import { listMyPayments, type BillingHistoryRow } from "@/services/billing";
 import { downloadInvoicePdf } from "@/lib/invoicePdf";
+import { buildSubscriptionReceipt } from "@/lib/subscriptionReceipt";
 import { AccountStatusModal } from "@/components/AccountStatusModal";
 import { WebMomoCheckout } from "@/components/payments/WebMomoCheckout";
 import { notify } from "@/lib/notify";
@@ -64,35 +65,9 @@ export default function BillingPage() {
       const shopPhone =
         (profile && "phone" in profile && profile.phone) || "";
 
-      await downloadInvoicePdf({
-        kind: "receipt",
-        shopName: "KUBANA FRIEND TECHNOLOGIES (Sella)",
-        shopPhone: "",
-        shopEmail: "h.kubana@alustudent.com",
-        shopLocation: "Kigali, Rwanda",
-        invoiceNumber: row.reference_id || `REC-${row.id.slice(0, 8).toUpperCase()}`,
-        createdAt: row.created_at,
-        customerName: `${shopName} (${ownerName})`,
-        customerPhone: shopPhone,
-        customerLocation: "Rwanda",
-        paymentMethodLabel: row.payment_method.replace(/_/g, " ").toUpperCase(),
-        paymentReference: row.reference_id || row.id,
-        total: Number(row.amount),
-        paid: Number(row.amount),
-        remaining: 0,
-        items: [
-          {
-            description: `Sella Pro SaaS Subscription — ${
-              row.plan_tier === "annual" ? "Annual Plan" : "Monthly Plan"
-            }`,
-            quantity: 1,
-            unitPrice: Number(row.amount),
-            total: Number(row.amount),
-          },
-        ],
-        note: "Official electronic payment receipt issued by KUBANA FRIEND TECHNOLOGIES. Keep for your tax and bookkeeping records.",
-        language: "en",
-      });
+      await downloadInvoicePdf(
+        buildSubscriptionReceipt(row, { shopName, ownerName, phone: shopPhone }, "en")
+      );
       notify.success(ui("Inyemezabuguzi yamanitswe", "Electronic receipt downloaded"));
     } catch {
       notify.error(ui("Ntibashoboye gutegura PDF y'inyemezabuguzi", "Failed to generate receipt PDF"));

@@ -29,20 +29,37 @@ export async function registerPushDevice(): Promise<{ ok: boolean; reason?: stri
       return { ok: false, reason: "permission denied" };
     }
 
-    await PushNotifications.register();
+    // Attach listeners before register(): the token event can fire as soon as
+    // registration starts, and addListener resolves asynchronously.
+    const handles: Array<{ remove: () => Promise<void> }> = [];
+    let settled = false;
+    let finish: (result: { ok: boolean; reason?: string }) => void = () => undefined;
+    const done = new Promise<{ ok: boolean; reason?: string }>((resolve) => {
+      finish = (result) => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        for (const h of handles) void h.remove().catch(() => undefined);
+        resolve(result);
+      };
+    });
 
-    return await new Promise((resolve) => {
-      const handle = PushNotifications.addListener("registration", async (token) => {
+    const timer = setTimeout(
+      () => finish({ ok: false, reason: "timeout waiting for token" }),
+      15000
+    );
+
+    handles.push(
+      await PushNotifications.addListener("registration", async (token) => {
         try {
-          await handle.remove();
           const sb = getSupabase();
           const { data: userData } = await sb.auth.getUser();
           if (!userData.user) {
-            resolve({ ok: false, reason: "not signed in" });
+            finish({ ok: false, reason: "not signed in" });
             return;
           }
           const platform = Capacitor.getPlatform() === "ios" ? "ios" : "android";
-          await sb.from("devices").upsert(
+          const { error } = await sb.from("devices").upsert(
             {
               user_id: userData.user.id,
               platform,
@@ -51,21 +68,20 @@ export async function registerPushDevice(): Promise<{ ok: boolean; reason?: stri
             },
             { onConflict: "user_id,push_token" }
           );
-          resolve({ ok: true });
+          finish(error ? { ok: false, reason: error.message } : { ok: true });
         } catch (e) {
-          resolve({
-            ok: false,
-            reason: e instanceof Error ? e.message : "register failed",
-          });
+          finish({ ok: false, reason: e instanceof Error ? e.message : "register failed" });
         }
-      });
+      })
+    );
+    handles.push(
+      await PushNotifications.addListener("registrationError", (err) => {
+        finish({ ok: false, reason: String(err?.error || "registrationError") });
+      })
+    );
 
-      PushNotifications.addListener("registrationError", (err) => {
-        resolve({ ok: false, reason: String(err?.error || "registrationError") });
-      });
-
-      setTimeout(() => resolve({ ok: false, reason: "timeout waiting for token" }), 15000);
-    });
+    await PushNotifications.register();
+    return await done;
   } catch (e) {
     return { ok: false, reason: e instanceof Error ? e.message : "push unavailable" };
   }

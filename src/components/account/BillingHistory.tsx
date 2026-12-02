@@ -3,6 +3,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { formatRwf } from "@/lib/plans";
 import { listMyPayments, type BillingHistoryRow } from "@/services/billing";
 import { downloadInvoicePdf } from "@/lib/invoicePdf";
+import { buildSubscriptionReceipt } from "@/lib/subscriptionReceipt";
 import { Download, FileCheck, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -38,35 +39,9 @@ export function BillingHistory() {
       const shopPhone =
         (profile && "phone" in profile && profile.phone) || "";
 
-      await downloadInvoicePdf({
-        kind: "receipt",
-        shopName: "KUBANA FRIEND TECHNOLOGIES (Sella)",
-        shopPhone: "+250 788 123 456",
-        shopEmail: "hello@sella.app",
-        shopLocation: "Kigali, Rwanda",
-        invoiceNumber: row.reference_id || `REC-${row.id.slice(0, 8).toUpperCase()}`,
-        createdAt: row.created_at,
-        customerName: `${shopName} (${ownerName})`,
-        customerPhone: shopPhone,
-        customerLocation: "Rwanda",
-        paymentMethodLabel: row.payment_method.replace(/_/g, " ").toUpperCase(),
-        paymentReference: row.reference_id || row.id,
-        total: Number(row.amount),
-        paid: Number(row.amount),
-        remaining: 0,
-        items: [
-          {
-            description: `Sella Cloud SaaS Subscription — ${
-              row.plan_tier === "annual" ? "Annual Plan" : "Monthly Plan"
-            }`,
-            quantity: 1,
-            unitPrice: Number(row.amount),
-            total: Number(row.amount),
-          },
-        ],
-        note: "Murakoze gukoresha Sella. Official electronic tax receipt issued by KUBANA FRIEND TECHNOLOGIES.",
-        language: "rw",
-      });
+      await downloadInvoicePdf(
+        buildSubscriptionReceipt(row, { shopName, ownerName, phone: shopPhone }, "rw")
+      );
       toast.success("Inyemezabwishyu yakoporowe (Receipt downloaded)");
     } catch (err) {
       console.error(err);

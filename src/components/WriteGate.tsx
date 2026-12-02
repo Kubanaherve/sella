@@ -8,7 +8,8 @@ import { Button } from "@/components/ui/button";
 import { AccountStatusModal } from "@/components/AccountStatusModal";
 
 interface WriteGateProps {
-  children: ReactNode;
+  /** Omit to render only the locked banner when writes are blocked. */
+  children?: ReactNode;
   actionLabel?: string;
 }
 

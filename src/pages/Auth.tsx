@@ -513,7 +513,7 @@ const AuthPage = () => {
         e && typeof e === "object" && "retryAfter" in e
           ? Number((e as { retryAfter?: number }).retryAfter) || 0
           : 0;
-      let msg = labels.invalidPin;
+      let msg: string = labels.invalidPin;
       if (/too many|retry later|lock/i.test(raw)) {
         const secs = retryFromErr || pinRetryAfter || 900;
         if (secs > 0) setPinRetryAfter(secs);

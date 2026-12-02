@@ -302,7 +302,6 @@ describe("Cashier Credential Rotation & Adversarial Security Audits", () => {
     it("deducts stock atomically and attributes cashier on sale", async () => {
       // 1. Add inventory item
       const item = await addInventoryItem({
-        user_id: ownerId,
         item_name: "Diamond Necklace",
         quantity: 10,
         selling_price: 50000,
@@ -319,12 +318,13 @@ describe("Cashier Credential Rotation & Adversarial Security Audits", () => {
 
       // 3. Create sale order as Cashier
       const sale = await createSaleOrder({
-        user_id: ownerId,
-        client_name: "Valued Customer",
+        clientName: "Valued Customer",
+        amount: 150000,
         phone: "0788999000",
         items: [
           {
             inventory_item_id: item.id,
+            item_name: "Diamond Necklace",
             quantity: 3,
             unit_price: 50000,
           },

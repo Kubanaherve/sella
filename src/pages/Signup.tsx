@@ -186,7 +186,7 @@ export default function SignupPage() {
                 >
                   {BUSINESS_CATEGORIES.map((cat) => (
                     <option key={cat.id} value={cat.id}>
-                      {cat.labelEn}
+                      {rw ? cat.rw : cat.en}
                     </option>
                   ))}
                 </select>

@@ -302,9 +302,17 @@
 }
 
 @layer components {
+  /* The shell paints its own surface. index.html keeps html/body/#root black
+     for the launch handoff, so a transparent shell showed black behind every
+     signed-in screen. */
   .sella-app-shell {
-    @apply relative bg-transparent;
+    @apply relative;
+    background-color: #FAFAFA;
     min-height: 100dvh;
+  }
+
+  html.dark .sella-app-shell {
+    background-color: #111827;
   }
 
   .sella-app-content {

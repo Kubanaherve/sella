@@ -201,7 +201,7 @@ export function SaleComplete({ data, onClose }: Props) {
             </button>
             <div className="relative z-10 flex items-center gap-2">
               <CheckCircle2 size={22} />
-              <p className="font-bold text-lg">{labels.saleComplete}</p>
+              <p className="font-bold text-lg">{labels.saleCompleted}</p>
             </div>
             <p className="relative z-10 text-white/80 text-xs mt-1">{statusLabel}</p>
             {data.queuedOffline && (

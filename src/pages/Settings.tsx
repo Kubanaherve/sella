@@ -25,10 +25,12 @@ import { removeRememberedAccount } from "@/lib/rememberedAccounts";
 import { notify } from "@/lib/notify";
 import { ui } from "@/lib/uiLang";
 import { businessCategoryLabel } from "@/lib/businessCategories";
+import { useOwnerPin } from "@/hooks/useOwnerPin";
 
 export default function SettingsPage() {
   const navigate = useNavigate();
   const { profile, user, logout, refreshProfile, mode } = useAuth();
+  const { askOwnerPin, ownerPinDialog } = useOwnerPin();
 
   const [ownerName, setOwnerName] = useState(
     (profile && "owner_name" in profile && profile.owner_name) || ""
@@ -119,7 +121,16 @@ export default function SettingsPage() {
       } else {
         const { wipeAllBusinessData, logoutLocal } = await import("@/db/api");
         const { db } = await import("@/db/localDb");
-        await wipeAllBusinessData();
+        // The local wipe is PIN-gated in the data layer; ask for it here
+        // instead of calling without one (which always failed).
+        const ownerPin = await askOwnerPin(
+          ui("Andika PIN y'umuyobozi kugira ngo usibe konti", "Enter the owner PIN to delete this account")
+        );
+        if (!ownerPin) {
+          setDeleting(false);
+          return;
+        }
+        await wipeAllBusinessData(ownerPin);
         if (profile?.id) await db.profiles.delete(profile.id);
         await logoutLocal();
       }
@@ -442,6 +453,7 @@ export default function SettingsPage() {
           </div>
         </div>
       )}
+      {ownerPinDialog}
     </div>
   );
 }

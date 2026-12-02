@@ -76,7 +76,7 @@ export class MomoProvider implements PaymentProvider {
         "Cache-Control": "no-cache",
       },
     });
-    const body = await response.json().catch(() => ({}));
+    const body = (await response.json().catch(() => ({}))) as { access_token?: string };
     if (!response.ok || !body.access_token) {
       throw new Error("MTN MoMo token request failed");
     }

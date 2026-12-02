@@ -1,6 +1,7 @@
 /**
  * TEST ONLY — confirm a pending payment without a real provider.
- * Enabled when PAYMENT_MODE=test OR ENABLE_TEST_PAYMENTS=true.
+ * Enabled only when ENABLE_TEST_PAYMENTS=true and neither APP_ENV=production
+ * nor PAYMENT_MODE=live.
  * Superadmin can always use it for discrepancy drills.
  */
 import { corsHeaders, json } from "../_shared/cors.ts";
@@ -14,12 +15,16 @@ Deno.serve(async (req) => {
   if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
 
   try {
+    // Fail closed. Test confirmation needs an explicit opt-in
+    // (ENABLE_TEST_PAYMENTS=true) and must not run when either variable marks
+    // the project as live. PAYMENT_MODE=test alone no longer enables it,
+    // because a forgotten APP_ENV would otherwise let any signed-in user
+    // mark their own subscription as paid.
     const appEnv = (Deno.env.get("APP_ENV") || "").toLowerCase();
-    const isProduction = appEnv === "production";
+    const paymentMode = (Deno.env.get("PAYMENT_MODE") || "").toLowerCase();
+    const isProduction = appEnv === "production" || paymentMode === "live";
     const testEnabled =
-      !isProduction &&
-      (Deno.env.get("PAYMENT_MODE") === "test" ||
-        Deno.env.get("ENABLE_TEST_PAYMENTS") === "true");
+      !isProduction && Deno.env.get("ENABLE_TEST_PAYMENTS") === "true";
 
     const authHeader = req.headers.get("Authorization") || "";
     const supabaseUrl = Deno.env.get("SUPABASE_URL") || "";
@@ -46,7 +51,7 @@ Deno.serve(async (req) => {
       return json(
         {
           error:
-            "Test payment confirm disabled. Set PAYMENT_MODE=test or ENABLE_TEST_PAYMENTS=true, or use a superadmin account.",
+            "Test payment confirm disabled. Set ENABLE_TEST_PAYMENTS=true on a non-production project, or use a superadmin account.",
         },
         403
       );
