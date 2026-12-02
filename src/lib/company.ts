@@ -2,6 +2,9 @@
 
 export const COMPANY = {
   legalName: "KUBANA FRIEND TECHNOLOGIES",
+  /** Registered company name and office, as shown in the public site footer. */
+  registeredName: "KUBANA Friend TECHNOLOGIES LTD",
+  address: "Kigarama, Nyagahinga, Rusororo, Gasabo, Kigali, Rwanda",
   productName: "SELLA",
   merchantBrand: "SELLA",
   founderName: "Hervé Friend Kubana",
