@@ -1,5 +1,13 @@
 import { Capacitor } from "@capacitor/core";
 
+/** True when this bundle is prepared for App Store or Google Play distribution. */
+export function isStoreBuild(): boolean {
+  const flag = String(import.meta.env.VITE_IS_STORE_BUILD || "")
+    .trim()
+    .toLowerCase();
+  return flag === "true" || flag === "1";
+}
+
 function nativeAppFlag(): boolean {
   if (
     typeof window !== "undefined" &&
@@ -24,11 +32,11 @@ function embeddedWebView(): boolean {
 }
 
 /**
- * Detect the mobile app environment using Capacitor.isNativePlatform()
- * with fallback IS_NATIVE_APP flags (env or window globals) and WebView UA detection.
+ * Detect the mobile app environment using the explicit store-build flag,
+ * Capacitor.isNativePlatform(), fallback native flags, and WebView UA detection.
  */
 export function isNativeApp(): boolean {
-  return Capacitor.isNativePlatform() || nativeAppFlag() || embeddedWebView();
+  return isStoreBuild() || Capacitor.isNativePlatform() || nativeAppFlag() || embeddedWebView();
 }
 
 /** Electron preload exposes `window.sellaDesktop`. The browser site does not. */

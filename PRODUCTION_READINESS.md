@@ -1,11 +1,13 @@
 # Sella — Production Readiness Log
 
-Working log for the `feature/production-readiness` branch. It records what was
-found, what was changed, and what is still blocked, so work can continue across
-sessions. Older reports in `docs/` (for example `docs/release/SUBMISSION_READINESS_REPORT.md`
-and `docs/SECURITY_REMEDIATION_PHASE1.md`) are still valid for the items they cover.
+Working log for the launch-readiness work developed on `feature/store-launch`.
+It records what was found, what was changed, and what is still blocked, so work
+can continue across sessions. Older reports in `docs/` (for example
+`docs/release/SUBMISSION_READINESS_REPORT.md` and
+`docs/SECURITY_REMEDIATION_PHASE1.md`) are still valid for the items they cover.
 
-Started: 1 December 2026. Base commit: `23f7b9d` on `main`.
+Started: 1 December 2026. Initial audit baseline: `23f7b9d`; launch branch
+base: `7bd85b4` (current `main` after PR #2).
 
 ---
 
@@ -213,16 +215,19 @@ the live Supabase project.
 | Metric | Original baseline | After round 2 | Current launch branch |
 |---|---|---|---|
 | `dist/` (web deploy and native bundle) | 112 MB | 15 MB | 17 MB |
-| Main JS chunk | 687 kB (224 kB gzip) | 583 kB (201 kB gzip) | 654.52 kB (220.18 kB gzip) |
+| Main JS chunk (web / store build) | 687 kB (224 kB gzip) | 583 kB (201 kB gzip) | 462.46 / 424.39 kB |
+| Main JS gzip (web / store build) | 224 kB | 201 kB | 160.71 / 150.77 kB |
+| Largest PDF JS chunk | 628 kB | 628 kB | 395.39 kB (`jspdf`); PDF.js is 365.15 kB |
 | Landing page on native startup | in main chunk | not loaded | not loaded |
-| Service-worker precache | 4.31 MB | 3.99 MB | 4,052.76 KiB |
+| Service-worker precache | 4.31 MB | 3.99 MB | 4,060.92 KiB |
 | Spreadsheet import code | 352 kB (`xlsx`) | 22 kB | 22 kB (`fflate` + reader), loaded on demand |
 
-The current build passes but Vite warns that the 654.52 kB main JS chunk and
-628.11 kB PDF vendor chunk exceed its 600 kB warning threshold. The PDF chunk
-is split from the main bundle. Device timing and performance on slow networks
-were not measured; review further code splitting before release if profiling
-shows a real-device impact.
+PDF generation and preview code now loads through dynamic imports. The current
+web and store builds pass with **no bundle-size warnings**. `pdf.worker` remains
+a separate 1.38 MB asset and is only requested for PDF preview. Device timing
+and performance on slow networks have not been measured. Vite still emits a
+non-size notice that `localDb.ts` is imported both statically and dynamically,
+so that module is not moved into a separate chunk.
 
 ---
 
@@ -267,12 +272,14 @@ the iOS 26 SDK since April 2026.
 | Release signing reads `keystore.properties` | ✅ code · ⛔ owner creates the upload key |
 | Signed `.aab` | ⛔ build on a machine with the key |
 | Permissions minimal | ✅ (F9) |
-| Privacy policy URL (`/privacy`) public over HTTPS | ⛔ deploy the web app |
-| Account deletion in app and on the web (`/delete-account`) | ✅ code · ⛔ public URL |
+| Privacy policy URL (`/privacy`) public over HTTPS | ⛔ live check redirects from `sella.app` to `hellosella.com` and `/privacy` returns 404 |
+| Terms URL (`/terms`) public over HTTPS | ⛔ resolves to `/terms-index`, not the app terms route |
+| Account deletion in app and on the web (`/delete-account`) | ✅ app/source route · ⛔ current public URL returns 404 |
 | Data safety form | ⚠️ code-evidence draft created in `docs/store/DATA_SAFETY_DRAFT.md` · ⛔ owner verifies deployed flows, provider settings, categories, and final answers |
 | Content rating questionnaire | ⛔ owner |
 | Store listing draft | ✅ `docs/release/store-listings/google-play.md` |
 | Feature graphic 1024×500, phone screenshots | ✅ prepared locally (4 phone screens + feature graphic; see `store-assets/README.md`) · ⛔ owner review/upload and native-build comparison |
+| Store billing isolation | ✅ `VITE_IS_STORE_BUILD` uses the non-checkout flow in code/tests · ⛔ set it to `true` in each store release build and verify the installed binary |
 | Reviewer test account | ⛔ owner creates one in production |
 | Internal testing track | ⛔ owner |
 
@@ -288,7 +295,8 @@ the iOS 26 SDK since April 2026.
 | App Privacy form | ⚠️ code-evidence draft created in `docs/store/DATA_SAFETY_DRAFT.md` · ⛔ owner verifies final binary, SDKs, and provider configurations |
 | App icon 1024×1024 opaque | ✅ `AppIcon-512@2x.png` is 1024×1024, now without alpha |
 | Screenshots 6.9"/6.5"/6.1" | ✅ prepared locally · ⛔ compare with final native build; provide 13-inch iPad capture if iPad is supported |
-| Account deletion in app | ✅ |
+| Store billing isolation | ✅ `VITE_IS_STORE_BUILD` uses the non-checkout flow in code/tests · ⛔ set it to `true` in the archive build and verify the installed binary |
+| Public legal and account deletion URLs | ⛔ `/privacy` and `/delete-account` return 404; `/terms` resolves to `/terms-index` |
 | No in-app purchase of digital subscriptions on iOS | ✅ checkout stays on the web (`VITE_IS_NATIVE_APP=true`); owner should confirm this matches App Review guidance for their case |
 | Reviewer demo account and notes | ⛔ |
 | TestFlight build | ⛔ |
@@ -297,9 +305,10 @@ the iOS 26 SDK since April 2026.
 
 ## 10. Owner actions (cannot be done from the repository)
 
-1. Review and merge `feature/store-launch` using the repository's approved
-   workflow. Do not push directly to `main`; no push or deployment was made
-   during this pass.
+1. A fast-forward from `feature/store-launch` to the latest `main` is
+   available. The requested merge/push has not been made yet: confirm whether
+   pushing `main` triggers an external production deployment, especially while
+   the public legal URLs currently fail. No production deployment was run.
 2. Complete the staging-first migrations, edge-function deployments, and
    read-only SQL checks in `docs/release/LAUNCH_RUNBOOK.md`; only then repeat
    the approved changes in production.
@@ -331,10 +340,10 @@ the iOS 26 SDK since April 2026.
 | Functionality | 5 | 7.5 | core sale, stock, settings and deletion flows verified in a browser |
 | Code quality | 4 | 8 | strict TypeScript; date-format regression tests; targeted color literals replaced with shared tokens; 11 brand/payment literals remain in the reviewed shared-render set |
 | Security | 6 | 7.5 | 0 production advisories, fail-closed test payments, raw-body webhook; live database not verified |
-| Performance | 5 | 7 | bundle 112 → 17 MB, main chunk 687 → 654.52 kB, import code 352 → 22 kB; current build warns on >600 kB chunks; no device timings |
+| Performance | 5 | 8 | bundle 112 → 17 MB; web/store main chunks 462.46/424.39 kB; PDF generation lazy-loaded; no size warnings, but no device timings |
 | Accessibility | 4 | 7.5 | zoom, labels, names, contrast, text size, and 44 px targets; no screen-reader testing |
 | Mobile compatibility | 5 (web at phone width) · **unverified** on devices | 8 (web at 360–375 px) · **unverified** on devices | shop-owner screens and marketing headers checked in Chromium; no native emulator, simulator, or device run |
-| Production readiness | 4 | 6.5 | CI, store assets, drafts, localization, and owner runbook prepared; production configuration, native/device validation, and approvals remain |
+| Production readiness | 4 | 6.5 | CI, store assets, drafts, localization, and owner runbook prepared; public legal URLs currently fail, and production configuration, native/device validation, and approvals remain |
 
 ### Launch-readiness pass — 2 December 2026
 
@@ -365,16 +374,29 @@ Completed in this pass:
 - Added explicit Kinyarwanda date labels and regression tests, shortened the
   narrow-screen debts heading, and removed root `app.json`, which shadowed the
   `/app` entry screen when served by Vite.
+- Added `VITE_IS_STORE_BUILD`; store builds now use the same no-external-checkout
+  gates as native builds, while the web build keeps browser billing enabled.
+  Added regression coverage for both flag values.
+- PDF creation, PDF preview, and the native PIN entry page are now lazy-loaded;
+  React/router/Dexie and PDF dependencies are split into bounded chunks. The
+  web main chunk is 462.46 kB and the store main chunk is 424.39 kB.
 - Added the owner-facing, ordered release steps and current official store
   requirement sources in `docs/release/LAUNCH_RUNBOOK.md`.
 
 Verification performed for this pass:
 
-- `npm run verify` — pass: typecheck, lint, 43 test files / 280 tests, and
-  production build. Main JS output is 654.52 kB (220.18 kB gzip); the existing
-  PDF vendor chunk is 628.11 kB (186.53 kB gzip). Vite warns that both exceed
-  the 600 kB chunk-size threshold; the build still passes. The generated `dist/`
-  directory is 17 MB.
+- `npm run verify` — pass: typecheck, lint, 44 test files / 282 tests, and
+  production build. The web main JS chunk is 462.46 kB (160.71 kB gzip); all
+  chunks are below 500 kB and Vite emits no bundle-size warning. The build
+  retains one non-size `localDb.ts` mixed static/dynamic import notice. A
+  separate `VITE_IS_STORE_BUILD=true` build also passed with a 424.39 kB main
+  chunk and no bundle-size warning. The generated `dist/` directory is 17 MB.
+- Targeted PDF tests passed; Playwright/Chromium generated a report PDF and
+  rasterized its first page through the lazy PDF.js import.
+- Store-gating tests passed: `VITE_IS_STORE_BUILD=true` makes `isNativeApp()`
+  true even when `VITE_IS_NATIVE_APP=false`, and both false leave the web
+  checkout path available. `BillingPage`, `SubscribePage`, and
+  `WebMomoCheckout` all use that gate.
 - `node scripts/verify-i18n.js` — exit 0; 103 existing visible raw-string
   warnings remain outside the localized copy covered above.
 - `git diff --check` — pass.
@@ -383,6 +405,10 @@ Verification performed for this pass:
   360 px and 375 px with no horizontal overflow. Language controls and the
   public-shell menu button measured at least 44 px. `/app` loaded the shop
   entry screen after removing the conflicting root JSON file.
+- Playwright against the production build — `/privacy`, `/terms`, and
+  `/delete-account` each rendered their expected page locally with HTTP 200.
+  The separate live-domain check still fails as recorded above; local routing
+  does not prove that the deployed site is configured correctly.
 - The eight populated owner screens were previously checked at 360 px and
   375 px with no horizontal overflow or browser errors; no production backend
   or credentials were used.
@@ -392,10 +418,14 @@ Still unverified or blocked:
 - Staging and production database state, security migrations, edge-function
   configuration, and live payment mode; no backend changes were made.
 - Public web deployment and HTTPS legal/account-deletion URLs.
+- Live URL check on 2 December 2026: `sella.app` redirects to `hellosella.com`;
+  `/privacy` and `/delete-account` return 404, and `/terms` lands on
+  `/terms-index` rather than the app route. Source links exist, but the live
+  destination/domain must be corrected and reverified after an approved deploy.
 - Physical Android/iPhone shop-day behavior, offline sync, assistive
   technology, native screenshots, native signing, and iPad support decision.
-- Real-device performance; the current main and PDF chunks exceed Vite's 600 kB
-  warning threshold, so profile on supported devices before release.
+- Real-device performance and accessibility; profile the app and test
+  VoiceOver/TalkBack on supported devices before release.
 - Final legal/privacy approvals, provider/analytics/retention answers,
   reviewer accounts, and store-console declarations.
 - Store submission or production rollout; neither was performed or authorized.

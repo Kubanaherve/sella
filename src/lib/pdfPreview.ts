@@ -1,7 +1,5 @@
-import { getDocument, GlobalWorkerOptions, type PDFDocumentProxy } from "pdfjs-dist";
+import type { PDFDocumentProxy } from "pdfjs-dist";
 import pdfWorker from "pdfjs-dist/build/pdf.worker.min.mjs?url";
-
-GlobalWorkerOptions.workerSrc = pdfWorker;
 
 /**
  * Rasterize PDF page(s) to PNG data URLs so the preview can scale
@@ -15,6 +13,8 @@ export async function pdfBlobUrlToPreviewImages(
   const scale = opts?.scale ?? 1.75;
   let pdf: PDFDocumentProxy | null = null;
   try {
+    const { getDocument, GlobalWorkerOptions } = await import("pdfjs-dist");
+    GlobalWorkerOptions.workerSrc = pdfWorker;
     pdf = await getDocument({ url: pdfUrl, withCredentials: false }).promise;
     const pages = Math.min(pdf.numPages, maxPages);
     const out: string[] = [];

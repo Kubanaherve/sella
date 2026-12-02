@@ -1,5 +1,4 @@
-import { jsPDF } from "jspdf";
-import autoTable from "jspdf-autotable";
+import type { jsPDF } from "jspdf";
 import iconUrl from "@/assets/brand/sella-pdf-icon.png";
 import wordmarkUrl from "@/assets/brand/sella-pdf-wordmark.png";
 import { BRAND } from "@/lib/brand";
@@ -106,8 +105,12 @@ function fitLine(doc: jsPDF, value: string, maxWidth: number): string {
  * Later pages repeat the column headings and keep the same small footer.
  */
 export async function buildListReportPdf(input: ListReportInput): Promise<jsPDF> {
+  const [{ jsPDF: JsPDF }, { default: autoTable }] = await Promise.all([
+    import("jspdf"),
+    import("jspdf-autotable"),
+  ]);
   const phone = input.format === "phone";
-  const doc = new jsPDF({
+  const doc = new JsPDF({
     orientation: phone ? "portrait" : "landscape",
     unit: "mm",
     format: "a4",
@@ -253,7 +256,7 @@ export async function buildListReportPdf(input: ListReportInput): Promise<jsPDF>
       ])
     ),
   };
-  const probe = new jsPDF({
+  const probe = new JsPDF({
     orientation: phone ? "portrait" : "landscape",
     unit: "mm",
     format: "a4",

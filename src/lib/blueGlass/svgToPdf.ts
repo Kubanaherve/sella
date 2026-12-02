@@ -1,4 +1,4 @@
-import { jsPDF } from "jspdf";
+import type { jsPDF } from "jspdf";
 import { BLUE_GLASS_PAGE } from "@/lib/blueGlass/assets";
 import sellaIconUrl from "@/assets/brand/sella-blueglass-icon.png";
 import sellaGlassScriptUrl from "@/assets/brand/sella-glass-script-pdf.png";
@@ -88,7 +88,8 @@ async function svgToPngDataUrl(svg: string): Promise<string> {
 
 /** Convert one or more blue-glass SVG pages into a PDF matching the design artboard. */
 export async function blueGlassSvgPagesToPdf(pages: string[]): Promise<jsPDF> {
-  const doc = new jsPDF({
+  const { jsPDF: JsPDF } = await import("jspdf");
+  const doc = new JsPDF({
     orientation: "portrait",
     unit: "mm",
     format: [BLUE_GLASS_PAGE.widthMm, BLUE_GLASS_PAGE.heightMm],

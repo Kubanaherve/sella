@@ -20,8 +20,8 @@ import { ConfigGate } from "./components/ConfigGate";
 import { Analytics } from "./components/marketing/Analytics";
 import { Capacitor } from "@capacitor/core";
 
-// The PIN screen is the native entry point, so it stays in the main chunk.
-import AuthPage from "./pages/Auth";
+// The PIN screen is loaded for native users and /app, not public web visitors.
+const AuthPage = lazy(() => import("./pages/Auth"));
 
 // Dashboard and the marketing landing page are split out: native users never
 // see the landing page, and web visitors to it do not need the dashboard.

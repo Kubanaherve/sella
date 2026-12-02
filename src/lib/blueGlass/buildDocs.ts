@@ -1,4 +1,4 @@
-import { jsPDF } from "jspdf";
+import type { jsPDF } from "jspdf";
 import { toRwf } from "@/lib/money";
 import { calendarDateKeyInKigali } from "@/lib/dates";
 import { dateLocale } from "@/i18n";

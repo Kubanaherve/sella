@@ -45,10 +45,11 @@ content, business details, and test account.
 1. Review the current `.env.example` and all `VITE_*` references in the app.
    At minimum, confirm `VITE_BUSINESS_EMAIL`, `VITE_PUBLIC_SITE_URL`,
    `VITE_ACCOUNT_DOMAIN`, `VITE_APP_URL`, `VITE_SUPABASE_URL`, and
-   `VITE_SUPABASE_ANON_KEY`. Configure payment merchant
-   (`VITE_MOMO_*`, `VITE_AIRTEL_*`), bank (`VITE_BANK_*`), billing,
-   analytics (`VITE_GA_MEASUREMENT_ID`), store-link, and download variables
-   only when those details are real, approved, and used in production.
+   `VITE_SUPABASE_ANON_KEY`. For the web build set
+   `VITE_IS_STORE_BUILD=false` and `VITE_IS_NATIVE_APP=false`. Configure
+   payment merchant (`VITE_MOMO_*`, `VITE_AIRTEL_*`), bank (`VITE_BANK_*`),
+   billing, analytics (`VITE_GA_MEASUREMENT_ID`), store-link, and download
+   variables only when those details are real, approved, and used in production.
 2. `VITE_*` values are shipped to browsers and are not secret storage. Never
    put service-role keys, payment secrets, or credentials in them. Keep
    `VITE_DATA_MODE=local` out of production; use the production Supabase
@@ -59,6 +60,13 @@ content, business details, and test account.
    `/privacy`, `/terms`, and `/delete-account`. Check the pages on desktop and
    mobile, and verify that the published privacy statement matches the final
    data declarations.
+   **Current check (2 December 2026):** `https://sella.app` redirects to
+   `https://hellosella.com`; `/privacy` and `/delete-account` return 404, while
+   `/terms` resolves to `/terms-index` rather than the app's terms route. The
+   routes are linked in repository UI code, but the live destination is not
+   verified and is currently a launch blocker. Confirm the production domain
+   and hosting target with the owner before deployment; do not treat a GitHub
+   push as proof that these URLs are live.
 4. Smoke-test sign-up, sign-in, shop creation, a cash sale, and a credit sale
    against production only with the owner's explicit approval and an agreed
    test shop.
@@ -101,11 +109,17 @@ iPhone**:
 
    ```bash
    npm ci
+   # Set VITE_IS_STORE_BUILD=true and VITE_IS_NATIVE_APP=true before building.
    npm run cap:sync
    cd android
    ./gradlew bundleRelease
    ```
 
+   The store-build flag makes the app use the non-checkout, store-compliant
+   billing flow. Verify that `/billing` and `/subscribe` show no external
+   MoMo/Paypack checkout controls in the built store app. The web build must
+   use `VITE_IS_STORE_BUILD=false` and keep its browser checkout available.
+   Repeat the same store-build flag setup before the iOS archive.
    Confirm the output is a signed
    `android/app/build/outputs/bundle/release/app-release.aab`; do not upload a
    debug APK. Keep the signing key available for every future update.

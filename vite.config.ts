@@ -283,14 +283,34 @@ export default defineConfig(({ mode }) => ({
     rollupOptions: {
       output: {
         manualChunks(id) {
+          if (
+            id.includes("/node_modules/react/") ||
+            id.includes("/node_modules/react-dom/") ||
+            id.includes("/node_modules/scheduler/")
+          ) {
+            return "vendor-react";
+          }
+          if (
+            id.includes("/node_modules/react-router/") ||
+            id.includes("/node_modules/react-router-dom/") ||
+            id.includes("/node_modules/@remix-run/router/")
+          ) {
+            return "vendor-router";
+          }
+          if (id.includes("/node_modules/dexie/")) {
+            return "vendor-dexie";
+          }
           if (id.includes("node_modules/pdfjs-dist")) {
             return "vendor-pdfjs";
           }
-          if (
-            id.includes("node_modules/jspdf") ||
-            id.includes("node_modules/html2canvas")
-          ) {
-            return "vendor-pdf";
+          if (id.includes("/node_modules/jspdf-autotable/")) {
+            return "vendor-jspdf-autotable";
+          }
+          if (id.includes("/node_modules/jspdf/")) {
+            return "vendor-jspdf";
+          }
+          if (id.includes("/node_modules/html2canvas/")) {
+            return "vendor-html2canvas";
           }
           if (id.includes("node_modules/papaparse")) {
             return "vendor-sheets";
