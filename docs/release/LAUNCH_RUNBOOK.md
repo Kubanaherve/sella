@@ -144,11 +144,11 @@ iPhone**:
    final shipped behavior, including integrated third-party SDKs. Review and
    approve the draft `ios/App/App/PrivacyInfo.xcprivacy` before adding it to
    the Xcode project; it is deliberately not included in the project yet.
-5. Upload the prepared 6.9-inch and 6.5-inch screenshots. Apple's current
-   screenshot reference also requires at least one iPhone screenshot for a
-   Dynamic Island medium display (for example 1179 × 2556 or 1206 × 2622);
-   that size is not in the current asset set and must be captured before
-   submission. Supply a 13-inch iPad screenshot if the app supports iPadOS.
+5. Upload the prepared 6.9-inch, 6.5-inch, and 6.1-inch Dynamic Island
+   screenshots from [`store-assets/`](../../store-assets/). The 6.1-inch set
+   is 1179 × 2556, an accepted medium-display size in Apple's current
+   screenshot reference. Verify every screenshot against the final native
+   build. Supply a 13-inch iPad screenshot if the app supports iPadOS.
 6. Add App Review notes describing Sella's purpose, business model, external
    services, tested devices/OS versions, and any setup required. Provide
    current demo credentials for both owner and cashier flows, including the
@@ -166,6 +166,7 @@ iPhone**:
 - [Google Play target API requirements](https://support.google.com/googleplay/android-developer/answer/11926878?hl=en)
 - [Apple screenshot specifications](https://developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications/)
 - [Apple App Privacy in App Store Connect](https://developer.apple.com/help/app-store-connect/manage-app-information/manage-app-privacy)
+- [Apple privacy manifest files](https://developer.apple.com/documentation/bundleresources/privacy-manifest-files)
 - [Apple minimum SDK upload requirement](https://developer.apple.com/support/upcoming-requirements/requirement-20260428a)
 - [Apple information required for a complete app review](https://developer.apple.com/help/app-review/before-submitting-for-review/complete-review/)
 
@@ -182,8 +183,8 @@ iPhone**:
   failures.
 - Create private, durable reviewer demo accounts and provide exact credentials
   only in the store review consoles.
-- Capture Apple's required medium Dynamic Island screenshot and decide whether
-  iPad support requires an iPad screenshot.
+- Verify the Apple medium-display screenshot set against the final native build
+  and decide whether iPad support requires an iPad screenshot.
 - Review/add the privacy manifest to Xcode only after confirming its declarations.
 - Approve any store submission or rollout. No publishing or deployment is
   authorized by this runbook.

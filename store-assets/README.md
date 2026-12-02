@@ -40,3 +40,12 @@ the running app.
 | `apple/6.5/new-sale-1284x2778.png` | 1284 × 2778 | 128,557 bytes |
 | `apple/6.5/debts-1284x2778.png` | 1284 × 2778 | 253,165 bytes |
 | `apple/6.5/stock-1284x2778.png` | 1284 × 2778 | 539,295 bytes |
+
+## Apple — 6.1-inch Dynamic Island (medium display)
+
+| File | Dimensions | Size |
+|---|---:|---:|
+| `apple/6.1/dashboard-1179x2556.png` | 1179 × 2556 | 287,097 bytes |
+| `apple/6.1/new-sale-1179x2556.png` | 1179 × 2556 | 128,617 bytes |
+| `apple/6.1/debts-1179x2556.png` | 1179 × 2556 | 246,350 bytes |
+| `apple/6.1/stock-1179x2556.png` | 1179 × 2556 | 501,463 bytes |
