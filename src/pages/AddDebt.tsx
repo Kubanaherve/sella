@@ -10,6 +10,7 @@ import { getPreferredAccount } from "@/lib/rememberedAccounts";
 import { WriteGate } from "@/components/WriteGate";
 import type { InventoryItem, PaymentMethod, SalePaymentSlice } from "@/db/types";
 import { formatCurrency, labels } from "@/lib/kinyarwanda";
+import { useAppLanguage } from "@/i18n/useAppLanguage";
 import { lineTotal, sumRwf, toRwf } from "@/lib/money";
 import { choosePaymentMethod } from "@/lib/paySlices";
 import { calendarDateKeyInKigali } from "@/lib/dates";
@@ -53,6 +54,7 @@ const METHODS: { value: PaymentMethod; label: string; short: string }[] = [
 ];
 
 const NewSalePage: React.FC = () => {
+  useAppLanguage();
   const navigate = useNavigate();
   const { canWrite, profile, user } = useAuth();
   const { customers } = useCustomerSuggestions();
@@ -455,9 +457,7 @@ const NewSalePage: React.FC = () => {
             {step === "cart" ? labels.newSale : labels.checkout}
           </h1>
           <p className="text-[11px] text-muted-foreground truncate">
-            {step === "cart"
-              ? "Hitamo ibicuruzwa · hindura umubare"
-              : "Ishura, gabanya, cyangwa siga ideni"}
+            {step === "cart" ? labels.cartStepHint : labels.checkoutStepHint}
           </p>
         </div>
         {cartCount > 0 && (
@@ -488,9 +488,9 @@ const NewSalePage: React.FC = () => {
               <Package size={22} />
             </div>
             <div className="min-w-0 flex-1">
-              <p className="font-bold text-foreground">Hitamo ibicuruzwa</p>
+              <p className="font-bold text-foreground">{labels.chooseProducts}</p>
               <p className="text-xs text-muted-foreground">
-                Fungura urutonde · shakisha · shyira umubare
+                {labels.chooseProductsHint}
               </p>
             </div>
             <Plus className="text-primary shrink-0" size={22} />
@@ -499,9 +499,9 @@ const NewSalePage: React.FC = () => {
           {cart.length === 0 ? (
             <div className="sella-list-card p-8 text-center">
               <ShoppingCart className="mx-auto text-primary/40 mb-3" size={36} />
-              <p className="font-semibold text-foreground">Agatebo karimo ubusa</p>
+              <p className="font-semibold text-foreground">{labels.emptyCart}</p>
               <p className="text-xs text-muted-foreground mt-1">
-                Kanda «Hitamo ibicuruzwa» utangire
+                {labels.emptyCartHint}
               </p>
             </div>
           ) : (
@@ -801,9 +801,9 @@ const NewSalePage: React.FC = () => {
           <div className="sella-catalog-sheet sella-sheet-glass w-full sm:max-w-lg h-[min(92dvh,100%)] rounded-t-3xl sm:rounded-3xl animate-fade-in">
             <div className="sella-sheet-top px-4 pb-3 border-b border-[#1A6FFF]/10 flex items-center justify-between gap-2">
               <div>
-                <h2 className="font-bold text-lg text-[#0B3FCC]">Ibicuruzwa</h2>
+                <h2 className="font-bold text-lg text-[#0B3FCC]">{labels.productsTitle}</h2>
                 <p className="text-[11px] text-muted-foreground">
-                  Hitamo ikintu · shyira umubare
+                  {labels.productsSubtitle}
                 </p>
               </div>
               <button
@@ -880,16 +880,16 @@ const NewSalePage: React.FC = () => {
                       disabled={out}
                       onClick={() => openQtyPicker(item)}
                       className={cn(
-                        "w-full text-left rounded-2xl border-2 p-3 flex items-center gap-3 transition-all active:scale-[0.99]",
+                        "w-full text-left rounded-2xl border p-3 flex items-center gap-3 transition-all active:scale-[0.99]",
                         out
-                          ? "opacity-45 border-border bg-muted/40"
+                          ? "opacity-45 border-slate-200 bg-slate-50"
                           : inCart
-                            ? "border-emerald-400 bg-emerald-50/80 shadow-sm"
-                            : "border-transparent bg-white shadow-sm"
+                            ? "border-emerald-300 bg-emerald-50 shadow-[0_8px_18px_rgba(16,185,129,0.12)]"
+                            : "border-slate-200/80 bg-white shadow-[0_8px_18px_rgba(15,23,42,0.04)]"
                       )}
                     >
                       <div
-                        className="w-14 h-14 rounded-2xl font-extrabold text-lg flex items-center justify-center shrink-0"
+                        className="w-12 h-12 rounded-2xl font-extrabold text-base flex items-center justify-center shrink-0"
                         style={{ background: pastel.bg, color: pastel.fg }}
                       >
                         {item.item_name.slice(0, 1).toUpperCase()}
@@ -920,7 +920,7 @@ const NewSalePage: React.FC = () => {
                 className="sella-btn-confirm"
                 onClick={() => setCatalogOpen(false)}
               >
-                {cartCount ? `Funga · ${cartCount} mu gatebo` : "Funga"}
+                {cartCount ? `${labels.close} · ${cartCount}` : labels.close}
               </button>
             </div>
           </div>

@@ -12,6 +12,8 @@ const EPHEMERAL_PREFIXES = [
 const PRESERVE_KEYS = new Set([
   `${BRAND.storagePrefix}remembered_accounts`,
   `${BRAND.storagePrefix}last_account_phone`,
+  "sella_app_language_v1",
+  "sella_appearance",
 ]);
 
 /** Clear ephemeral caches when switching users. Keeps remembered shops for PIN unlock. */

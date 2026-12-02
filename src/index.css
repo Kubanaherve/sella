@@ -162,8 +162,10 @@
     @apply text-foreground antialiased;
     font-family: Inter, system-ui, sans-serif;
     line-height: 1.6;
-    background-color: #FAFAFA;
-    background-image: none;
+    background-color: #F3F6FB;
+    background-image:
+      radial-gradient(ellipse 90% 55% at 50% -10%, rgba(29, 78, 216, 0.08), transparent 58%),
+      linear-gradient(180deg, #F7F9FC 0%, #F3F6FB 48%, #EEF2F8 100%);
     /* Keep layout inside the visible viewport on notched phones */
     min-height: 100dvh;
   }
@@ -307,8 +309,21 @@
      signed-in screen. */
   .sella-app-shell {
     @apply relative;
-    background-color: #FAFAFA;
     min-height: 100dvh;
+    background: #F3F6FB;
+  }
+
+  .dark .sella-app-shell {
+    background: #111827;
+  }
+
+  #root {
+    min-height: 100dvh;
+    background: #F3F6FB;
+  }
+
+  html.dark #root {
+    background: #111827;
   }
 
   html.dark .sella-app-shell {
@@ -343,10 +358,10 @@
   .sella-app-header {
     @apply sticky top-0 z-40 flex items-center justify-between gap-3 px-3 sm:px-4;
     @apply backdrop-blur-2xl;
-    background: #FFFFFF;
-    border-bottom: 1px solid #E5E7EB;
+    background: rgba(255, 255, 255, 0.92);
+    border-bottom: 1px solid rgba(15, 23, 42, 0.06);
     border-radius: 0;
-    box-shadow: none;
+    box-shadow: 0 1px 0 rgba(255, 255, 255, 0.8) inset;
     /*
       Clear Dynamic Island / notch / status icons on every phone.
       env() first (Safari), then floor from JS (Capacitor WebView fallback).
@@ -377,12 +392,17 @@
     width: min(calc(100% - 1.5rem), 32rem);
     bottom: calc(0.75rem + var(--sella-safe-bottom));
     min-height: 3.5rem;
-    padding: 0.25rem;
-    gap: 0.25rem;
-    border-radius: 1rem;
-    border: 1px solid #E5E7EB;
-    background: #FFFFFF;
-    box-shadow: 0 4px 12px -2px rgba(0, 0, 0, 0.08), 0 2px 6px -1px rgba(0, 0, 0, 0.04);
+    padding: 0.3rem;
+    gap: 0.2rem;
+    border-radius: 1.35rem;
+    border: 1px solid rgba(15, 23, 42, 0.06);
+    background: rgba(255, 255, 255, 0.96);
+    box-shadow:
+      0 1px 0 rgba(255, 255, 255, 0.9) inset,
+      0 10px 28px rgba(15, 23, 42, 0.08),
+      0 2px 8px rgba(29, 78, 216, 0.05);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
   }
 
   .dark .sella-tabbar {
@@ -410,8 +430,9 @@
   }
 
   .sella-tab-active {
-    @apply text-primary;
-    background: #F4F4F5;
+    @apply text-primary font-semibold;
+    background: linear-gradient(180deg, #EEF4FF 0%, #E8F0FF 100%);
+    box-shadow: 0 1px 0 rgba(255, 255, 255, 0.85) inset;
   }
 
   .dark .sella-tab-active {
@@ -519,17 +540,11 @@
 
   .sella-stat {
     @apply relative overflow-hidden rounded-2xl p-3.5;
-    background: linear-gradient(
-      160deg,
-      rgba(255, 255, 255, 0.78) 0%,
-      rgba(240, 246, 255, 0.55) 100%
-    );
-    border: 1px solid rgba(255, 255, 255, 0.7);
+    background: #FFFFFF;
+    border: 1px solid rgba(15, 23, 42, 0.06);
     box-shadow:
-      0 1px 0 rgba(255, 255, 255, 0.75) inset,
-      0 10px 28px rgba(11, 63, 204, 0.08);
-    backdrop-filter: blur(18px);
-    -webkit-backdrop-filter: blur(18px);
+      0 1px 0 rgba(255, 255, 255, 0.9) inset,
+      0 8px 22px rgba(15, 23, 42, 0.05);
   }
 
   .dark .sella-stat {
@@ -557,8 +572,10 @@
   .sella-list-card {
     @apply relative overflow-hidden rounded-2xl;
     background: #FFFFFF;
-    border: 1px solid #E5E7EB;
-    box-shadow: none;
+    border: 1px solid rgba(15, 23, 42, 0.06);
+    box-shadow:
+      0 1px 0 rgba(255, 255, 255, 0.9) inset,
+      0 8px 20px rgba(15, 23, 42, 0.04);
   }
 
   .dark .sella-list-card {
@@ -603,11 +620,11 @@
   .sella-input-glass {
     @apply w-full h-11 rounded-2xl px-3 text-sm text-foreground placeholder:text-muted-foreground;
     @apply focus:outline-none;
-    background: rgba(255, 255, 255, 0.55);
-    border: 1px solid rgba(255, 255, 255, 0.7);
-    box-shadow: 0 1px 0 rgba(255, 255, 255, 0.65) inset;
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
+    background: #FFFFFF;
+    border: 1px solid rgba(15, 23, 42, 0.08);
+    box-shadow:
+      0 1px 0 rgba(255, 255, 255, 0.9) inset,
+      0 6px 16px rgba(15, 23, 42, 0.03);
   }
 
   .dark .sella-input-glass {
@@ -636,17 +653,11 @@
 
   .sella-sheet-glass {
     @apply relative overflow-hidden flex flex-col;
-    background: linear-gradient(
-      180deg,
-      rgba(255, 255, 255, 0.92) 0%,
-      rgba(239, 245, 255, 0.88) 100%
-    );
-    border: 1px solid rgba(255, 255, 255, 0.75);
+    background: linear-gradient(180deg, #FFFFFF 0%, #F7F9FC 100%);
+    border: 1px solid rgba(15, 23, 42, 0.06);
     box-shadow:
-      0 1px 0 rgba(255, 255, 255, 0.8) inset,
-      0 24px 60px rgba(11, 63, 204, 0.22);
-    backdrop-filter: blur(22px);
-    -webkit-backdrop-filter: blur(22px);
+      0 1px 0 rgba(255, 255, 255, 0.95) inset,
+      0 28px 70px rgba(15, 23, 42, 0.18);
   }
 
   .dark .sella-sheet-glass {
@@ -763,8 +774,10 @@
 
 @layer components {
   .sella-hero-bg {
-    background-color: #FAFAFA;
-    background-image: none;
+    background-color: #F3F6FB;
+    background-image:
+      radial-gradient(ellipse 90% 55% at 50% -10%, rgba(29, 78, 216, 0.08), transparent 58%),
+      linear-gradient(180deg, #F7F9FC 0%, #F3F6FB 100%);
   }
 
   html.dark .sella-hero-bg {
@@ -807,8 +820,10 @@
   .glass-card {
     @apply relative overflow-hidden rounded-2xl p-5;
     background: #FFFFFF;
-    border: 1px solid #E5E7EB;
-    box-shadow: none;
+    border: 1px solid rgba(15, 23, 42, 0.06);
+    box-shadow:
+      0 1px 0 rgba(255, 255, 255, 0.95) inset,
+      0 14px 34px rgba(15, 23, 42, 0.05);
   }
 
   .dark .glass-card {
@@ -831,9 +846,14 @@
   }
 
   .glass-card-dark {
-    @apply relative overflow-hidden rounded-xl border border-neutral-800 p-5 text-white;
-    background: #18181B;
-    box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.35);
+    @apply relative overflow-hidden rounded-2xl p-5 text-white;
+    background:
+      radial-gradient(circle at 88% 12%, rgba(255, 255, 255, 0.22), transparent 36%),
+      linear-gradient(145deg, #0B3FCC 0%, #1D4ED8 48%, #3B82F6 100%);
+    border: 1px solid rgba(11, 63, 204, 0.28);
+    box-shadow:
+      0 1px 0 rgba(255, 255, 255, 0.28) inset,
+      0 16px 36px rgba(29, 78, 216, 0.28);
   }
 
   .dark .glass-card-dark {

@@ -71,16 +71,22 @@ export function stockTone(
     typeof document !== "undefined" &&
     document.documentElement.classList.contains("dark");
   const low = qty > 0 && isLowStock(qty, minQuantity);
+  const english =
+    typeof localStorage !== "undefined" &&
+    localStorage.getItem("sella_app_language_v1") === "en";
+  const out = english ? "Out of stock" : "Byashize";
+  const lowLabel = english ? "Low" : "Bike";
+  const ok = english ? "In stock" : "Hariho";
 
   if (isDark) {
-    if (qty <= 0) return { label: "Byashize", color: "#F87171", bg: "rgba(239, 68, 68, 0.2)" };
-    if (low) return { label: "Bike", color: "#FBBF24", bg: "rgba(245, 158, 11, 0.2)" };
-    return { label: "Hariho", color: "#4ADE80", bg: "rgba(34, 197, 94, 0.2)" };
+    if (qty <= 0) return { label: out, color: "#F87171", bg: "rgba(239, 68, 68, 0.2)" };
+    if (low) return { label: lowLabel, color: "#FBBF24", bg: "rgba(245, 158, 11, 0.2)" };
+    return { label: ok, color: "#4ADE80", bg: "rgba(34, 197, 94, 0.2)" };
   }
 
-  if (qty <= 0) return { label: "Byashize", color: "#B91C1C", bg: "#FEE2E2" };
-  if (low) return { label: "Bike", color: UI.lowStock, bg: UI.creditBg };
-  return { label: "Hariho", color: UI.goodStock, bg: UI.cashBg };
+  if (qty <= 0) return { label: out, color: "#B91C1C", bg: "#FEE2E2" };
+  if (low) return { label: lowLabel, color: UI.lowStock, bg: UI.creditBg };
+  return { label: ok, color: UI.goodStock, bg: UI.cashBg };
 }
 
 export function paymentMethodStyle(method: string): {

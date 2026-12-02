@@ -14,7 +14,6 @@ import {
   List,
   TrendingUp,
   Package,
-  ShoppingBag,
   Bell,
   ChevronRight,
   ArrowUpRight,
@@ -33,6 +32,7 @@ import { hourInKigali } from "@/lib/dates";
 import { personName } from "@/lib/rememberedAccounts";
 import { ListPageSkeleton } from "@/components/ListPageSkeleton";
 import { cn } from "@/lib/utils";
+import { useAppLanguage } from "@/i18n/useAppLanguage";
 
 interface DashboardStats {
   totalUnpaid: number;
@@ -228,6 +228,7 @@ const DashboardPage = () => {
     });
   }, [period]);
 
+  useAppLanguage();
   const greeting = greetingForHour(hourInKigali());
 
   const shortcuts = [
@@ -235,36 +236,29 @@ const DashboardPage = () => {
       icon: Plus,
       label: labels.newSale,
       path: "/new-sale",
-      tone: "bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 text-neutral-900 dark:text-neutral-100 hover:border-neutral-300 dark:hover:border-neutral-700 hover:bg-neutral-50 dark:hover:bg-neutral-800/50 shadow-xs",
-      iconTone: "bg-neutral-100 text-neutral-800 dark:bg-neutral-800 dark:text-neutral-200",
+      tone: "bg-white border border-slate-200/80 text-slate-900 shadow-[0_8px_18px_rgba(15,23,42,0.04)]",
+      iconTone: "bg-[#EEF4FF] text-[#1D4ED8]",
     },
     {
       icon: List,
       label: labels.debtList,
       path: "/debts",
-      tone: "bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 text-neutral-900 dark:text-neutral-100 hover:border-neutral-300 dark:hover:border-neutral-700 hover:bg-neutral-50 dark:hover:bg-neutral-800/50 shadow-xs",
-      iconTone: "bg-neutral-100 text-neutral-800 dark:bg-neutral-800 dark:text-neutral-200",
+      tone: "bg-white border border-slate-200/80 text-slate-900 shadow-[0_8px_18px_rgba(15,23,42,0.04)]",
+      iconTone: "bg-[#EEF4FF] text-[#1D4ED8]",
     },
     {
       icon: TrendingUp,
       label: labels.salesTab,
       path: "/sales",
-      tone: "bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 text-neutral-900 dark:text-neutral-100 hover:border-neutral-300 dark:hover:border-neutral-700 hover:bg-neutral-50 dark:hover:bg-neutral-800/50 shadow-xs",
-      iconTone: "bg-neutral-100 text-neutral-800 dark:bg-neutral-800 dark:text-neutral-200",
+      tone: "bg-white border border-slate-200/80 text-slate-900 shadow-[0_8px_18px_rgba(15,23,42,0.04)]",
+      iconTone: "bg-[#EEF4FF] text-[#1D4ED8]",
     },
     {
       icon: Package,
       label: labels.inventoryTitle,
       path: "/inventory",
-      tone: "bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 text-neutral-900 dark:text-neutral-100 hover:border-neutral-300 dark:hover:border-neutral-700 hover:bg-neutral-50 dark:hover:bg-neutral-800/50 shadow-xs",
-      iconTone: "bg-neutral-100 text-neutral-800 dark:bg-neutral-800 dark:text-neutral-200",
-    },
-    {
-      icon: ShoppingBag,
-      label: "Komande",
-      path: "/orders-manage",
-      tone: "bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 text-neutral-900 dark:text-neutral-100 hover:border-neutral-300 dark:hover:border-neutral-700 hover:bg-neutral-50 dark:hover:bg-neutral-800/50 shadow-xs",
-      iconTone: "bg-neutral-100 text-neutral-800 dark:bg-neutral-800 dark:text-neutral-200",
+      tone: "bg-white border border-slate-200/80 text-slate-900 shadow-[0_8px_18px_rgba(15,23,42,0.04)]",
+      iconTone: "bg-[#EEF4FF] text-[#1D4ED8]",
     },
   ];
 
@@ -309,7 +303,7 @@ const DashboardPage = () => {
               }
               navigate("/billing");
             }}
-            className="w-full rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 p-3.5 text-left text-xs transition-colors hover:bg-neutral-50 dark:hover:bg-neutral-800/60 shadow-xs flex items-center justify-between gap-3"
+            className="w-full rounded-2xl border border-slate-200/80 bg-white p-3.5 text-left text-xs transition-colors hover:bg-slate-50 shadow-[0_8px_22px_rgba(15,23,42,0.04)] flex items-center justify-between gap-3"
           >
             <div className="space-y-0.5 min-w-0 flex-1">
               <div className="flex items-center gap-2">
@@ -360,7 +354,7 @@ const DashboardPage = () => {
                 </div>
 
                 <div
-                  className="inline-flex rounded-full bg-muted/80 dark:bg-white/10 p-0.5 backdrop-blur-md border border-transparent dark:border-white/10"
+                  className="inline-flex rounded-full bg-slate-100 p-0.5 border border-slate-200/70"
                   role="group"
                   aria-label="Period"
                 >
@@ -482,9 +476,9 @@ const DashboardPage = () => {
                 void hapticLight();
                 navigate("/assistant");
               }}
-              className="w-full rounded-2xl border border-primary/20 bg-primary/5 dark:bg-primary/10 dark:border-primary/30 px-4 py-3 flex items-center gap-3 text-left sella-press backdrop-blur-md"
+              className="w-full rounded-2xl border border-slate-200/80 bg-white px-4 py-3.5 flex items-center gap-3 text-left sella-press shadow-[0_8px_22px_rgba(15,23,42,0.04)]"
             >
-              <div className="w-10 h-10 rounded-xl bg-primary/15 dark:bg-primary/25 text-primary dark:text-[#5AC8FA] flex items-center justify-center">
+              <div className="w-10 h-10 rounded-xl bg-[#EEF4FF] text-[#1D4ED8] flex items-center justify-center">
                 <MessageCircle size={18} />
               </div>
               <div className="min-w-0 flex-1">

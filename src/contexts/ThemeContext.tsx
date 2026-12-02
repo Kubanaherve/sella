@@ -34,6 +34,17 @@ export function applyAppearanceToDom(appearance: AppAppearance) {
   root.classList.toggle("dark", appearance === "dark");
   root.style.colorScheme = appearance;
   root.dataset.appearance = appearance;
+  // index.html starts black to hide the white flash before JS. After boot,
+  // paint the real light/dark canvas on html + #root so gutters match the app.
+  const surface = appearance === "dark" ? "#111827" : "#F3F6FB";
+  if (!root.classList.contains("sella-native-boot")) {
+    root.style.backgroundColor = surface;
+    if (typeof document !== "undefined") {
+      document.body.style.backgroundColor = surface;
+      const appRoot = document.getElementById("root");
+      if (appRoot) appRoot.style.backgroundColor = surface;
+    }
+  }
   const meta = document.querySelector('meta[name="theme-color"]');
   if (meta && !root.classList.contains("sella-native-boot")) {
     meta.setAttribute(

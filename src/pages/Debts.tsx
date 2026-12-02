@@ -1,5 +1,6 @@
 import { useEffect, useState, useRef, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
+import { useAppLanguage } from "@/i18n/useAppLanguage";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { labels, formatCurrency, formatDate } from "@/lib/kinyarwanda";
@@ -71,6 +72,7 @@ interface Customer {
 const PAGE_SIZE = 50;
 
 const DebtsPage = () => {
+  useAppLanguage();
   const navigate = useNavigate();
   const { canWrite, profile } = useAuth();
   const { isCashierMode: isCashier } = useCashierMode();
@@ -758,7 +760,7 @@ const DebtsPage = () => {
               className="btn-navy h-8 px-2.5 text-xs max-w-[9.5rem]"
             >
               <Plus size={14} className="mr-1 shrink-0" />
-              <span className="truncate">Ongera</span>
+              <span className="truncate">Add</span>
             </Button>
           </div>
         }
@@ -777,13 +779,13 @@ const DebtsPage = () => {
           placeholder={labels.search + "..."}
           aria-label={labels.search}
           type="search"
-          className="pl-3 bg-white/70 dark:bg-white/5 border-border dark:border-white/10 input-glow h-full"
+          className="pl-3 h-11 rounded-2xl bg-white border-slate-200/80 shadow-[0_6px_16px_rgba(15,23,42,0.03)]"
         />
 
         <div className="glass-card-dark relative rounded-2xl p-4 flex items-center justify-between">
           <div className="relative z-10">
             <p className="text-xs text-white/75">{labels.totalDebt}</p>
-            <p className="text-xl font-bold tabular-nums text-white">
+            <p className="text-2xl font-extrabold tracking-tight tabular-nums text-white">
               {formatCurrency(totalUnpaid)}
             </p>
           </div>
@@ -816,17 +818,17 @@ const DebtsPage = () => {
               <button
                 type="button"
                 key={customer.id}
-                className="sella-list-card w-full text-left p-4 active:scale-[0.99] transition-transform"
+                className="sella-list-card w-full text-left p-3.5 active:scale-[0.99] transition-transform"
                 onClick={() => setSelectedCustomer(customer)}
               >
                 <div className="flex items-center gap-3">
-                  <div className="w-11 h-11 rounded-2xl bg-primary/10 text-primary font-bold flex items-center justify-center shrink-0">
+                  <div className="w-11 h-11 rounded-2xl bg-[#EEF4FF] text-[#1D4ED8] font-bold flex items-center justify-center shrink-0">
                     {(customer.name || "?").charAt(0).toUpperCase()}
                   </div>
                   <div className="min-w-0 flex-1">
-                    <p className="font-bold text-sm truncate">{customer.name}</p>
+                    <p className="font-bold text-sm truncate text-slate-900">{customer.name}</p>
                     {customer.items && (
-                      <p className="text-xs text-muted-foreground truncate mt-0.5">
+                      <p className="text-xs text-slate-500 truncate mt-0.5">
                         {parseItems(customer.items)}
                       </p>
                     )}
@@ -835,8 +837,8 @@ const DebtsPage = () => {
                     <p
                       className={`font-extrabold tabular-nums text-sm ${
                         paidForCustomer(customer) > 0
-                          ? "text-amber-600 dark:text-amber-400"
-                          : "text-rose-600 dark:text-rose-400"
+                          ? "text-amber-600"
+                          : "text-rose-600"
                       }`}
                     >
                       {formatCurrency(customer.amount)}
@@ -844,11 +846,11 @@ const DebtsPage = () => {
                     <span
                       className={`text-[11px] font-bold uppercase px-2 py-0.5 rounded-full border ${
                         paidForCustomer(customer) > 0
-                          ? "text-amber-800 dark:text-amber-300 bg-amber-100 dark:bg-amber-500/20 border-amber-200/60 dark:border-amber-500/30"
-                          : "text-rose-800 dark:text-rose-300 bg-rose-100 dark:bg-rose-500/20 border-rose-200/60 dark:border-rose-500/30"
+                          ? "text-amber-800 bg-amber-50 border-amber-200/70"
+                          : "text-rose-700 bg-rose-50 border-rose-200/70"
                       }`}
                     >
-                      {paidForCustomer(customer) > 0 ? "Partial" : "Unpaid"}
+                      {paidForCustomer(customer) > 0 ? labels.partial : labels.unpaid}
                     </span>
                   </div>
                 </div>

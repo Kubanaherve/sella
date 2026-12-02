@@ -1337,7 +1337,9 @@ const AuthPage = () => {
       </div>
 
       <BrandMark variant="logo" size="hero" float />
-      <p className="text-[#0B3FCC]/80 text-sm mt-3 mb-8 text-center max-w-xs">{BRAND.taglineRw}</p>
+      <p className="text-[#0B3FCC]/80 text-sm mt-3 mb-8 text-center max-w-xs">
+        {t(BRAND.taglineRw, BRAND.taglineProduct)}
+      </p>
 
       <div className="w-full max-w-sm space-y-3">
         {rememberedAccounts.length > 0 && (
