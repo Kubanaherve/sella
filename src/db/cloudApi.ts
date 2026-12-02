@@ -243,7 +243,9 @@ export async function listActiveDebts(): Promise<ActiveDebtRow[]> {
     if (clientError) throw clientError;
     if (itemError) throw itemError;
 
-    const clientById = new Map((clients || []).map((c) => [String(c.id), c]));
+    const clientById = new Map<string, { name?: string | null; phone?: string | null }>(
+    (clients || []).map((c) => [String(c.id), c] as const)
+  );
     const itemsByDebt = new Map<string, NonNullable<typeof items>>();
     for (const item of items || []) {
       const id = String(item.debt_id);
@@ -298,14 +300,19 @@ export async function listDebtsForReport(): Promise<
     await Promise.all([
       clientIds.length
         ? sb().from("clients").select("id, name, phone").in("id", clientIds)
-        : Promise.resolve({ data: [], error: null }),
+        : Promise.resolve({
+            data: [] as Array<{ id: string; name: string | null; phone: string | null }>,
+            error: null,
+          }),
       sb().from("debt_items").select("debt_id, item_name, quantity, unit_price, created_at").in("debt_id", debtIds),
       sb().from("payments").select("debt_id, amount").eq("user_id", owner).in("debt_id", debtIds),
     ]);
   if (clientError) throw clientError;
   if (itemError) throw itemError;
   if (payError) throw payError;
-  const clientById = new Map((clients || []).map((c) => [String(c.id), c]));
+  const clientById = new Map<string, { name?: string | null; phone?: string | null }>(
+    (clients || []).map((c) => [String(c.id), c] as const)
+  );
   const itemsByDebt = new Map<string, NonNullable<typeof items>>();
   for (const item of items || []) {
     const id = String(item.debt_id);

@@ -413,7 +413,7 @@ const AuthPage = () => {
           12000
         );
         const sessionPlan = planCashierSession({ access_token, refresh_token });
-        if (sessionPlan === "apply-staff-session") {
+        if (sessionPlan === "apply-staff-session" && access_token && refresh_token) {
           await setSessionFromTokens(access_token, refresh_token);
         } else if (cloud) {
           const sb = getSupabase();

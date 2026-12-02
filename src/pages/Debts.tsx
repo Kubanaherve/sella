@@ -59,7 +59,7 @@ interface Customer {
   name: string | null;
   phone: string | null;
   items: string | null;
-  amount: number | null;
+  amount: number;
   due_date: string | null;
   is_paid: boolean;
   created_at: string;
