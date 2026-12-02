@@ -1268,8 +1268,11 @@
 
 /* ── In-app page transitions (glass / light bloom) ─────────────────── */
 /* Opacity only — filter/transform create containing blocks that trap fixed UI. */
+/* `backwards`, not `both`: a forwards-filled opacity animation keeps a
+   stacking context on every page, which trapped page sheets and modals
+   (z-80) underneath the fixed tab bar and FAB (z-50). */
 .sella-page-enter {
-  animation: sella-page-enter var(--sella-motion-nav) var(--sella-ease) both;
+  animation: sella-page-enter var(--sella-motion-nav) var(--sella-ease) backwards;
 }
 
 @keyframes sella-page-enter {
@@ -2086,6 +2089,29 @@ html.sella-desktop :focus-visible {
   font-size: 0.8125rem !important;
   line-height: 1.4 !important;
   opacity: 0.85;
+}
+
+/* Close button sits inside the toast on the right, not on its top-left corner. */
+.sella-glass-toast {
+  padding-inline-end: 2.75rem !important;
+}
+
+.sella-glass-toast [data-close-button] {
+  inset-inline-start: auto !important;
+  inset-inline-end: 0.5rem !important;
+  top: 50% !important;
+  transform: translateY(-50%) !important;
+  width: 2rem !important;
+  height: 2rem !important;
+  border: 0 !important;
+  background: transparent !important;
+  color: currentColor !important;
+  opacity: 0.55;
+}
+
+.sella-glass-toast [data-close-button]:hover,
+.sella-glass-toast [data-close-button]:focus-visible {
+  opacity: 1;
 }
 
 .sella-glass-toast--success {

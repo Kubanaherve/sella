@@ -414,7 +414,8 @@ const InventoryPage: React.FC = () => {
             <div className="relative">
               <Search
                 size={16}
-                className="absolute left-3.5 top-1/2 -translate-y-1/2 text-primary/60 dark:text-primary-foreground/60"
+                aria-hidden="true"
+                className="pointer-events-none absolute left-3.5 top-1/2 z-10 -translate-y-1/2 text-primary/60 dark:text-primary-foreground/60"
               />
               <input
                 type="search"
