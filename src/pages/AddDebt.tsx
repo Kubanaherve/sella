@@ -11,6 +11,7 @@ import { WriteGate } from "@/components/WriteGate";
 import type { InventoryItem, PaymentMethod, SalePaymentSlice } from "@/db/types";
 import { formatCurrency, labels } from "@/lib/kinyarwanda";
 import { lineTotal, sumRwf, toRwf } from "@/lib/money";
+import { choosePaymentMethod } from "@/lib/paySlices";
 import { calendarDateKeyInKigali } from "@/lib/dates";
 import {
   ArrowLeft,
@@ -270,25 +271,8 @@ const NewSalePage: React.FC = () => {
     );
   };
 
-  /**
-   * Picking a method on an empty payment line fills the balance still due,
-   * so "Cash → Confirm" records a paid sale. Before, the amount stayed 0 and
-   * the sale was treated as credit, which then demanded a customer name.
-   * Leave the amount empty for a credit sale; typed amounts are never replaced.
-   */
   const choosePayMethod = (idx: number, method: PaymentMethod) => {
-    const others = paySlices.reduce(
-      (sum, slice, i) => (i === idx ? sum : sum + toRwf(slice.amount)),
-      0
-    );
-    const due = Math.max(0, orderTotal - others);
-    setPaySlices((prev) =>
-      prev.map((slice, i) =>
-        i === idx
-          ? { ...slice, method, amount: toRwf(slice.amount) > 0 ? slice.amount : due }
-          : slice
-      )
-    );
+    setPaySlices((prev) => choosePaymentMethod(prev, idx, method, orderTotal));
   };
 
   const requestConfirm = () => {

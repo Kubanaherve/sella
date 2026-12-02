@@ -767,11 +767,11 @@ const AuthPage = () => {
 
         <form onSubmit={submitCashierShopCode} className="w-full max-w-sm glass-card mt-6 space-y-3.5">
           <div>
-            <label className="text-xs font-semibold text-muted-foreground mb-1 block">
+            <label htmlFor="auth-field-1" className="text-xs font-semibold text-muted-foreground mb-1 block">
               <Store size={12} className="inline mr-1" />
               {t("Shop Code y'iduka *", "Store Shop Code *")}
             </label>
-            <Input
+            <Input id="auth-field-1"
               required
               value={cashierShopCode}
               onChange={(e) => setCashierShopCode(e.target.value.toUpperCase())}
@@ -784,11 +784,11 @@ const AuthPage = () => {
           </div>
 
           <div>
-            <label className="text-xs font-semibold text-muted-foreground mb-1 block">
+            <label htmlFor="auth-field-2" className="text-xs font-semibold text-muted-foreground mb-1 block">
               <Phone size={12} className="inline mr-1" />
               {t("Telefone yawe *", "Your Phone Number *")}
             </label>
-            <Input
+            <Input id="auth-field-2"
               required
               type="tel"
               value={cashierPhone}
@@ -799,11 +799,11 @@ const AuthPage = () => {
           </div>
 
           <div>
-            <label className="text-xs font-semibold text-muted-foreground mb-1 block">
+            <label htmlFor="auth-field-3" className="text-xs font-semibold text-muted-foreground mb-1 block">
               <Users size={12} className="inline mr-1" />
               {t("Izina ryawe (Umukozi) *", "Your Name (Cashier) *")}
             </label>
-            <Input
+            <Input id="auth-field-3"
               required
               value={cashierName}
               onChange={(e) => setCashierName(e.target.value)}
@@ -1150,11 +1150,11 @@ const AuthPage = () => {
 
         <div className="w-full max-w-sm glass-card mt-5 space-y-3">
           <div>
-            <label className="text-xs text-muted-foreground mb-1 block">
+            <label htmlFor="auth-field-4" className="text-xs text-muted-foreground mb-1 block">
               <Store size={12} className="inline mr-1" />
               {t("Izina ry'ubucuruzi *", "Shop name *")}
             </label>
-            <Input
+            <Input id="auth-field-4"
               value={businessName}
               onChange={(e) => {
                 setBusinessName(e.target.value);
@@ -1180,10 +1180,10 @@ const AuthPage = () => {
           </div>
 
           <div>
-            <label className="text-xs text-muted-foreground mb-1 block">
+            <label htmlFor="auth-field-5" className="text-xs text-muted-foreground mb-1 block">
               {t("Ubwoko bw'ubucuruzi", "Business type")}
             </label>
-            <select
+            <select id="auth-field-5"
               value={businessCategory}
               onChange={(e) => setBusinessCategory(e.target.value)}
               className="input-glow h-11 w-full rounded-md border border-input bg-background px-3 text-sm"
@@ -1197,10 +1197,10 @@ const AuthPage = () => {
           </div>
 
           <div>
-            <label className="text-xs text-muted-foreground mb-1 block">
+            <label htmlFor="auth-field-6" className="text-xs text-muted-foreground mb-1 block">
               {t("Izina ryawe *", "Your name *")}
             </label>
-            <Input
+            <Input id="auth-field-6"
               value={ownerName}
               onChange={(e) => setOwnerName(e.target.value)}
               className="input-glow h-11"
@@ -1208,11 +1208,11 @@ const AuthPage = () => {
           </div>
 
           <div>
-            <label className="text-xs text-muted-foreground mb-1 block">
+            <label htmlFor="auth-field-7" className="text-xs text-muted-foreground mb-1 block">
               <Mail size={12} className="inline mr-1" />
               Email *
             </label>
-            <Input
+            <Input id="auth-field-7"
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
@@ -1228,13 +1228,13 @@ const AuthPage = () => {
           </div>
 
           <div>
-            <label className="text-xs text-muted-foreground mb-1 block">
+            <label htmlFor="auth-field-8" className="text-xs text-muted-foreground mb-1 block">
               <Phone size={12} className="inline mr-1" />
               {t("Telefone *", "Phone *")}
             </label>
             <div className="flex gap-2">
               <div className="h-11 px-3 rounded-md bg-muted flex items-center text-sm font-medium">+250</div>
-              <Input
+              <Input id="auth-field-8"
                 value={phoneLocal}
                 onChange={(e) => setPhoneLocal(e.target.value.replace(/[^\d]/g, "").slice(0, 10))}
                 placeholder="78xxxxxxx"
@@ -1246,11 +1246,11 @@ const AuthPage = () => {
 
           <div className="grid grid-cols-2 gap-2">
             <div>
-              <label className="text-xs text-muted-foreground mb-1 block">
+              <label htmlFor="auth-field-9" className="text-xs text-muted-foreground mb-1 block">
                 <Lock size={12} className="inline mr-1" />
                 PIN (4)
               </label>
-              <Input
+              <Input id="auth-field-9"
                 type="password"
                 inputMode="numeric"
                 value={pin}
@@ -1260,10 +1260,10 @@ const AuthPage = () => {
               />
             </div>
             <div>
-              <label className="text-xs text-muted-foreground mb-1 block">
+              <label htmlFor="auth-field-10" className="text-xs text-muted-foreground mb-1 block">
                 {t("Emeza PIN", "Confirm PIN")}
               </label>
-              <Input
+              <Input id="auth-field-10"
                 type="password"
                 inputMode="numeric"
                 value={confirmPin}

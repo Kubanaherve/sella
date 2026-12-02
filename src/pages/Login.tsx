@@ -187,12 +187,12 @@ export default function LoginPage() {
           {authMethod === "phone_pin" ? (
             <form onSubmit={handlePhonePinLogin} className="space-y-4">
               <div className="space-y-1.5">
-                <label className="block text-xs font-semibold text-slate-700">
+                <label htmlFor="login-field-1" className="block text-xs font-semibold text-slate-700">
                   {rw ? "Nimero ya telefoni yanditse kuri shop" : "Registered Phone Number"}
                 </label>
                 <div className="relative">
                   <Phone className="absolute left-3.5 top-3 text-slate-400" size={16} />
-                  <Input
+                  <Input id="login-field-1"
                     type="tel"
                     placeholder="0788123456"
                     value={phone}
@@ -209,7 +209,7 @@ export default function LoginPage() {
 
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between">
-                  <label className="block text-xs font-semibold text-slate-700">
+                  <label htmlFor="login-field-2" className="block text-xs font-semibold text-slate-700">
                     {rw ? "PIN y'imibare 4" : "4-Digit Security PIN"}
                   </label>
                   <Link
@@ -221,7 +221,7 @@ export default function LoginPage() {
                 </div>
                 <div className="relative">
                   <Lock className="absolute left-3.5 top-3 text-slate-400" size={16} />
-                  <Input
+                  <Input id="login-field-2"
                     type="password"
                     inputMode="numeric"
                     maxLength={4}
@@ -256,12 +256,12 @@ export default function LoginPage() {
           ) : (
             <form onSubmit={handleEmailLogin} className="space-y-4">
               <div className="space-y-1.5">
-                <label className="block text-xs font-semibold text-slate-700">
+                <label htmlFor="login-field-3" className="block text-xs font-semibold text-slate-700">
                   {rw ? "Imeyili ya shop" : "Shop Email Address"}
                 </label>
                 <div className="relative">
                   <Mail className="absolute left-3.5 top-3 text-slate-400" size={16} />
-                  <Input
+                  <Input id="login-field-3"
                     type="email"
                     placeholder="shop@example.com"
                     value={email}
@@ -275,7 +275,7 @@ export default function LoginPage() {
 
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between">
-                  <label className="block text-xs font-semibold text-slate-700">
+                  <label htmlFor="login-field-4" className="block text-xs font-semibold text-slate-700">
                     {rw ? "Umubare w'ibanga" : "Password"}
                   </label>
                   <Link
@@ -287,7 +287,7 @@ export default function LoginPage() {
                 </div>
                 <div className="relative">
                   <Lock className="absolute left-3.5 top-3 text-slate-400" size={16} />
-                  <Input
+                  <Input id="login-field-4"
                     type="password"
                     placeholder="••••••••"
                     value={password}

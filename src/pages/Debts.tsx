@@ -775,6 +775,8 @@ const DebtsPage = () => {
           value={searchQuery}
           onChange={e => setSearchQuery(e.target.value)}
           placeholder={labels.search + "..."}
+          aria-label={labels.search}
+          type="search"
           className="pl-3 bg-white/70 dark:bg-white/5 border-border dark:border-white/10 input-glow h-full"
         />
 

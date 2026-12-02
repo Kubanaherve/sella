@@ -20,10 +20,13 @@ import { ConfigGate } from "./components/ConfigGate";
 import { Analytics } from "./components/marketing/Analytics";
 import { Capacitor } from "@capacitor/core";
 
-// Eagerly loaded core routes
+// The PIN screen is the native entry point, so it stays in the main chunk.
 import AuthPage from "./pages/Auth";
-import DashboardPage from "./pages/Dashboard";
-import LandingPage from "./pages/LandingPage";
+
+// Dashboard and the marketing landing page are split out: native users never
+// see the landing page, and web visitors to it do not need the dashboard.
+const DashboardPage = lazy(() => import("./pages/Dashboard"));
+const LandingPage = lazy(() => import("./pages/LandingPage"));
 
 // Code-split routes loaded on demand
 const LoginPage = lazy(() => import("./pages/Login"));

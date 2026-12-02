@@ -157,12 +157,12 @@ export default function SignupPage() {
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="space-y-1.5">
-                <label className="block text-xs font-semibold text-slate-700">
+                <label htmlFor="signup-field-1" className="block text-xs font-semibold text-slate-700">
                   {rw ? "Izina ry'iduka cyangwa business" : "Shop / Business Name"}
                 </label>
                 <div className="relative">
                   <Store className="absolute left-3.5 top-3 text-slate-400" size={16} />
-                  <Input
+                  <Input id="signup-field-1"
                     type="text"
                     placeholder="e.g. Kigali Modern Boutique"
                     value={businessName}
@@ -175,10 +175,10 @@ export default function SignupPage() {
               </div>
 
               <div className="space-y-1.5">
-                <label className="block text-xs font-semibold text-slate-700">
+                <label htmlFor="signup-field-2" className="block text-xs font-semibold text-slate-700">
                   {rw ? "Icyiciro cy'ubucuruzi" : "Business Category"}
                 </label>
-                <select
+                <select id="signup-field-2"
                   value={businessCategory}
                   onChange={(e) => setBusinessCategory(e.target.value)}
                   className="w-full h-11 px-3 text-sm bg-white border border-slate-200 rounded-xl text-slate-900 focus:outline-hidden focus:ring-1 focus:ring-[#0B3FCC]"
@@ -194,12 +194,12 @@ export default function SignupPage() {
             </div>
 
             <div className="space-y-1.5">
-              <label className="block text-xs font-semibold text-slate-700">
+              <label htmlFor="signup-field-3" className="block text-xs font-semibold text-slate-700">
                 {rw ? "Amazina ya nyir'iduka" : "Owner / Manager Full Name"}
               </label>
               <div className="relative">
                 <User className="absolute left-3.5 top-3 text-slate-400" size={16} />
-                <Input
+                <Input id="signup-field-3"
                   type="text"
                   placeholder="e.g. Jean Claude Mugabo"
                   value={ownerName}
@@ -213,12 +213,12 @@ export default function SignupPage() {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="space-y-1.5">
-                <label className="block text-xs font-semibold text-slate-700">
+                <label htmlFor="signup-field-4" className="block text-xs font-semibold text-slate-700">
                   {rw ? "Numero ya telefoni (MTN / Airtel)" : "Registered Phone (MTN/Airtel)"}
                 </label>
                 <div className="relative">
                   <Phone className="absolute left-3.5 top-3 text-slate-400" size={16} />
-                  <Input
+                  <Input id="signup-field-4"
                     type="tel"
                     placeholder="0788123456"
                     value={phone}
@@ -231,12 +231,12 @@ export default function SignupPage() {
               </div>
 
               <div className="space-y-1.5">
-                <label className="block text-xs font-semibold text-slate-700">
+                <label htmlFor="signup-field-5" className="block text-xs font-semibold text-slate-700">
                   {rw ? "Imeyili" : "Email Address"}
                 </label>
                 <div className="relative">
                   <Mail className="absolute left-3.5 top-3 text-slate-400" size={16} />
-                  <Input
+                  <Input id="signup-field-5"
                     type="email"
                     placeholder="shop@example.com"
                     value={email}
@@ -251,12 +251,12 @@ export default function SignupPage() {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="space-y-1.5">
-                <label className="block text-xs font-semibold text-slate-700">
+                <label htmlFor="signup-field-6" className="block text-xs font-semibold text-slate-700">
                   {rw ? "Hitamo PIN y'imibare 4" : "Create 4-Digit Security PIN"}
                 </label>
                 <div className="relative">
                   <Lock className="absolute left-3.5 top-3 text-slate-400" size={16} />
-                  <Input
+                  <Input id="signup-field-6"
                     type="password"
                     inputMode="numeric"
                     maxLength={4}
@@ -271,12 +271,12 @@ export default function SignupPage() {
               </div>
 
               <div className="space-y-1.5">
-                <label className="block text-xs font-semibold text-slate-700">
+                <label htmlFor="signup-field-7" className="block text-xs font-semibold text-slate-700">
                   {rw ? "Ongera wandike PIN" : "Confirm 4-Digit PIN"}
                 </label>
                 <div className="relative">
                   <Lock className="absolute left-3.5 top-3 text-slate-400" size={16} />
-                  <Input
+                  <Input id="signup-field-7"
                     type="password"
                     inputMode="numeric"
                     maxLength={4}

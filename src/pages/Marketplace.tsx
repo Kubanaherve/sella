@@ -215,6 +215,7 @@ export default function MarketplacePage() {
             <input
               type="text"
               placeholder="Shakisha ibicuruzwa, amaduka, ibirango..."
+              aria-label="Shakisha ibicuruzwa n'amaduka"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               className="w-full pl-9 pr-4 h-9 rounded-xl bg-slate-100 dark:bg-slate-800/80 border-none text-xs focus:ring-2 focus:ring-primary focus:outline-none"
@@ -269,6 +270,7 @@ export default function MarketplacePage() {
             <input
               type="text"
               placeholder="Shakisha ibicuruzwa, amaduka..."
+              aria-label="Shakisha ibicuruzwa n'amaduka"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               className="w-full pl-9 pr-8 h-9 rounded-xl bg-slate-100 dark:bg-slate-800/80 border-none text-xs focus:ring-2 focus:ring-primary focus:outline-none"
@@ -364,6 +366,7 @@ export default function MarketplacePage() {
             <div className="flex items-center gap-1.5 border-l border-border/60 pl-2.5">
               <ArrowUpDown size={13} className="text-muted-foreground" />
               <select
+                aria-label="Tondeka"
                 value={sortBy}
                 onChange={(e) => setSortBy(e.target.value as SortOption)}
                 className="bg-transparent text-xs font-semibold focus:outline-none cursor-pointer"

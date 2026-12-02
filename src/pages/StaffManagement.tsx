@@ -261,9 +261,10 @@ export const StaffManagementPage: React.FC = () => {
           <Button
             size="sm"
             onClick={() => setAddModalOpen(true)}
-            className="btn-navy gap-1.5 h-9"
+            className="btn-navy gap-1.5 h-11 min-w-11"
+            aria-label="Ongera Umukozi"
           >
-            <UserPlus size={16} />
+            <UserPlus size={16} aria-hidden="true" />
             <span className="hidden sm:inline">Ongera Umukozi</span>
           </Button>
         }
@@ -290,6 +291,7 @@ export const StaffManagementPage: React.FC = () => {
               onClick={copyShopCode}
               className="p-1 hover:text-primary transition-colors text-muted-foreground"
               title="Kopi Shop Code"
+                aria-label="Kopi Shop Code"
             >
               {copiedCode ? <Check size={16} className="text-emerald-500" /> : <Copy size={16} />}
             </button>
