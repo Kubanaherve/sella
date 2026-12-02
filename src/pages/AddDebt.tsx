@@ -468,7 +468,7 @@ const NewSalePage: React.FC = () => {
           onClick={() =>
             step === "checkout" ? setStep("cart") : navigate("/dashboard")
           }
-          className="w-9 h-9 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0"
+          className="w-11 h-11 rounded-2xl bg-primary/10 text-primary flex items-center justify-center shrink-0 transition-transform active:scale-95"
           aria-label={ui("Subira inyuma", "Back")}
         >
           <ArrowLeft size={18} />
@@ -477,7 +477,7 @@ const NewSalePage: React.FC = () => {
           <h1 className="text-base font-bold truncate text-foreground">
             {step === "cart" ? labels.newSale : labels.checkout}
           </h1>
-          <p className="text-xs text-muted-foreground truncate">
+          <p className="line-clamp-2 text-xs leading-snug text-muted-foreground">
             {step === "cart" ? labels.cartStepHint : labels.checkoutStepHint}
           </p>
         </div>
@@ -622,7 +622,7 @@ const NewSalePage: React.FC = () => {
 
           <section className="sella-list-card p-3 space-y-2">
             <h2 className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
-              Umukiriya {remaining > 0 ? "(ngombwa)" : "(si ngombwa)"}
+              {ui("Umukiriya", "Customer")} {remaining > 0 ? ui("(ngombwa)", "(required)") : ui("(si ngombwa)", "(optional)")}
             </h2>
             <CustomerAutocomplete
               value={customerName}
@@ -665,7 +665,7 @@ const NewSalePage: React.FC = () => {
                 onClick={addPaySlice}
                 className="text-xs font-semibold text-primary"
               >
-                + Gabanya
+                {ui("+ Gabanya", "+ Split payment")}
               </button>
             </div>
             {paySlices.map((p, idx) => (
@@ -788,21 +788,21 @@ const NewSalePage: React.FC = () => {
             >
               <ShoppingCart size={18} className="shrink-0" />
               <span className="truncate">
-                Komeza · {formatCurrency(merchandise)}
+                {ui("Komeza", "Continue")} · {formatCurrency(merchandise)}
               </span>
             </button>
           ) : (
             <div className="flex gap-2 min-w-0">
               <Button
                 variant="outline"
-                className="h-[52px] flex-1 rounded-2xl shrink-0"
+                className="h-[52px] flex-[0.7] rounded-2xl shrink-0 px-3"
                 onClick={() => setStep("cart")}
               >
                 {labels.back}
               </Button>
               <button
                 type="button"
-                className="sella-btn-confirm flex-[1.6] text-sm sm:text-base px-2 min-w-0"
+                className="sella-btn-confirm flex-[1.6] whitespace-nowrap text-[13px] sm:text-base px-2 min-w-0"
                 disabled={saving || !cart.length}
                 onClick={requestConfirm}
               >
@@ -810,7 +810,7 @@ const NewSalePage: React.FC = () => {
                 <span className="truncate">
                   {saving
                     ? labels.saving
-                    : `Emeza · ${formatCurrency(orderTotal)}`}
+                    : `${ui("Emeza", "Confirm")} · ${formatCurrency(orderTotal)}`}
                 </span>
               </button>
             </div>
@@ -927,7 +927,7 @@ const NewSalePage: React.FC = () => {
                           style={{ background: stock.bg, color: stock.color }}
                         >
                           {stock.label} · {item.quantity}
-                          {inCart ? ` · Agatebo ${inCart}` : ""}
+                          {inCart ? ` · ${ui("Agatebo", "In cart")} ${inCart}` : ""}
                         </span>
                       </div>
                       <p className="text-sm font-bold text-foreground tabular-nums shrink-0">
@@ -1003,7 +1003,7 @@ const NewSalePage: React.FC = () => {
               </button>
             </div>
             <p className="relative z-10 text-center text-xs text-muted-foreground">
-              Max {qtyItem.quantity} · Igiteranyo{" "}
+              {ui("Byinshi", "Max")} {qtyItem.quantity} · {ui("Igiteranyo", "Total")}{" "}
               <span className="font-bold text-foreground">
                 {formatCurrency(
                   lineTotal(toRwf(qtyItem.selling_price), qtyDraft)
@@ -1030,7 +1030,7 @@ const NewSalePage: React.FC = () => {
               className="relative z-10 sella-btn-confirm"
               onClick={confirmQty}
             >
-              <Plus size={18} /> Ongeraho mu gatebo
+              <Plus size={18} /> {ui("Ongeraho mu gatebo", "Add to cart")}
             </button>
           </div>
         </div>

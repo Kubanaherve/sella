@@ -191,7 +191,7 @@ export function DesktopShell() {
                       >
                         <Icon size={18} strokeWidth={2} />
                         {!collapsed && (
-                          <span className="truncate">{item.label}</span>
+                          <span className="min-w-0 leading-snug">{item.label}</span>
                         )}
                       </button>
                     );
@@ -209,7 +209,7 @@ export function DesktopShell() {
                     >
                       <Icon size={18} strokeWidth={active ? 2.4 : 2} />
                       {!collapsed && (
-                        <span className="truncate">{item.label}</span>
+                        <span className="min-w-0 leading-snug">{item.label}</span>
                       )}
                     </NavLink>
                   );

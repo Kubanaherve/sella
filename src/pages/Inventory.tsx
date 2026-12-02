@@ -289,7 +289,7 @@ const InventoryPage: React.FC = () => {
       {ownerPinDialog}
       <PageHeader
         title={labels.inventoryTitle}
-        subtitle={`${stats.skus} ubwoko · ${stats.units} mu bubiko`}
+        subtitle={ui(`${stats.skus} ubwoko · ${stats.units} mu bubiko`, `${stats.skus} products · ${stats.units} units`)}
         hideBack
         right={
           <div className="flex items-center gap-1 shrink-0">
@@ -320,8 +320,8 @@ const InventoryPage: React.FC = () => {
                   ? "bg-amber-500/20 text-amber-700 dark:text-amber-300 border border-amber-300/50"
                   : "sella-btn-glass"
               )}
-              title={isCashierMode ? "Gukuraho Cashier Mode" : "Gushyiraho Cashier Mode (Hisha margin)"}
-              aria-label={isCashierMode ? "Gukuraho Cashier Mode" : "Gushyiraho Cashier Mode"}
+              title={isCashierMode ? ui("Gukuraho Cashier Mode", "Turn off Cashier Mode") : ui("Gushyiraho Cashier Mode (Hisha margin)", "Turn on Cashier Mode (hides margins)")}
+              aria-label={isCashierMode ? ui("Gukuraho Cashier Mode", "Turn off Cashier Mode") : ui("Gushyiraho Cashier Mode", "Turn on Cashier Mode")}
               aria-pressed={isCashierMode}
             >
               <ShieldCheck size={16} aria-hidden="true" />
@@ -369,7 +369,7 @@ const InventoryPage: React.FC = () => {
             {!isCashierMode && (
               <div className="mt-3 flex flex-wrap gap-2">
                 <span className="inline-flex items-center rounded-full bg-white/15 px-2.5 py-1 text-xs font-bold text-white/95 backdrop-blur-md border border-white/20">
-                  Igiciro cyo kugura {formatCurrency(stats.totalCost)}
+                  {ui("Igiciro cyo kugura", "Cost")} {formatCurrency(stats.totalCost)}
                 </span>
                 <span className="inline-flex items-center rounded-full bg-white/15 px-2.5 py-1 text-xs font-bold text-white/95 backdrop-blur-md border border-white/20">
                   {ui("Inyungu ku bubiko", "Stock margin")} {formatCurrency(stats.profit)}
@@ -540,10 +540,10 @@ const InventoryPage: React.FC = () => {
                           <h3 className="font-bold text-sm text-foreground truncate">
                             {item.item_name}
                           </h3>
-                          <p className="text-xs text-muted-foreground truncate mt-0.5">
+                          <p className="mt-0.5 line-clamp-2 text-xs leading-snug text-muted-foreground">
                             {[item.category, item.variant_label, item.unit || "pcs", item.sku]
                               .filter(Boolean)
-                              .join(" · ") || "Ikicuruzwa"}
+                              .join(" · ") || ui("Igicuruzwa", "Item")}
                           </p>
                         </div>
                         <span
@@ -554,16 +554,16 @@ const InventoryPage: React.FC = () => {
                         </span>
                       </div>
 
-                      <div className="mt-2.5 grid grid-cols-3 gap-2">
-                        <div className="glass-sub-card px-2 py-1.5">
+                      <div className="mt-2.5 grid grid-cols-[1.2fr_0.8fr_1.2fr] gap-1.5">
+                        <div className="glass-sub-card min-w-0 px-1.5 py-1.5">
                           <p className="text-xs text-muted-foreground font-medium">
                             {ui("Gurisha", "Sell")}
                           </p>
-                          <p className="text-xs font-bold tabular-nums truncate text-primary">
+                          <p className="whitespace-nowrap text-xs font-bold tabular-nums text-primary">
                             {formatCurrency(item.selling_price)}
                           </p>
                         </div>
-                        <div className="glass-sub-card px-2 py-1.5">
+                        <div className="glass-sub-card min-w-0 px-1.5 py-1.5">
                           <p className="text-xs text-muted-foreground font-medium">
                             {ui("Umubare", "Stock")}
                           </p>
@@ -576,7 +576,7 @@ const InventoryPage: React.FC = () => {
                             {item.quantity}
                           </p>
                         </div>
-                        <div className="glass-sub-card px-2 py-1.5">
+                        <div className="glass-sub-card min-w-0 px-1.5 py-1.5">
                           <p className="text-xs text-muted-foreground font-medium">
                             {isCashierMode ? ui("Igipimo", "Unit") : ui("Inyungu", "Margin")}
                           </p>
@@ -587,7 +587,7 @@ const InventoryPage: React.FC = () => {
                           ) : (
                             <p
                               className={cn(
-                                "text-xs font-bold tabular-nums truncate",
+                                "whitespace-nowrap text-xs font-bold tabular-nums",
                                 profit >= 0
                                   ? "text-emerald-700 dark:text-emerald-400"
                                   : "text-rose-600 dark:text-rose-400"

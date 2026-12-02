@@ -145,7 +145,7 @@ const DebtsPage = () => {
     id: debt.id,
     name: debt.client_name || "Unknown",
     phone: debt.client_phone || null,
-    items: debt.items_label || "",
+    items: (debt.items_label || "").replace(/\s+,/g, ","),
     amount: debt.remaining_balance ?? 0,
     due_date: debt.due_date || null,
     is_paid: false,
@@ -282,11 +282,11 @@ const DebtsPage = () => {
 
   // ── Parse items stored as JSON ─────────────────────────────────────────────
   const parseItems = (raw: string | null): string => {
-    if (!raw) return "Ntabwo byanditswe";
+    if (!raw) return ui("Ntabwo byanditswe", "Not recorded");
     try {
       const parsed = JSON.parse(raw);
       if (Array.isArray(parsed)) {
-        if (parsed.length === 0) return "Ntabwo byanditswe";
+        if (parsed.length === 0) return ui("Ntabwo byanditswe", "Not recorded");
         // ["Gold ring 2", "Bracelet 1"]  ← string array
         if (typeof parsed[0] === "string") return parsed.join(", ");
         // [{name, quantity}]             ← object array
@@ -765,15 +765,16 @@ const DebtsPage = () => {
               disabled={isDownloading}
               size="sm"
               variant="outline"
-              className="h-11 min-w-11 px-3 text-sm gap-1 rounded-xl border-primary/40 text-primary hover:bg-primary/5"
+              aria-label={ui("Fungura PDF y'amadeni", "Open debts PDF")}
+              className="h-11 min-w-11 shrink-0 gap-1 rounded-xl border-primary/40 px-3 text-sm text-primary hover:bg-primary/5"
             >
               <FileText size={14} />
-              PDF
+              <span className="hidden min-[380px]:inline">PDF</span>
             </Button>
             <Button
               onClick={() => navigate("/new-sale")}
               size="sm"
-              className="btn-navy h-11 min-w-11 px-3 text-sm rounded-xl max-w-[9.5rem]"
+              className="btn-navy h-11 min-w-0 px-3 text-sm rounded-xl max-w-[9.5rem]"
               aria-label={ui("Ongeraho ideni", "Add debt")}
             >
               <Plus size={14} className="mr-1 shrink-0" />
@@ -843,9 +844,9 @@ const DebtsPage = () => {
                       {(customer.name || "?").charAt(0).toUpperCase()}
                     </div>
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-semibold text-foreground">{customer.name}</p>
+                      <p className="line-clamp-2 break-words text-sm font-semibold leading-snug text-foreground">{customer.name}</p>
                       {customer.items && (
-                        <p className="mt-0.5 truncate text-xs text-muted-foreground">
+                        <p className="mt-0.5 line-clamp-2 text-xs leading-snug text-muted-foreground">
                           {parseItems(customer.items)}
                         </p>
                       )}

@@ -237,7 +237,7 @@ export const RecordSaleModal = ({
 
           <div>
             <label className="block text-xs font-medium mb-1.5">
-              Igiciro cy'igurisha (Sale Price) *
+              {ui("Igiciro cy'igurisha *", "Selling price *")}
             </label>
             <Input
               type="number"
@@ -253,7 +253,7 @@ export const RecordSaleModal = ({
           {/* Profit Preview */}
           {form.sale_price && !isCashierMode && (
             <div className={`glass-card p-3 ${profit >= 0 ? 'bg-green-500/10' : 'bg-red-500/10'}`}>
-              <p className="text-xs text-muted-foreground">Inyungu / Igihombo</p>
+              <p className="text-xs text-muted-foreground">{ui("Inyungu / Igihombo", "Profit / Loss")}</p>
               <p className={`font-bold ${profit >= 0 ? 'text-green-600' : 'text-red-600'}`}>
                 {profit >= 0 ? '+' : ''}{formatCurrency(profit)}
               </p>

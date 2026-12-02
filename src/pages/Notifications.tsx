@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
-import { ArrowLeft, Bell } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Bell } from "lucide-react";
+import { EmptyState } from "@/components/EmptyState";
+import { PageHeader } from "@/components/PageHeader";
+import { useAppLanguage } from "@/i18n/useAppLanguage";
+import { formatDateTime } from "@/lib/kinyarwanda";
+import { ui } from "@/lib/uiLang";
 import { useAuth } from "@/contexts/AuthContext";
 import { getSupabase } from "@/integrations/supabase/client";
-import { registerPushDevice } from "@/services/pushNotifications";
 import { toast } from "sonner";
 
 interface NotifRow {
@@ -17,10 +19,9 @@ interface NotifRow {
 }
 
 const NotificationsPage = () => {
-  const navigate = useNavigate();
+  useAppLanguage();
   const { mode, isAuthenticated } = useAuth();
   const [rows, setRows] = useState<NotifRow[]>([]);
-  const [pushMsg, setPushMsg] = useState("");
 
   const load = useCallback(async () => {
     if (mode !== "cloud" || !isAuthenticated) return;
@@ -65,46 +66,24 @@ const NotificationsPage = () => {
     await load();
   };
 
-  const enablePush = async () => {
-    const res = await registerPushDevice();
-    setPushMsg(res.ok ? "Device registered for push" : res.reason || "Push not ready");
-    if (res.ok) toast.success("Push enabled");
-    else toast.message(res.reason || "Push scaffolding only — add FCM keys later");
-  };
-
   return (
-    <div className="min-h-screen sella-hero-bg pb-10">
-      <header className="sella-app-header">
-        <button
-          onClick={() => navigate(-1)}
-          className="w-9 h-9 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0"
-          aria-label="Back"
-        >
-          <ArrowLeft size={18} />
-        </button>
-        <h1 className="font-bold flex-1 truncate">Notifications</h1>
-        <Bell size={18} className="text-primary" />
-      </header>
+    <div className="sella-page">
+      <PageHeader
+        title={ui("Amakuru yo kwishyura", "Notifications")}
+        subtitle={ui("Ubutumwa bwa subscription n'ubwishyu", "Plan and payment updates")}
+        backTo="/more"
+      />
 
-      <main className="p-4 max-w-md mx-auto space-y-3">
-        <div className="glass-card p-3 space-y-2">
-          <p className="text-sm font-semibold">Push notifications</p>
-          <p className="text-[11px] text-muted-foreground">
-            FCM/APNs scaffolding is ready. Install the Capacitor push plugin and
-            Firebase keys when you go live.
-          </p>
-          <Button variant="outline" className="w-full" onClick={() => void enablePush()}>
-            Register this device
-          </Button>
-          {pushMsg && (
-            <p className="text-[11px] text-muted-foreground">{pushMsg}</p>
-          )}
-        </div>
-
+      <main className="sella-page-body space-y-3">
         {rows.length === 0 && (
-          <p className="text-sm text-muted-foreground text-center py-8">
-            No notifications yet
-          </p>
+          <EmptyState
+            icon={Bell}
+            title={ui("Nta butumwa buhari", "No notifications yet")}
+            description={ui(
+              "Hano uzabona ubutumwa bwa subscription n'ubwishyu.",
+              "Plan and payment updates will appear here."
+            )}
+          />
         )}
 
         {rows.map((n) => (
@@ -112,22 +91,16 @@ const NotificationsPage = () => {
             key={n.id}
             type="button"
             onClick={() => void markRead(n.id)}
-            className={`sella-list-card w-full text-left p-4 space-y-1 ${
+            className={`sella-list-card w-full space-y-1 p-3.5 text-left transition-opacity sm:p-4 ${
               n.read_at ? "opacity-70" : ""
             }`}
           >
             <div className="flex items-center justify-between gap-2">
-              <p className="text-sm font-bold">{n.title}</p>
-              {!n.read_at && (
-                <span className="w-2 h-2 rounded-full bg-primary shrink-0" />
-              )}
+              <p className="text-sm font-semibold text-foreground">{n.title}</p>
+              {!n.read_at && <span className="h-2 w-2 shrink-0 rounded-full bg-primary" aria-label={ui("Ntirasomwa", "Unread")} />}
             </div>
-            {n.body && (
-              <p className="text-xs text-muted-foreground">{n.body}</p>
-            )}
-            <p className="text-[11px] text-muted-foreground">
-              {n.kind} · {new Date(n.created_at).toLocaleString()}
-            </p>
+            {n.body && <p className="text-xs leading-snug text-muted-foreground">{n.body}</p>}
+            <p className="text-xs text-muted-foreground">{formatDateTime(n.created_at)}</p>
           </button>
         ))}
       </main>

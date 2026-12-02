@@ -72,9 +72,9 @@ export const StoreProfileCard: React.FC = () => {
       });
 
       await refreshProfile();
-      toast.success("Amakuru y'iduka yabitswe neza!");
+      toast.success(ui("Amakuru y'iduka yabitswe neza!", "Shop details saved"));
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Habaye ikosa mu kubika");
+      toast.error(err instanceof Error ? err.message : ui("Habaye ikosa mu kubika", "Could not save"));
     } finally {
       setIsSaving(false);
     }
@@ -88,9 +88,9 @@ export const StoreProfileCard: React.FC = () => {
             <Store size={18} />
           </div>
           <div>
-            <h3 className="font-semibold text-sm">Amakuru y'Iduka (Store Profile)</h3>
+            <h3 className="font-semibold text-sm">{ui("Amakuru y'Iduka", "Shop profile")}</h3>
             <p className="text-[11px] text-muted-foreground">
-              Ibyiciro by'ubucuruzi, aderesi, n'ibigize isoko rya Sella
+              {ui("Ibyiciro by'ubucuruzi, aderesi, n'ibigize isoko rya Sella", "Business category, address and what customers see about your shop")}
             </p>
           </div>
         </div>
@@ -101,7 +101,7 @@ export const StoreProfileCard: React.FC = () => {
               type="button"
               onClick={handleCopyCode}
               className="text-xs flex items-center gap-1 font-mono bg-muted/60 px-2 py-1 rounded-md text-primary font-semibold hover:bg-muted transition-colors"
-              title="Copy Shop Code"
+              title={ui("Koporora Shop Code", "Copy shop code")}
             >
               <span>{shopCode}</span>
               {copiedCode ? <Check size={12} className="text-emerald-500" /> : <Copy size={12} />}
@@ -111,9 +111,9 @@ export const StoreProfileCard: React.FC = () => {
               target="_blank"
               rel="noreferrer"
               className="text-xs text-primary flex items-center gap-1 hover:underline"
-              title="Reba uko iduka rigaragara ku isoko"
+              title={ui("Reba uko iduka rigaragara ku isoko", "Preview your shop page")}
             >
-              <span>Storefront</span>
+              <span>{ui("Urupapuro rw'iduka", "Shop page")}</span>
               <ExternalLink size={12} />
             </Link>
           </div>
@@ -124,7 +124,7 @@ export const StoreProfileCard: React.FC = () => {
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
             <label className="text-muted-foreground block mb-1 font-medium">
-              Izina ry'Iduka / Business Name *
+              {ui("Izina ry'Iduka *", "Business name *")}
             </label>
             <Input
               value={businessName}
@@ -137,7 +137,7 @@ export const StoreProfileCard: React.FC = () => {
 
           <div>
             <label className="text-muted-foreground block mb-1 font-medium">
-              Icyiciro cy'Ubucuruzi (Business Category) *
+              {ui("Icyiciro cy'Ubucuruzi *", "Business category *")}
             </label>
             <select
               value={category}
@@ -156,7 +156,7 @@ export const StoreProfileCard: React.FC = () => {
         <div>
           <label className="text-muted-foreground block mb-1 font-medium flex items-center gap-1">
             <MapPin size={12} />
-            Aho Iduka Riherereye / Physical Address or Market Stall
+            {ui("Aho Iduka Riherereye", "Address or market stall")}
           </label>
           <Input
             value={address}
@@ -168,12 +168,12 @@ export const StoreProfileCard: React.FC = () => {
 
         <div>
           <label className="text-muted-foreground block mb-1 font-medium">
-            Ibisobanuro by'Iduka / Store Description & Services
+            {ui("Ibisobanuro by'Iduka", "Shop description & services")}
           </label>
           <Textarea
             value={description}
             onChange={(e) => setDescription(e.target.value)}
-            placeholder="Sobanura ibicuruzwa byawe, igihe ufungurira, delivery itangwa, n'ibindi..."
+            placeholder={ui("Sobanura ibicuruzwa byawe, igihe ufungurira, delivery itangwa, n'ibindi...", "Describe what you sell, opening hours, delivery...")}
             rows={2}
             className="text-xs resize-none"
           />
@@ -183,7 +183,7 @@ export const StoreProfileCard: React.FC = () => {
           <div>
             <label className="text-muted-foreground block mb-1 font-medium flex items-center gap-1">
               <FileText size={12} />
-              Numero ya TIN (RRA, niba uyifite)
+              {ui("Numero ya TIN (RRA, niba uyifite)", "TIN number (RRA, if you have one)")}
             </label>
             <Input
               value={tin}
@@ -195,7 +195,7 @@ export const StoreProfileCard: React.FC = () => {
 
           <div>
             <label className="text-muted-foreground block mb-1 font-medium">
-              Logo Image URL (Ikirango)
+              {ui("Ihuza ry'ifoto y'ikirango (Logo)", "Logo image URL")}
             </label>
             <Input
               value={logoUrl}
@@ -207,7 +207,7 @@ export const StoreProfileCard: React.FC = () => {
 
           <div>
             <label className="text-muted-foreground block mb-1 font-medium">
-              Cover Banner URL (Ifoto yo hejuru)
+              {ui("Ihuza ry'ifoto yo hejuru (Banner)", "Cover banner URL")}
             </label>
             <Input
               value={coverUrl}

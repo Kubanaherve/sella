@@ -81,7 +81,7 @@ export function ClosingShiftCard() {
         </h2>
         <span className="rounded-full bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary">Pro</span>
       </div>
-      <div className="relative z-10 grid grid-cols-2 gap-3">
+      <div className="relative z-10 grid grid-cols-1 gap-2.5 min-[360px]:grid-cols-2 sm:gap-3">
         {cells.map(({ key, icon: Icon, label, value, tone }) => (
           <div
             key={key}
@@ -89,9 +89,9 @@ export function ClosingShiftCard() {
           >
             <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
               <Icon size={13} aria-hidden="true" />
-              <span className="truncate">{label}</span>
+              <span className="leading-tight">{label}</span>
             </p>
-            <p className={cn("mt-1 truncate text-xl font-bold tabular-nums sm:text-2xl", tone)}>
+            <p className={cn("mt-1 whitespace-nowrap text-lg font-bold tabular-nums min-[400px]:text-xl sm:text-2xl", tone)}>
               {formatCurrency(value)}
             </p>
           </div>

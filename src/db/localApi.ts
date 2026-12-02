@@ -423,7 +423,7 @@ export async function listActiveDebts(): Promise<ActiveDebtRow[]> {
       ...debt,
       client_name: client?.name || "Unknown",
       client_phone: client?.phone || null,
-      items_label: line_items.map((i) => `${i.name}: ${i.quantity}`).join(" , "),
+      items_label: line_items.map((i) => `${i.name}: ${i.quantity}`).join(", "),
       line_items,
     };
   });
@@ -468,7 +468,7 @@ export async function listDebtsForReport(): Promise<
       ...debt,
       client_name: client?.name || "Unknown",
       client_phone: client?.phone || null,
-      items_label: line_items.map((i) => `${i.name}: ${i.quantity}`).join(" , "),
+      items_label: line_items.map((i) => `${i.name}: ${i.quantity}`).join(", "),
       line_items,
       payment_amounts: paymentsByDebt.get(debt.id) || [],
     };

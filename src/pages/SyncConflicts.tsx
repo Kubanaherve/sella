@@ -9,6 +9,7 @@ import { describeConflict } from "@/lib/conflictReview";
 import { resolveConflictAsOwner } from "@/services/conflictResolve";
 import { formatCurrency } from "@/lib/kinyarwanda";
 import { toast } from "sonner";
+import { ui } from "@/lib/uiLang";
 
 export default function SyncConflictsPage() {
   const { profile } = useAuth();
@@ -89,7 +90,7 @@ export default function SyncConflictsPage() {
         </p>
       )}
       {rows.length === 0 ? (
-        <p className="mx-4 mt-6 text-sm text-slate-500">Nta sale itegeye isuzuma.</p>
+        <p className="mx-4 mt-6 text-sm text-slate-500">{ui("Nta sale itegeye isuzuma.", "No sales are waiting for review.")}</p>
       ) : (
         <ul className="mx-4 mt-3 space-y-3 pb-8">
           {rows.map((row) => {
@@ -137,7 +138,7 @@ export default function SyncConflictsPage() {
                       onClick={() => void resolve(row, "void")}
                       className="flex-1 min-h-[44px] rounded-xl border border-slate-300 font-semibold"
                     >
-                      Funga
+                      {ui("Funga", "Dismiss")}
                     </button>
                   </div>
                 )}

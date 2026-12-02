@@ -1,6 +1,7 @@
 import { formatCurrency, formatDate } from "@/lib/kinyarwanda";
 import { getOwnerPhone } from "@/db/api";
 import { phoneToWhatsAppDigits } from "@/lib/phone";
+import { ui } from "@/lib/uiLang";
 
 /** Owner phone is stored in settings — never hardcoded in source. */
 export async function resolveOwnerPhone(): Promise<string | null> {
@@ -56,13 +57,18 @@ export const buildDebtAlerts = (customers: DebtAlertCustomer[]): DebtAlert[] => 
 
   alerts.push({
     id: `oldest-${oldestDebt.id}-${oldestDebt.created_at}`,
-    title: "Ideni rishaje",
-    message: `Uyu mukiriya afite ideni rimaze igihe kinini kurusha abandi: ${
-      oldestDebt.name || "Umukiriya"
-    }. Afite ${formatCurrency(oldestAmount)} kuva ${formatDate(oldestDebt.created_at)}.`,
+    title: ui("Ideni rishaje", "Oldest debt"),
+    message: ui(
+      `Uyu mukiriya afite ideni rimaze igihe kinini kurusha abandi: ${
+        oldestDebt.name || "Umukiriya"
+      }. Afite ${formatCurrency(oldestAmount)} kuva ${formatDate(oldestDebt.created_at)}.`,
+      `${oldestDebt.name || "A customer"} has owed the longest: ${formatCurrency(oldestAmount)} since ${formatDate(
+        oldestDebt.created_at
+      )}.`
+    ),
     amount: oldestAmount,
     customerId: oldestDebt.id,
-    customerName: oldestDebt.name || "Umukiriya",
+    customerName: oldestDebt.name || ui("Umukiriya", "Customer"),
     phone: oldestDebt.phone,
     createdAt: oldestDebt.created_at,
   });
@@ -83,7 +89,7 @@ export const buildDebtAlerts = (customers: DebtAlertCustomer[]): DebtAlert[] => 
 
     if (!acc[key]) {
       acc[key] = {
-        customerName: customer.name || "Umukiriya",
+        customerName: customer.name || ui("Umukiriya", "Customer"),
         phone: customer.phone,
         totalAmount: 0,
         count: 0,
@@ -112,17 +118,18 @@ export const buildDebtAlerts = (customers: DebtAlertCustomer[]): DebtAlert[] => 
     const [groupKey, largest] = largestDebtGroup;
     const countMessage =
       largest.count > 1
-        ? `Agaragara inshuro ${largest.count} mu madeni.`
-        : "Ni we ufite ideni rinini cyane.";
+        ? ui(`Agaragara inshuro ${largest.count} mu madeni.`, `Appears ${largest.count} times in your debts.`)
+        : ui("Ni we ufite ideni rinini cyane.", "This is your biggest single debt.");
 
     alerts.push({
       id: `largest-${groupKey}-${largest.oldestCreatedAt}`,
-      title: "Ideni rinini",
-      message: `Uyu mukiriya afite ideni rinini cyane kurusha abandi: ${
-        largest.customerName
-      }. ${countMessage} Amafaranga yose hamwe ni ${formatCurrency(
-        largest.totalAmount
-      )}. Reba muri message.`,
+      title: ui("Ideni rinini", "Biggest debt"),
+      message: ui(
+        `Uyu mukiriya afite ideni rinini cyane kurusha abandi: ${
+          largest.customerName
+        }. ${countMessage} Amafaranga yose hamwe ni ${formatCurrency(largest.totalAmount)}. Reba muri message.`,
+        `${largest.customerName} owes the most. ${countMessage} Total: ${formatCurrency(largest.totalAmount)}.`
+      ),
       amount: largest.totalAmount,
       customerId:
         unpaidCustomers.find(
@@ -227,7 +234,10 @@ export const notifyIfInactiveForTenHours = async () => {
   }
 
   new Notification("Sella", {
-    body: "Hashize amasaha 10 udakoresha porogaramu yawe. Reba amadeni n'ubutumwa bushya muri inbox.",
+    body: ui(
+      "Hashize amasaha 10 udakoresha porogaramu yawe. Reba amadeni n'ubutumwa bushya muri inbox.",
+      "You have not opened Sella for 10 hours. Check your debts and new messages in the inbox."
+    ),
     tag: "inactive-10-hours",
   });
 };

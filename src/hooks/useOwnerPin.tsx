@@ -1,9 +1,10 @@
 import { useRef, useState } from "react";
 import { OwnerPinDialog } from "@/components/OwnerPinDialog";
+import { ui } from "@/lib/uiLang";
 
 export function useOwnerPin() {
   const [open, setOpen] = useState(false);
-  const [title, setTitle] = useState("Andika PIN y'umuyobozi");
+  const [title, setTitle] = useState(() => ui("Andika PIN y'umuyobozi", "Enter the owner PIN"));
   const resolver = useRef<((pin: string | null) => void) | null>(null);
 
   const askOwnerPin = (prompt?: string) =>

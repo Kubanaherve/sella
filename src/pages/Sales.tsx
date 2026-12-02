@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { cn } from "@/lib/utils";
-import { formatCurrency, formatDateRw } from "@/lib/kinyarwanda";
+import { formatCurrency, formatDateRw, formatDateTime } from "@/lib/kinyarwanda";
 import { getDateKeyFromIso, isDateInFilter } from "@/lib/reporting";
 import { getDailyReports, listRecentSales, resetSalesMoney, setAppSetting } from "@/db/api";
 import type { SalePaymentStatus } from "@/db/types";
@@ -288,7 +288,7 @@ const ReportsPage = () => {
               size="sm"
               variant={filter === option ? "default" : "outline"}
               onClick={() => setFilter(option)}
-              className="text-xs whitespace-nowrap"
+              className="min-w-[44px] text-xs whitespace-nowrap"
             >
               {filterOptionLabel(option)}
             </Button>
@@ -307,7 +307,7 @@ const ReportsPage = () => {
             {formatCurrency(summary.expectedTotal)}
           </p>
           <p className="text-xs text-white/60 mt-1">
-            {ui(`${reports.length} iminsi yanditswe`, `${reports.length} days recorded`)}
+            {ui(`${reports.length} iminsi yanditswe`, `${reports.length} ${reports.length === 1 ? "day" : "days"} recorded`)}
           </p>
         </div>
 
@@ -359,10 +359,10 @@ const ReportsPage = () => {
                       <p className="text-sm font-medium truncate">
                         {sale.item_name} ×{sale.quantity}
                       </p>
-                      <p className="text-xs text-muted-foreground truncate">
+                      <p className="line-clamp-2 text-xs leading-snug text-muted-foreground">
                         {sale.client_name || ui("Umukiriya wanyuze", "Walk-in")} ·{" "}
                         {sale.cashier_name ? `${ui("Yagurishijwe na", "Sold by")} ${sale.cashier_name} · ` : ""}
-                        {new Date(sale.created_at).toLocaleString()}
+                        {formatDateTime(sale.created_at)}
                       </p>
                     </div>
                     <div className="text-right shrink-0">

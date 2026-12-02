@@ -34,8 +34,8 @@ export function SaleComplete({ data: saleData, onClose }: Props) {
   // Pro shops print their own header, footer, and stamp. Normal shops get the standard receipt.
   const data = useMemo<ReceiptData>(() => ({ ...saleData, branding }), [saleData, branding]);
   const brandParts = useMemo(
-    () => (branding ? brandingToPdfParts(branding, data.shopName) : null),
-    [branding, data.shopName]
+    () => (branding ? brandingToPdfParts(branding, data.shopName, data.remaining <= 0) : null),
+    [branding, data.shopName, data.remaining]
   );
 
   const [showPrinter, setShowPrinter] = useState(false);
@@ -494,7 +494,7 @@ export function SaleComplete({ data: saleData, onClose }: Props) {
           {brandParts?.footerLines.length ? (
             brandParts.footerLines.map((line, i) => <div key={i}>{line}</div>)
           ) : (
-            <div>Murakoze guhaha muri {data.shopName}!</div>
+            <div>{ui("Murakoze guhaha muri", "Thank you for shopping at")} {data.shopName}!</div>
           )}
           {brandParts?.stamp ? (
             <div style={{ display: "flex", justifyContent: "center", margin: "6px 0" }}>

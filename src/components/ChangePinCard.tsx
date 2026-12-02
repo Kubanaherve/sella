@@ -1,3 +1,4 @@
+import { ui } from "@/lib/uiLang";
 import { useState } from "react";
 import { Lock, Check, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -40,24 +41,24 @@ export function ChangePinCard() {
 
   const verifyCurrentPin = async () => {
     if (currentPin.length !== PIN_LEN) {
-      toast.error("PIN igomba kuba imibare 4");
+      toast.error(ui("PIN igomba kuba imibare 4", "PIN must be 4 digits"));
       return;
     }
     if (mode === "local") {
       if (!profile?.id) {
-        toast.error("Ntibishoboka kubona konti yawe");
+        toast.error(ui("Ntibishoboka kubona konti yawe", "Could not find your account"));
         return;
       }
       setIsLoading(true);
       try {
         const ok = await verifyProfilePin(profile.id, currentPin);
         if (!ok) {
-          toast.error("PIN yubwa sibyo");
+          toast.error(ui("PIN yubwa sibyo", "Current PIN is wrong"));
           return;
         }
         setStep("new");
       } catch {
-        toast.error("Habaye ikosa");
+        toast.error(ui("Habaye ikosa", "Something went wrong"));
       } finally {
         setIsLoading(false);
       }
@@ -69,7 +70,7 @@ export function ChangePinCard() {
 
   const handleNewPin = () => {
     if (newPin.length !== PIN_LEN) {
-      toast.error("PIN nshya igomba kuba imibare 4");
+      toast.error(ui("PIN nshya igomba kuba imibare 4", "New PIN must be 4 digits"));
       return;
     }
     setStep("confirm");
@@ -77,7 +78,7 @@ export function ChangePinCard() {
 
   const handleChangePin = async () => {
     if (confirmPin !== newPin) {
-      toast.error("PIN nshya ntizihura");
+      toast.error(ui("PIN nshya ntizihura", "New PINs do not match"));
       return;
     }
     setIsLoading(true);
@@ -90,13 +91,13 @@ export function ChangePinCard() {
         if (error) throw error;
         if (data?.error) throw new Error(data.error);
       } else {
-        if (!profile?.id) throw new Error("Ntibishoboka kubona konti yawe");
+        if (!profile?.id) throw new Error(ui("Ntibishoboka kubona konti yawe", "Could not find your account"));
         await changePin(profile.id, currentPin, newPin);
       }
-      toast.success("PIN yahinduwe neza");
+      toast.success(ui("PIN yahinduwe neza", "PIN changed"));
       handleClose();
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Habaye ikosa");
+      toast.error(error instanceof Error ? error.message : ui("Habaye ikosa", "Something went wrong"));
       setIsLoading(false);
     }
   };
@@ -112,8 +113,8 @@ export function ChangePinCard() {
           <Lock className="w-6 h-6 text-primary" />
         </div>
         <div className="flex-1">
-          <p className="font-semibold text-foreground">Hindura PIN</p>
-          <p className="text-sm text-muted-foreground">Guhindura PIN ya imibare 4</p>
+          <p className="font-semibold text-foreground">{ui("Hindura PIN", "Change PIN")}</p>
+          <p className="text-sm text-muted-foreground">{ui("Guhindura PIN ya imibare 4", "Change your 4-digit PIN")}</p>
         </div>
       </button>
 
@@ -128,12 +129,12 @@ export function ChangePinCard() {
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <Lock className="w-5 h-5" />
-              Hindura PIN
+              {ui("Hindura PIN", "Change PIN")}
             </DialogTitle>
             <DialogDescription>
-              {step === "current" && "Injiza PIN yawe y'ubu (imibare 4)"}
-              {step === "new" && "Injiza PIN nshya (imibare 4)"}
-              {step === "confirm" && "Ongera wandike PIN nshya"}
+              {step === "current" && ui("Injiza PIN yawe y'ubu (imibare 4)", "Enter your current 4-digit PIN")}
+              {step === "new" && ui("Injiza PIN nshya (imibare 4)", "Enter a new 4-digit PIN")}
+              {step === "confirm" && ui("Ongera wandike PIN nshya", "Re-enter the new PIN")}
             </DialogDescription>
           </DialogHeader>
 
@@ -157,7 +158,7 @@ export function ChangePinCard() {
                   disabled={isLoading || currentPin.length !== PIN_LEN}
                   className="w-full"
                 >
-                  {isLoading ? "..." : "Komeza"}
+                  {isLoading ? "..." : ui("Komeza", "Continue")}
                 </Button>
               </>
             )}
@@ -175,7 +176,7 @@ export function ChangePinCard() {
                   autoFocus
                 />
                 <Button onClick={handleNewPin} disabled={newPin.length !== PIN_LEN} className="w-full">
-                  Komeza
+                  {ui("Komeza", "Continue")}
                 </Button>
               </>
             )}
@@ -197,7 +198,7 @@ export function ChangePinCard() {
                 <div className="flex gap-2">
                   <Button variant="outline" onClick={() => setStep("new")} className="flex-1">
                     <X className="w-4 h-4 mr-1" />
-                    Inyuma
+                    {ui("Inyuma", "Back")}
                   </Button>
                   <Button
                     onClick={handleChangePin}
@@ -209,7 +210,7 @@ export function ChangePinCard() {
                     ) : (
                       <>
                         <Check className="w-4 h-4 mr-1" />
-                        Emeza
+                        {ui("Emeza", "Confirm")}
                       </>
                     )}
                   </Button>

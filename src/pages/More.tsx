@@ -226,14 +226,14 @@ const MorePage = () => {
                   </div>
                   <div className="flex-1 min-w-0">
                     <p
-                      className={`text-sm font-semibold truncate ${
+                      className={`text-sm font-semibold leading-snug ${
                         row.danger ? "text-rose-600 dark:text-rose-400" : "text-foreground"
                       }`}
                     >
                       {row.label}
                     </p>
                     {row.hint && (
-                      <p className="text-xs text-muted-foreground truncate">{row.hint}</p>
+                      <p className="line-clamp-2 text-xs leading-snug text-muted-foreground">{row.hint}</p>
                     )}
                   </div>
                   <ChevronRight size={16} className="text-muted-foreground shrink-0" />

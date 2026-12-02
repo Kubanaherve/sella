@@ -3,6 +3,7 @@ import { APP_LANGUAGES } from "@/i18n";
 import { t } from "@/i18n";
 import { useAppLanguage } from "@/i18n/useAppLanguage";
 import { setAppLanguage, type AppLanguage } from "@/lib/appLanguage";
+import { ui } from "@/lib/uiLang";
 
 /** Preferred language. One choice rewrites the shop UI and customer messages. */
 export function LanguagePicker({ compact = false }: { compact?: boolean }) {
@@ -19,7 +20,7 @@ export function LanguagePicker({ compact = false }: { compact?: boolean }) {
     <section className="sella-list-card p-3 space-y-2">
       <p className="text-sm font-semibold text-foreground">{t("SETT-006")}</p>
       <p className="text-xs text-muted-foreground">
-        {t("SETT-001")}
+        {ui("Hitamo ururimi rw'ikoreshwa muri porogaramu", "Choose the language used across the app")}
       </p>
       <div className="grid grid-cols-2 gap-2">
         {APP_LANGUAGES.map((item) => (

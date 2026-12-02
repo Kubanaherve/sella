@@ -33,6 +33,7 @@ import { setActiveWorkspaceId } from "@/db/workspaceSession";
 import { clearAppUnlock, isAppUnlocked } from "@/lib/appUnlock";
 import { isPaymentInProgress } from "@/services/billing";
 import { toast } from "sonner";
+import { ui } from "@/lib/uiLang";
 
 export interface CloudProfile {
   id: string;
@@ -426,15 +427,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             notif?.kind === "payment_success" ||
             notif?.kind === "subscription_activated"
           ) {
-            toast.success(notif.title || "Kwishyura byagenze neza!", {
-              description: notif.body || "Subscription yemejwe — wishimire gukoresha Sella.",
+            toast.success(notif.title || ui("Kwishyura byagenze neza!", "Payment received!"), {
+              description: notif.body || ui("Subscription yemejwe — wishimire gukoresha Sella.", "Your plan is active — enjoy Sella."),
             });
             void refreshSubscription();
           } else if (
             notif?.kind === "payment_failed" ||
             notif?.kind === "payment_cancelled"
           ) {
-            toast.error(notif.title || "Kwishyura ntibyakunze", {
+            toast.error(notif.title || ui("Kwishyura ntibyakunze", "Payment did not go through"), {
               description: notif.body || undefined,
             });
           }

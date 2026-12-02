@@ -117,8 +117,8 @@
     --destructive: 0 62% 48%;
     --destructive-foreground: 0 0% 100%;
 
-    --border: 222 28% 22% / 0.55;
-    --input: 222 28% 22% / 0.7;
+    --border: 222 28% 17%; /* opaque: Tailwind border-border/NN needs alpha-free HSL */
+    --input: 222 28% 19%;
     --ring: 217 100% 58%;
 
     --glass-bg: 222 42% 12% / 0.72;
@@ -428,6 +428,13 @@
 
   .sella-tab:active {
     transform: scale(0.96);
+  }
+
+  @media (max-width: 339px) {
+    .sella-tab {
+      font-size: 10px;
+      letter-spacing: -0.02em;
+    }
   }
 
   .dark .sella-tab {
@@ -1560,6 +1567,10 @@ html.sella-desktop {
 .is-collapsed .sella-desktop-signout {
   justify-content: center;
   padding-inline: 0;
+}
+
+.sella-desktop-link > svg {
+  flex-shrink: 0;
 }
 
 .sella-desktop-link:hover {

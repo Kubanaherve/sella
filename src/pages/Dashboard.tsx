@@ -350,8 +350,8 @@ const DashboardPage = () => {
           <div className="sella-dash-grid">
             {/* Hero money card — bold centered take */}
             <section className="glass-card relative rounded-3xl px-4 pt-4 pb-5 sella-card-enter sella-dash-hero">
-              <div className="relative z-10 flex items-center justify-between gap-2 mb-5">
-                <div className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 border border-white/60 px-2.5 py-1 max-w-[55%] backdrop-blur-sm">
+              <div className="relative z-10 mb-5 flex items-center justify-between gap-2 max-[379px]:justify-center">
+                <div className="hidden items-center gap-1.5 rounded-full bg-primary/10 border border-white/60 px-2.5 py-1 min-w-0 max-w-[55%] backdrop-blur-sm min-[380px]:inline-flex">
                   <span className="w-1.5 h-1.5 rounded-full bg-primary shrink-0" />
                   <span className="text-xs font-semibold text-primary truncate">
                     {shopName || BRAND.name}
@@ -359,7 +359,7 @@ const DashboardPage = () => {
                 </div>
 
                 <div
-                  className="inline-flex rounded-full bg-slate-100 dark:bg-white/10 p-0.5 border border-slate-200/70 dark:border-white/10"
+                  className="inline-flex shrink-0 rounded-full bg-slate-100 dark:bg-white/10 p-0.5 border border-slate-200/70 dark:border-white/10"
                   role="group"
                   aria-label={ui("Igihe", "Period")}
                 >
@@ -370,7 +370,7 @@ const DashboardPage = () => {
                       setPeriod("today");
                     }}
                     className={cn(
-                      "px-3 py-1.5 rounded-full text-xs font-semibold transition-all",
+                      "min-h-10 whitespace-nowrap px-2.5 py-1.5 rounded-full text-xs font-semibold transition-all sm:px-3",
                       period === "today"
                         ? "bg-white text-foreground shadow-sm dark:bg-white/20 dark:text-white dark:shadow-[0_2px_8px_rgba(0,0,0,0.3)]"
                         : "text-muted-foreground hover:text-foreground"
@@ -385,7 +385,7 @@ const DashboardPage = () => {
                       setPeriod("week");
                     }}
                     className={cn(
-                      "px-3 py-1.5 rounded-full text-xs font-semibold transition-all",
+                      "min-h-10 whitespace-nowrap px-2.5 py-1.5 rounded-full text-xs font-semibold transition-all sm:px-3",
                       period === "week"
                         ? "bg-white text-foreground shadow-sm dark:bg-white/20 dark:text-white dark:shadow-[0_2px_8px_rgba(0,0,0,0.3)]"
                         : "text-muted-foreground hover:text-foreground"
@@ -460,7 +460,7 @@ const DashboardPage = () => {
                 <p className="text-xs text-muted-foreground mb-1">
                   {labels.totalUnpaid}
                 </p>
-                <p className="text-xl sm:text-2xl font-bold text-rose-600 dark:text-rose-400 tabular-nums">
+                <p className="whitespace-nowrap text-lg font-bold tabular-nums text-rose-600 dark:text-rose-400 min-[360px]:text-xl sm:text-2xl">
                   {formatCurrency(stats.totalUnpaid)}
                 </p>
               </div>
@@ -490,7 +490,7 @@ const DashboardPage = () => {
               </div>
               <div className="min-w-0 flex-1">
                 <p className="text-sm font-semibold text-foreground">{labels.assistantRow}</p>
-                <p className="text-xs text-muted-foreground truncate">
+                <p className="line-clamp-2 text-xs leading-snug text-muted-foreground">
                   {labels.assistantHint}
                 </p>
               </div>

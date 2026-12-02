@@ -36,7 +36,7 @@ export function DebtWhatsAppButton({
   const language = useAppLanguage();
   const label = ui("Ibutsa Ideni kuri WhatsApp", "WhatsApp Ideni reminder");
   const base = cn(
-    "flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border px-3 text-sm font-semibold transition-colors",
+    "flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border px-3 py-2 text-sm font-semibold transition-colors",
     "border-[#25D366]/40 bg-[#25D366]/10 text-[#0E7C4A] hover:bg-[#25D366]/20 dark:text-[#4ADE80]",
     className
   );
@@ -59,7 +59,7 @@ export function DebtWhatsAppButton({
         }
       >
         <WhatsAppIcon size={18} className="shrink-0" />
-        <span className="truncate">{label}</span>
+        <span className="text-center leading-tight">{label}</span>
       </button>
     );
   }
@@ -83,7 +83,7 @@ export function DebtWhatsAppButton({
       aria-label={`${label}: ${customerName ?? ""}`}
     >
       <WhatsAppIcon size={18} className="shrink-0" />
-      <span className="truncate">{label}</span>
+      <span className="text-center leading-tight">{label}</span>
     </a>
   );
 }

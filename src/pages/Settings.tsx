@@ -176,7 +176,7 @@ export default function SettingsPage() {
         right={
           <Link
               to="/billing"
-              className="text-xs font-semibold text-foreground bg-background hover:bg-card px-3 py-1.5 rounded-lg border border-border transition-colors flex items-center gap-1.5"
+              className="flex min-h-11 items-center gap-1.5 rounded-xl border border-border bg-background px-3 text-xs font-semibold text-foreground transition-colors hover:bg-card"
             >
               <CreditCard size={14} />
               {ui("Kwishyura", "Billing")}

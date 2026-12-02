@@ -15,6 +15,7 @@ import {
 import { useAuth } from "@/contexts/AuthContext";
 import { WriteGate } from "@/components/WriteGate";
 import { toast } from "sonner";
+import { ui } from "@/lib/uiLang";
 
 interface Client {
   id: string;
@@ -56,11 +57,11 @@ const ClientsPage = () => {
 
   const handleSave = async () => {
     if (!canWrite) {
-      toast.error("Subscription yarangiye — jya kuri Billing wishyure to edit clients");
+      toast.error(ui("Subscription yarangiye — jya kuri Billing wishyure", "Your plan has ended — open Billing to pay and edit customers"));
       return;
     }
     if (!name.trim()) {
-      toast.error("Andika izina ry'umukiriya");
+      toast.error(ui("Andika izina ry'umukiriya", "Enter the customer name"));
       return;
     }
 
@@ -76,10 +77,10 @@ const ClientsPage = () => {
         if (phone.trim()) {
           await updateClientContact(existingClient.id, { phone: phone.trim() });
         }
-        toast.success("Umukiriya yahinduwe neza ✨");
+        toast.success(ui("Umukiriya yahinduwe neza ✨", "Customer updated ✨"));
       } else {
         await findOrCreateClient(name.trim(), phone.trim() || null);
-        toast.success("Umukiriya yongeweho neza ✨");
+        toast.success(ui("Umukiriya yongeweho neza ✨", "Customer added ✨"));
       }
 
       setName("");
@@ -100,7 +101,7 @@ const ClientsPage = () => {
     }
     try {
       await deleteClient(clientId);
-      toast.success("Umukiriya yasibwe");
+      toast.success(ui("Umukiriya yasibwe", "Customer deleted"));
       fetchClients();
     } catch (error) {
       console.error("Delete error:", error);
@@ -113,31 +114,31 @@ const ClientsPage = () => {
   return (
     <div className="sella-page">
       <PageHeader
-        title="Abakiriya"
-        subtitle="Andika no kubika amakuru y'abakiriya"
+        title={ui("Abakiriya", "Customers")}
+        subtitle={ui("Andika no kubika amakuru y'abakiriya", "Keep your customers' details")}
         backTo="/more"
       />
 
       <main className="sella-page-body sella-clients-layout">
-        {!canWrite && <WriteGate actionLabel="Kongeraho cyangwa guhindura abakiriya" />}
+        {!canWrite && <WriteGate actionLabel={ui("Kongeraho cyangwa guhindura abakiriya", "Add or edit customers")} />}
         {/* Add Client Form */}
         <div className="sella-list-card p-4 sm:p-5 animate-fade-in">
           <h2 className="text-sm font-bold mb-4 flex items-center gap-2">
             <UserPlus size={18} className="text-primary" />
-            Ongeraho Umukiriya
+            {ui("Ongeraho Umukiriya", "Add customer")}
           </h2>
 
           <div className="space-y-4">
             <div>
               <Label htmlFor="name" className="text-sm font-medium mb-1.5 block">
                 <User size={14} className="inline mr-1" />
-                Izina ry'umukiriya *
+                {ui("Izina ry'umukiriya *", "Customer name *")}
               </Label>
               <Input
                 id="name"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                placeholder="Andika izina..."
+                placeholder={ui("Andika izina...", "Enter name...")}
                 className="bg-white/70 dark:bg-white/5 border-border dark:border-white/10 input-glow text-base h-11"
                 autoComplete="off"
               />
@@ -146,7 +147,7 @@ const ClientsPage = () => {
             <div>
               <Label htmlFor="phone" className="text-sm font-medium mb-1.5 block">
                 <Phone size={14} className="inline mr-1" />
-                Numero ya Telefone
+                {ui("Numero ya Telefone", "Phone number")}
               </Label>
               <Input
                 id="phone"
@@ -170,7 +171,7 @@ const ClientsPage = () => {
               ) : (
                 <>
                   <UserPlus size={18} className="mr-2" />
-                  Emeza
+                  {ui("Emeza", "Confirm")}
                 </>
               )}
             </Button>
@@ -180,7 +181,7 @@ const ClientsPage = () => {
         {/* Clients List */}
         <div className="space-y-3">
           <h2 className="text-sm font-semibold text-muted-foreground">
-            Abakiriya bose ({clients.length})
+            {ui("Abakiriya bose", "All customers")} ({clients.length})
           </h2>
 
           {isLoading ? (
@@ -188,8 +189,8 @@ const ClientsPage = () => {
           ) : clients.length === 0 ? (
             <EmptyState
               icon={User}
-              title="Nta mukiriya uhari"
-              description="Ongeraho umukiriya wa mbere hejuru kugira ngo utangire."
+              title={ui("Nta mukiriya uhari", "No customers yet")}
+              description={ui("Ongeraho umukiriya wa mbere hejuru kugira ngo utangire.", "Add your first customer above to get started.")}
             />
           ) : (
             <div className="space-y-2">
@@ -207,7 +208,7 @@ const ClientsPage = () => {
                       {client.phone && (
                         <a
                           href={`tel:${client.phone}`}
-                          className="text-xs text-primary dark:text-[#5AC8FA] flex items-center gap-1"
+                          className="flex min-h-11 items-center gap-1 text-xs text-primary dark:text-[#5AC8FA]"
                         >
                           <Phone size={10} />
                           {client.phone}
@@ -217,8 +218,8 @@ const ClientsPage = () => {
                   </div>
                   <button
                     onClick={() => handleDelete(client.id)}
-                    className="p-2 text-muted-foreground hover:text-destructive transition-colors"
-                    title="Siba"
+                    className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive"
+                    title={ui("Siba", "Delete")}
                   >
                     <Trash2 size={16} />
                   </button>

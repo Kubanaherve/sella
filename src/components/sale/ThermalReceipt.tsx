@@ -6,7 +6,7 @@ import {
   shopAccentFromName,
   shopInitials,
 } from "@/lib/receipt";
-import { formatCurrency, labels } from "@/lib/kinyarwanda";
+import { formatCurrency, formatDateTime, labels } from "@/lib/kinyarwanda";
 import { lineTotal } from "@/lib/money";
 
 type Props = {
@@ -80,7 +80,7 @@ export function ThermalReceipt({ data, play, onDone, className }: Props) {
               </div>
             </div>
             <p className="text-[9px] text-slate-500 mb-2">
-              {new Date(data.createdAt).toLocaleString()}
+              {formatDateTime(data.createdAt)}
             </p>
             <p className="mb-1">#{data.receiptNumber}</p>
             {data.shopPhone ? <p className="mb-1">Tel: {data.shopPhone}</p> : null}

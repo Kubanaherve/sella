@@ -279,10 +279,97 @@ const labelSource = {
 
 export type Labels = typeof labelSource;
 
+/** English text for labels that have no catalogue id; used only when the app language is English. */
+const LABELS_EN: Partial<Record<keyof typeof labelSource, unknown>> = {
+  login: "Sign in",
+  logout: "Sign out",
+  pin: "PIN",
+  name: "Name",
+  welcome: "Welcome",
+  back: "Back",
+  salesTracking: "Sales report",
+  inventorySubtitle: "Products in stock",
+  addInventoryItem: "Add item",
+  noInventory: "No items yet",
+  phoneNumber: "Phone number",
+  itemsTaken: "Items taken",
+  dateTaken: "Date taken",
+  paymentStatus: "Payment status",
+  willPayLater: "Will pay later",
+  credit: "Credit (Ideni)",
+  itemName: "Item name",
+  costPrice: "Cost price",
+  salePrice: "Selling price",
+  dateSold: "Date sold",
+  dateBought: "Date bought",
+  cart: "Cart",
+  checkout: "Checkout",
+  noProducts: "No products found",
+  addStock: "Add to stock",
+  customerRequired: "Enter the customer name (this is a credit sale)",
+  saleFailed: "The sale could not be saved",
+  saving: "Saving…",
+  confirmPay: "Confirm",
+  save: "Save",
+  cancel: "Cancel",
+  addNew: "Add another",
+  delete: "Delete",
+  edit: "Edit",
+  call: "Call",
+  sendMessage: "Send message",
+  markAsPaid: "Mark as paid",
+  filter: "Filter",
+  ok: "OK",
+  confirm: "Confirm",
+  finish: "Finish",
+  totalSales: "Total sales",
+  totalProfit: "Total profit",
+  moneyCollected: "Money collected",
+  stillOwed: "Still owed",
+  recentSales: "Recent sales",
+  confirmDelete: "Delete this?",
+  confirmResetAll: "Delete all amounts and start fresh?",
+  resetAll: "Start fresh",
+  resetSuccess: "Amounts were reset to 0!",
+  noSales: "No sales yet",
+  couldNotLoadStats: "Could not load the numbers",
+  subscriptionExpired: "Your plan has ended. Open Billing to pay and continue.",
+  renewWithMomo: "Renew with MoMo →",
+  writeRequiresSub: "needs an active plan",
+  openBilling: "Open Billing →",
+  renewMoMoMonth: (price: string) => `Renew for RWF ${price}/month with MTN MoMo.`,
+  moreSubtitle: "Shop tools and settings",
+  clientsHint: "Customer list",
+  inboxHint: "Remind customers who owe you",
+  installHint: "Add to your home screen",
+  importRow: "Import customers",
+  importHint: "JSON import",
+  importInventoryRow: "Import stock (CSV/Excel)",
+  importInventoryHint: "Many items at once · map columns · preview",
+  signOut: "Sign out",
+  madeForRwanda: "Sella · made for business in Rwanda",
+  received: "Received",
+  balance: "Balance",
+  statusPaid: "PAID",
+  statusPartial: "PART-PAID",
+  statusCredit: "CREDIT",
+  assistantTitle: "ChatSella",
+  assistantSubtitle: "Ask ChatSella — answers based on your shop's own data",
+  assistantThinking: "ChatSella is replying…",
+  assistantSend: "Send",
+  assistantWelcome:
+    "Hello! I'm ChatSella. Ask me about money collected, debts, stock, or how to use the app.",
+  appName: "Sella",
+  businessTagline: "Your business",
+};
+
 export const labels: Labels = new Proxy(labelSource, {
   get(target, prop, receiver) {
     if (typeof prop === "string" && prop in LABEL_IDS) {
       return t(LABEL_IDS[prop as keyof typeof LABEL_IDS], getAppLanguage());
+    }
+    if (typeof prop === "string" && prop in LABELS_EN && getAppLanguage() === "en") {
+      return LABELS_EN[prop as keyof typeof LABELS_EN];
     }
     return Reflect.get(target, prop, receiver);
   },
@@ -355,17 +442,30 @@ export function formatDateRw(
   return `${weekday}${date.getDate()} ${MONTH_LABELS_RW[date.getMonth()]}${year}`;
 }
 
+function toDate(date: Date | string): Date {
+  return typeof date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(date)
+    ? new Date(`${date}T12:00:00`)
+    : typeof date === "string"
+      ? new Date(date)
+      : date;
+}
+
+const MONTH_LABELS_EN = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+/** "3 Dec 2026" in English, "3 Ukuboza 2026" in Kinyarwanda. Never a locale-guessed US/FR format. */
 export const formatDate = (date: Date | string): string => {
-  const d =
-    typeof date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(date)
-      ? new Date(`${date}T12:00:00`)
-      : typeof date === "string"
-        ? new Date(date)
-        : date;
-  return d.toLocaleDateString("fr-RW", {
-    weekday: "short",
-    day: "2-digit",
-    month: "2-digit",
-    year: "numeric",
-  });
+  const d = toDate(date);
+  if (Number.isNaN(d.getTime())) return "";
+  return getAppLanguage() === "en"
+    ? `${d.getDate()} ${MONTH_LABELS_EN[d.getMonth()]} ${d.getFullYear()}`
+    : formatDateRw(d, { year: true });
+};
+
+/** Date plus a 24-hour clock, e.g. "3 Dec 2026, 01:26". */
+export const formatDateTime = (date: Date | string): string => {
+  const d = toDate(date);
+  if (Number.isNaN(d.getTime())) return "";
+  const hh = String(d.getHours()).padStart(2, "0");
+  const mm = String(d.getMinutes()).padStart(2, "0");
+  return `${formatDate(d)}, ${hh}:${mm}`;
 };

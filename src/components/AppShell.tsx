@@ -48,13 +48,10 @@ function MobileAppShell() {
     location.pathname.startsWith("/new-sale") ||
     location.pathname.startsWith("/subscribe");
 
-  const hideFab =
-    immersive ||
-    location.pathname.startsWith("/import") ||
-    location.pathname.startsWith("/assistant") ||
-    location.pathname.startsWith("/debts") ||
-    location.pathname.startsWith("/inventory") ||
-    location.pathname.startsWith("/orders-manage");
+  // Quick-add is a shortcut for the home screen only; settings, forms and
+  // lists keep their own primary actions so nothing floats over the content.
+  const showFabOn = location.pathname === "/dashboard";
+  const hideFab = immersive || !showFabOn;
 
   return (
     <div className="sella-app-shell">
@@ -124,7 +121,7 @@ function MobileAppShell() {
               }
             >
               <Icon size={21} strokeWidth={2.2} aria-hidden />
-              <span className="truncate max-w-full px-0.5 leading-tight">{label}</span>
+              <span className="truncate max-w-full leading-tight">{label}</span>
             </NavLink>
           ))}
         </nav>

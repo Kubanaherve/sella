@@ -38,9 +38,9 @@ export function PageHeader({
           </button>
         )}
         <div className="min-w-0">
-          <h1 className="text-lg sm:text-xl font-bold tracking-tight truncate">{title}</h1>
+          <h1 className="line-clamp-2 text-lg font-bold leading-tight tracking-tight sm:text-xl">{title}</h1>
           {subtitle && (
-            <p className="text-xs text-muted-foreground truncate">{subtitle}</p>
+            <p className="mt-0.5 line-clamp-2 text-xs leading-snug text-muted-foreground">{subtitle}</p>
           )}
         </div>
       </div>

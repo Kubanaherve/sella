@@ -137,7 +137,7 @@ export async function debtReportPdfBlob(
 /** Pretty items string: (Bracelets: 2 , Chainette: 3 ) */
 export function formatItemsParen(lines: InvoiceLine[]): string {
   if (!lines.length) return "(—)";
-  const inner = lines.map((l) => `${l.name}: ${l.quantity}`).join(" , ");
+  const inner = lines.map((l) => `${l.name}: ${l.quantity}`).join(", ");
   return `(${inner} )`;
 }
 

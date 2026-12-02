@@ -118,14 +118,22 @@ export function brandingIsEmpty(b: ReceiptBranding): boolean {
   );
 }
 
-export function stampSpecFor(b: ReceiptBranding, shopName: string): StampSpec | null {
+/**
+ * A stamp that says PAID on a receipt with money still owed would mislead the client,
+ * so unsettled receipts only ever carry the APPROVED seal.
+ */
+export function sealForBalance(seal: StampSeal, settled: boolean): StampSeal {
+  return settled ? seal : "APPROVED";
+}
+
+export function stampSpecFor(b: ReceiptBranding, shopName: string, settled = true): StampSpec | null {
   if (b.stampMode === "off") return null;
   return {
     shape: b.stampShape,
     shopName,
     tin: b.tin,
     location: b.stampLocation,
-    seal: b.stampSeal,
+    seal: sealForBalance(b.stampSeal, settled),
     color: b.stampColor,
     image: b.stampMode === "upload" ? b.stampImage : null,
   };
@@ -169,13 +177,13 @@ export type PdfBrandingParts = {
   stamp: StampSpec | null;
 };
 
-export function brandingToPdfParts(b: ReceiptBranding, shopName: string): PdfBrandingParts {
+export function brandingToPdfParts(b: ReceiptBranding, shopName: string, settled = true): PdfBrandingParts {
   const detail = [b.tin ? `TIN ${b.tin}` : "", b.address, b.phone].filter(Boolean).join("  ·  ");
   return {
     headline: b.tagline,
     detail,
     footerLines: b.footer ? wrapLines(b.footer, 54, 3) : [],
-    stamp: stampSpecFor(b, shopName),
+    stamp: stampSpecFor(b, shopName, settled),
   };
 }
 

@@ -1,9 +1,13 @@
 import { useCallback, useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
-import { ArrowLeft, Bell, Check, MessageCircle } from "lucide-react";
+import { Bell, Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { PageHeader } from "@/components/PageHeader";
+import { DebtWhatsAppButton } from "@/components/debts/DebtWhatsAppButton";
+import { EmptyState } from "@/components/EmptyState";
+import { ListPageSkeleton } from "@/components/ListPageSkeleton";
+import { useAuth } from "@/contexts/AuthContext";
 import { listActiveDebts } from "@/db/api";
-import { formatCurrency, formatDate, smsTemplates } from "@/lib/kinyarwanda";
+import { useAppLanguage } from "@/i18n/useAppLanguage";
 import {
   buildDebtAlerts,
   notifyIfInactiveForTenHours,
@@ -12,7 +16,9 @@ import {
   type DebtAlert,
   type DebtAlertCustomer,
 } from "@/lib/debtAlerts";
-import { toast } from "sonner";
+import { formatCurrency, formatDate } from "@/lib/kinyarwanda";
+import { notify } from "@/lib/notify";
+import { ui } from "@/lib/uiLang";
 
 interface InboxCustomer {
   id: string;
@@ -26,18 +32,23 @@ interface InboxCustomer {
 }
 
 const InboxPage = () => {
-  const navigate = useNavigate();
+  useAppLanguage();
+  const { profile } = useAuth();
   const [alerts, setAlerts] = useState<DebtAlert[]>([]);
-  const [customersById, setCustomersById] = useState<
-    Record<string, InboxCustomer>
-  >({});
-  const [selectedCustomer, setSelectedCustomer] =
-    useState<InboxCustomer | null>(null);
-  const [loading, setLoading] = useState(false);
+  const [customersById, setCustomersById] = useState<Record<string, InboxCustomer>>({});
+  const [selectedCustomer, setSelectedCustomer] = useState<InboxCustomer | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  const shopName =
+    (profile && "business_name" in profile && profile.business_name) ||
+    (profile && "display_name" in profile && profile.display_name) ||
+    "Sella";
+  const shopPhone =
+    (profile && "phone" in profile && profile.phone) ||
+    (profile && "phone_normalized" in profile && profile.phone_normalized) ||
+    "";
 
   const fetchAlerts = useCallback(async () => {
-    setLoading(true);
-
     try {
       const debts = await listActiveDebts();
       const customerRows: InboxCustomer[] = debts.map((d) => ({
@@ -47,50 +58,40 @@ const InboxPage = () => {
         amount: d.remaining_balance,
         created_at: d.created_at,
         due_date: d.due_date,
-        items: d.items_label,
+        items: (d.items_label || "").replace(/\s+,/g, ","),
         is_paid: false,
       }));
-
-      const builtAlerts = buildDebtAlerts(
-        customerRows as DebtAlertCustomer[]
+      const builtAlerts = buildDebtAlerts(customerRows as DebtAlertCustomer[]);
+      setCustomersById(
+        customerRows.reduce<Record<string, InboxCustomer>>((acc, customer) => {
+          acc[customer.id] = customer;
+          return acc;
+        }, {})
       );
-
-      const customerMap = customerRows.reduce<
-        Record<string, InboxCustomer>
-      >((acc, customer) => {
-        acc[customer.id] = customer;
-        return acc;
-      }, {});
-
-      setCustomersById(customerMap);
       setAlerts(builtAlerts);
-
       await notifyDebtAlerts(builtAlerts);
     } catch (error) {
       console.error("Inbox alerts error:", error);
-      toast.error("Habaye ikosa mu gufata inbox");
+      notify.error(ui("Habaye ikosa mu gufata inbox", "Could not load your inbox"));
     } finally {
       setLoading(false);
     }
   }, []);
 
   useEffect(() => {
-    fetchAlerts();
+    void fetchAlerts();
   }, [fetchAlerts]);
 
   useEffect(() => {
-    notifyIfInactiveForTenHours();
+    void notifyIfInactiveForTenHours();
     recordAppActivity();
-
     const refreshAlerts = () => {
       recordAppActivity();
-      fetchAlerts();
+      void fetchAlerts();
     };
-
     window.addEventListener("newDebtAdded", refreshAlerts);
     window.addEventListener("paymentMade", refreshAlerts);
     window.addEventListener("focus", refreshAlerts);
-
     return () => {
       window.removeEventListener("newDebtAdded", refreshAlerts);
       window.removeEventListener("paymentMade", refreshAlerts);
@@ -100,175 +101,127 @@ const InboxPage = () => {
 
   const openCustomerCard = (alert: DebtAlert) => {
     const customer = customersById[alert.customerId];
-
     if (!customer) {
-      toast.error("Uyu mukiriya ntiyabonetse neza.");
+      notify.error(ui("Uyu mukiriya ntiyabonetse neza.", "This customer could not be found."));
       return;
     }
-
     setSelectedCustomer(customer);
   };
 
-  // ✅ CLEAN WHATSAPP LOGIC
-  const sendWhatsAppToCustomer = (customer: InboxCustomer) => {
-    if (!customer.phone) {
-      toast.error("Nimero ya telephone ntiboneka");
-      return;
-    }
-
-    const itemsLabel = customer.items || "ibicuruzwa";
-    const message = smsTemplates.debtReminder(
-      itemsLabel,
-      formatCurrency(customer.amount || 0).replace(" FRW", ""),
-      customer.due_date || undefined
-    );
-
-    const phone = customer.phone.startsWith("0")
-      ? "250" + customer.phone.slice(1)
-      : customer.phone;
-
-    window.open(
-      `https://wa.me/${phone}?text=${encodeURIComponent(message)}`,
-      "_blank"
-    );
-  };
+  const reminderFor = (customer: InboxCustomer) => (
+    <DebtWhatsAppButton
+      customerName={customer.name}
+      phone={customer.phone}
+      amount={Number(customer.amount || 0)}
+      dueDate={customer.due_date}
+      createdAt={customer.created_at}
+      shopName={String(shopName)}
+      payPhone={String(shopPhone || "—")}
+    />
+  );
 
   return (
-    <div className="min-h-screen bg-[#FAFAFA]">
-      <header className="sella-app-header">
-        <button
-          onClick={() => navigate("/dashboard")}
-          className="w-9 h-9 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0"
-          aria-label="Back"
-        >
-          <ArrowLeft size={18} />
-        </button>
-
-        <div className="flex-1 min-w-0">
-          <h1 className="text-base font-bold truncate">Inbox y'Ubutumwa</h1>
-          <p className="text-[11px] text-muted-foreground truncate">
-            Aha ni ho ubona amakuru y'amadeni ashaje n'amadeni manini.
-          </p>
-        </div>
-      </header>
+    <div className="sella-page">
+      <PageHeader
+        title={ui("Ubutumwa", "Inbox")}
+        subtitle={ui("Amadeni ashaje n'amadeni manini ukwiye gukurikirana.", "Old and large debts worth following up.")}
+        backTo="/dashboard"
+      />
 
       <main className="sella-page-body space-y-4">
-        <div className="glass-card-dark p-4 gold-glow">
-          <div className="flex items-center gap-2 mb-1">
-            <Bell size={16} className="text-secondary" />
-            <span className="text-xs text-primary-foreground/70">
-              Ubutumwa bw'ingenzi
+        <div className="sella-list-card flex items-center justify-between gap-3 p-3.5 sm:p-4">
+          <div className="flex items-center gap-2.5">
+            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10 text-primary">
+              <Bell size={18} />
+            </span>
+            <span className="text-sm font-semibold text-foreground">
+              {ui("Ubutumwa bw'ingenzi", "Important alerts")}
             </span>
           </div>
-          <p className="text-2xl font-bold text-white">{alerts.length}</p>
+          <p className="text-xl font-bold tabular-nums text-foreground sm:text-2xl">{alerts.length}</p>
         </div>
 
         {loading ? (
-          <div className="text-center py-12 text-muted-foreground text-sm">
-            Gutegereza...
-          </div>
+          <ListPageSkeleton rows={3} />
         ) : alerts.length === 0 ? (
-          <div className="glass-card p-6 text-center">
-            <p className="text-sm font-medium">Nta butumwa bushya buhari.</p>
-          </div>
+          <EmptyState
+            icon={Bell}
+            title={ui("Nta butumwa bushya buhari.", "No new messages.")}
+            description={ui(
+              "Iyo hari umukiriya ufite ideni ritarishyurwa, rizagaragara hano.",
+              "Customers with unpaid debts will show up here."
+            )}
+          />
         ) : (
           <div className="sella-card-grid space-y-3">
             {alerts.map((alert) => (
-              <div key={alert.id} className="glass-card p-4 space-y-3">
-                <div className="flex justify-between">
-                  <div>
-                    <h2 className="text-sm font-bold">{alert.title}</h2>
-                    <p className="text-xs text-muted-foreground mt-1">
-                      {alert.message}
-                    </p>
+              <article key={alert.id} className="sella-list-card space-y-3 p-3.5 sm:p-4">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <h2 className="text-sm font-semibold text-foreground">{alert.title}</h2>
+                    <p className="mt-1 text-xs leading-snug text-muted-foreground">{alert.message}</p>
                   </div>
-
-                  <div className="text-right">
-                    <p className="text-sm font-bold text-destructive">
-                      {formatCurrency(alert.amount)}
-                    </p>
-                    <p className="text-[11px] text-muted-foreground">
-                      {formatDate(alert.createdAt)}
-                    </p>
+                  <div className="shrink-0 text-right">
+                    <p className="text-sm font-bold tabular-nums text-destructive">{formatCurrency(alert.amount)}</p>
+                    <p className="text-xs text-muted-foreground">{formatDate(alert.createdAt)}</p>
                   </div>
                 </div>
 
-                <div className="text-[11px] text-muted-foreground">
-                  <p>Umukiriya: {alert.customerName}</p>
-                  {alert.phone && <p>Telefono: {alert.phone}</p>}
+                <div className="space-y-0.5 text-xs text-muted-foreground">
+                  <p>
+                    {ui("Umukiriya", "Customer")}: <span className="font-medium text-foreground">{alert.customerName}</span>
+                  </p>
+                  {alert.phone && (
+                    <p>
+                      {ui("Telefone", "Phone")}: <span className="font-medium tabular-nums text-foreground">{alert.phone}</span>
+                    </p>
+                  )}
                 </div>
 
-                <div className="flex gap-2">
-                  <Button
-                    size="sm"
-                    className="flex-1 btn-navy"
-                    onClick={() => openCustomerCard(alert)}
-                  >
-                    <Check size={14} className="mr-1" />
-                    Reba card
+                <div className="flex flex-col gap-2">
+                  <Button size="sm" variant="outline" className="w-full" onClick={() => openCustomerCard(alert)}>
+                    <Check size={14} />
+                    {ui("Reba ikarita", "View card")}
                   </Button>
-
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    className="flex-1"
-                    onClick={() => {
-                      const customer = customersById[alert.customerId];
-                      if (customer) {
-                        sendWhatsAppToCustomer(customer);
-                      }
-                    }}
-                  >
-                    <MessageCircle size={14} className="mr-1" />
-                    WhatsApp
-                  </Button>
+                  {customersById[alert.customerId] ? reminderFor(customersById[alert.customerId]) : null}
                 </div>
-              </div>
+              </article>
             ))}
           </div>
         )}
       </main>
 
       {selectedCustomer && (
-        <div className="fixed inset-0 sella-overlay flex justify-center items-end sm:items-center p-4 z-50">
-          <div className="sella-popup-glass rounded-3xl w-full sm:max-w-md p-6 space-y-6">
-            <div className="relative z-10 flex justify-between items-center">
-              <h2 className="text-2xl font-bold truncate text-[#0B3FCC]">
-                {selectedCustomer.name}
-              </h2>
+        <div
+          className="fixed inset-0 z-[90] sella-overlay flex items-end justify-center p-0 sm:items-center sm:p-4"
+          onClick={() => setSelectedCustomer(null)}
+        >
+          <div
+            className="sella-sheet-glass sella-safe-pad-bottom w-full space-y-4 rounded-t-3xl p-5 sm:max-w-md sm:rounded-3xl"
+            onClick={(e) => e.stopPropagation()}
+            role="dialog"
+            aria-modal="true"
+          >
+            <div className="flex items-start justify-between gap-3">
+              <h2 className="min-w-0 text-lg font-bold text-primary">{selectedCustomer.name}</h2>
               <button
                 type="button"
-                className="w-9 h-9 rounded-full sella-btn-glass"
+                className="sella-modal-close sella-btn-glass shrink-0"
+                aria-label={ui("Funga", "Close")}
                 onClick={() => setSelectedCustomer(null)}
               >
                 ✕
               </button>
             </div>
-
-            <div className="relative z-10 text-center space-y-2">
+            <div className="space-y-1 text-center">
               {selectedCustomer.items && (
-                <p className="text-sm">
-                  Ibyo yafashe: {selectedCustomer.items}
+                <p className="text-sm text-muted-foreground">
+                  {ui("Ibyo yafashe", "Items taken")}: {selectedCustomer.items}
                 </p>
               )}
-              <p className="text-xl font-semibold text-[#0B3FCC]">
-                {formatCurrency(selectedCustomer.amount || 0)}
-              </p>
+              <p className="text-2xl font-bold tabular-nums text-primary">{formatCurrency(selectedCustomer.amount || 0)}</p>
             </div>
-
-            <div className="relative z-10 flex gap-2">
-              {selectedCustomer.phone && (
-                <Button
-                  className="w-full btn-navy"
-                  onClick={() =>
-                    sendWhatsAppToCustomer(selectedCustomer)
-                  }
-                >
-                  <MessageCircle size={14} className="mr-1" />
-                  WhatsApp
-                </Button>
-              )}
-            </div>
+            {reminderFor(selectedCustomer)}
           </div>
         </div>
       )}

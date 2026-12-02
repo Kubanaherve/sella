@@ -304,7 +304,7 @@ export const StaffManagementPage: React.FC = () => {
             <button
               type="button"
               onClick={copyShopCode}
-              className="p-1 hover:text-primary transition-colors text-muted-foreground"
+              className="flex h-11 w-11 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:text-primary"
               title={ui("Kopi Shop Code", "Copy Shop Code")}
               aria-label={ui("Kopi Shop Code", "Copy Shop Code")}
             >

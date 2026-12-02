@@ -136,7 +136,7 @@ async function buildReceiptDoc(data: ReceiptData) {
     previousBalance,
     payment,
     thankYouMessage: data.thankYouMessage,
-    branding: data.branding ? brandingToPdfParts(data.branding, data.shopName) : null,
+    branding: data.branding ? brandingToPdfParts(data.branding, data.shopName, toRwf(data.remaining) <= 0) : null,
   });
 }
 
