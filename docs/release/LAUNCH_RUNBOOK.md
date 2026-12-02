@@ -1,10 +1,11 @@
 # Sella launch runbook
 
 **Owner-action draft.** No backend was changed and no store submission was made
-during this readiness pass. A push to `main` can trigger hosting automation;
-check deployment status and retest the public URLs before release. Run these
-steps in order. Do not publish until the owner has approved the privacy
-disclosures, listing content, business details, and test account.
+during this readiness pass. The approved `main` push completed, but GitHub
+created no deployment record; external hosting automation is still unverified.
+The live legal URLs remain a blocker. Run these steps in order. Do not publish
+until the owner has approved the privacy disclosures, listing content,
+business details, and test account.
 
 ## 1. Complete Supabase security cutover
 

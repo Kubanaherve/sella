@@ -305,10 +305,10 @@ the iOS 26 SDK since April 2026.
 
 ## 10. Owner actions (cannot be done from the repository)
 
-1. The owner authorized the requested fast-forward merge/push, including the
-   possibility of connected hosting automation. After pushing `main`, verify
-   whether a deployment ran and recheck all public legal URLs; the last live
-   check is still failing as recorded above.
+1. `main` was fast-forwarded and pushed at `e4e7acd`; GitHub Actions run
+   `46900808904` passed. GitHub created no deployment record, but external
+   hosting automation remains unverified. The live legal URLs still fail, so
+   confirm the actual host/domain and verify those routes before launch.
 2. Complete the staging-first migrations, edge-function deployments, and
    read-only SQL checks in `docs/release/LAUNCH_RUNBOOK.md`; only then repeat
    the approved changes in production.
@@ -399,6 +399,11 @@ Verification performed for this pass:
   `WebMomoCheckout` all use that gate.
 - `node scripts/verify-i18n.js` — exit 0; 103 existing visible raw-string
   warnings remain outside the localized copy covered above.
+- GitHub Actions CI on `main` commit `e4e7acd` — all steps passed
+  (`npm ci`, typecheck, lint, tests, build, and i18n validation). GitHub also
+  emitted a non-blocking Node.js 20 deprecation annotation for
+  `actions/checkout@v4` and `actions/setup-node@v4`, which the runner forced to
+  Node.js 24.
 - `git diff --check` — pass.
 - Playwright/Chromium — all nine marketing routes rendered in both `rw` and
   `en`; `/features`, `/pricing`, `/download`, and `/contact` were checked at
@@ -428,6 +433,6 @@ Still unverified or blocked:
   VoiceOver/TalkBack on supported devices before release.
 - Final legal/privacy approvals, provider/analytics/retention answers,
   reviewer accounts, and store-console declarations.
-- No store submission or direct production rollout was run. Any hosting
-  automation triggered by the authorized `main` push must be checked before
-  treating the public app as deployed or launch-ready.
+- No store submission or direct production rollout was run. GitHub recorded
+  no deployment after the authorized `main` push; external hosting must still
+  be checked, and the live legal URLs currently fail.
