@@ -837,7 +837,7 @@ export async function listRecentSales(limit = 40): Promise<
     .filter((s) => ownedByProfile(s, profileId))
     .limit(limit)
     .toArray();
-  const out = [];
+  const out: Array<Sale & { client_name: string | null }> = [];
   for (const sale of rows) {
     const client = sale.client_id ? await db.clients.get(sale.client_id) : null;
     out.push({

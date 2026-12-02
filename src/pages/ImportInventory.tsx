@@ -233,7 +233,7 @@ export default function ImportInventoryPage() {
             <input
               ref={fileRef}
               type="file"
-              accept=".csv,.xlsx,.xls,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+              accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
               className="hidden"
               onChange={(e) => void onPickFile(e.target.files?.[0] || null)}
             />

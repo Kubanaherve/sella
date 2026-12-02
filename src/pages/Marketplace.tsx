@@ -243,10 +243,11 @@ export default function MarketplacePage() {
               variant="outline"
               size="sm"
               onClick={() => setIsCartOpen(true)}
-              className="relative h-9 px-3 text-xs font-bold btn-navy flex items-center gap-1.5"
+              className="relative h-11 min-w-11 px-3 text-xs font-bold btn-navy flex items-center gap-1.5"
+              aria-label={totalCount > 0 ? `Agaseke (${totalCount})` : "Agaseke"}
             >
-              <ShoppingBag size={15} />
-              <span className="hidden xs:inline">Agaseke</span>
+              <ShoppingBag size={16} aria-hidden="true" />
+              <span className="hidden sm:inline">Agaseke</span>
               {totalCount > 0 && (
                 <span className="w-5 h-5 rounded-full bg-emerald-700 text-white text-[11px] flex items-center justify-center font-bold">
                   {totalCount}

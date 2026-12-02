@@ -72,5 +72,7 @@
 	<string>Sella opens your photo library only when you choose a file to attach.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
 	<string>Sella saves receipts or reports to your photo library only when you ask it to.</string>
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
 </dict>
 </plist>

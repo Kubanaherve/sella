@@ -1,5 +1,4 @@
 import Papa from "papaparse";
-import * as XLSX from "xlsx";
 import type { InventoryItem, InventoryWriteInput } from "@/db/types";
 import { normalizeUnit } from "@/lib/inventoryUnits";
 import { parseMoneyText } from "@/lib/money";
@@ -108,7 +107,28 @@ const HEADER_ALIASES: Record<string, InventoryFieldKey> = {
   reorder: "min_quantity",
   supplier: "supplier",
   vendor: "supplier",
+  stock_qty: "quantity",
+  stock_quantity: "quantity",
+  qty_in_stock: "quantity",
+  min_stock: "min_quantity",
+  minimum_stock: "min_quantity",
+  reorder_level: "min_quantity",
+  unit_price: "selling_price",
+  retail_price: "selling_price",
+  cost_per_unit: "cost_price",
 };
+
+// The app's own field labels (both languages) always map back to their field,
+// so a sheet that uses Sella's wording, or the downloadable template, needs no
+// manual mapping. Without this "Stock qty" or "Min Stock" were silently skipped
+// and products imported with zero stock.
+for (const field of IMPORT_FIELDS) {
+  if (field.key === "skip") continue;
+  for (const label of [field.labelEn, field.labelRw]) {
+    const key = normalizeHeader(label.replace(/\*/g, ""));
+    if (key && !(key in HEADER_ALIASES)) HEADER_ALIASES[key] = field.key;
+  }
+}
 
 function normalizeHeader(h: string): string {
   return h
@@ -183,14 +203,9 @@ export async function parseInventoryFile(file: File): Promise<ParsedSheet> {
 
   if (lower.endsWith(".xlsx") || lower.endsWith(".xls")) {
     const buf = await file.arrayBuffer();
-    const wb = XLSX.read(buf, { type: "array" });
-    const sheetName = wb.SheetNames[0];
-    if (!sheetName) throw new Error("Excel file has no sheets");
-    const sheet = wb.Sheets[sheetName];
-    const json = XLSX.utils.sheet_to_json<Record<string, unknown>>(sheet, {
-      defval: "",
-      raw: false,
-    });
+    // Loaded on demand so the zip/XML reader is not in the main bundle.
+    const { readFirstSheet } = await import("@/lib/xlsxReader");
+    const json = readFirstSheet(buf);
     const headers = Object.keys(json[0] || {});
     if (!headers.length) throw new Error("Excel sheet is empty");
     const rows = json.map((row) => {

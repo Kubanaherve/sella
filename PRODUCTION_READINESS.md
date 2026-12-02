@@ -106,17 +106,17 @@ Status: ✅ done · ⚠️ partly done · ⏳ not started · ⛔ needs the owner
 | F9 unused Android permissions | ✅ | `AndroidManifest.xml`; iOS strings reworded |
 | F10 97 MB unused assets shipped | ✅ | posters → `marketing/social/`; duplicate icons removed |
 | F11 pinch-zoom blocked | ✅ | `index.html` |
-| F12 dependency advisories | ⚠️ | 14 → 1; `xlsx` remains (see §8) |
+| F12 dependency advisories | ✅ | 14 → 0; `xlsx` replaced by `src/lib/xlsxReader.ts` (round 2) |
 | F13 dead dark-mode toggle | ✅ | removed (mobile + desktop) |
-| F14 mixed languages | ⚠️ | Settings, More, Signup fixed; other screens still have English fragments |
+| F14 mixed languages | ⚠️ | Signed-in screens fixed (Settings, More, Signup, Billing). The marketing sub-pages (/features, /pricing, …) are still English-only |
 | F15 tab labels truncated | ✅ | fits at 360 px |
 | F16 signup badge overlap | ✅ | |
 | F17 "Coming soon" above the fold | ✅ | badges appear when a store link is set |
 | F18 cramped language picker | ✅ | dropdown |
 | F19 404 unreachable | ✅ | `SubscriptionGuard`; route test |
 | F20 dead shadcn files | ✅ | 38 files + 3 hooks + 2 packages removed |
-| F21 `strict: false` | ⏳ | turning it on costs 29 errors; next step |
-| F22 Vercel webhook HMAC on re-serialised body | ⏳ | needs raw-body config on Vercel; Supabase webhook is correct |
+| F21 `strict: false` | ✅ | full `strict` on, 0 errors; React 18 types (round 2) |
+| F22 Vercel webhook HMAC on re-serialised body | ✅ | raw body read in `api/payments/webhook.ts`; 4 tests (round 2) |
 
 Found and fixed during implementation (not in the first audit):
 
@@ -134,6 +134,17 @@ Found and fixed during implementation (not in the first audit):
 | N10 | 21 form labels not linked to inputs; unnamed search fields and buttons | `htmlFor`/`id`, `aria-label` |
 | N11 | Debts showed two identical PDF buttons; inventory empty state was a card in a card | Removed duplicates |
 
+Round 2 (after Kubanaherve/sella#1 merged):
+
+| # | Finding | Fix |
+|---|---|---|
+| N12 | **Imported products got zero stock.** Header matching did not know the app's own labels ("Stock qty", "Min Stock", all Kinyarwanda labels), so those columns were skipped, including "Min Stock" from Sella's own template | Every field label in both languages maps; template test |
+| N13 | **Landing menu unreachable on phones.** The menu button sat past the right edge at 320–375 px | Language picker moves into the mobile menu below `sm`; 44 px menu button |
+| N14 | iOS app icon had an alpha channel (App Store rejects it) | Saved as opaque RGB (pixels unchanged) |
+| N15 | Billing history English-only, six-column table in a scroller | Translated stacked list; shared `AccountHeader` |
+| N16 | Cart and import buttons used an undefined `xs:` breakpoint, so they had no visible or accessible label | Named; labels from `sm` |
+| N17 | React 19 type definitions on a React 18 app; no `react-dom` types | `@types/react` 18 + `@types/react-dom` |
+
 ---
 
 ## 5. Change log
@@ -146,6 +157,15 @@ Commits on `feature/production-readiness` (oldest first):
 4. `perf+a11y: split landing and dashboard out of the main chunk; label form fields` — N10, bundle split.
 5. `a11y(ui): readable minimum text size and AA contrast on green actions` — N9, N11.
 6. `docs: production readiness log, design system, README` — this file, `docs/DESIGN_SYSTEM.md`, `README.md`, before/after screenshots.
+
+Merged to `main` as Kubanaherve/sella#1. Round 2, on a new `feature/production-readiness` from `main`:
+
+7. `security: replace vulnerable xlsx; fix import mapping, webhook raw body, iOS icon` — F12, F22, N12, N14.
+8. `chore(types): enable full TypeScript strict mode` — F21, N17.
+9. `fix(billing): translated, phone-friendly payment history; shared account header` — N15.
+10. `fix(landing): menu button was off-screen on phones` — N13.
+11. `a11y: name the marketplace cart and inventory header buttons; 44 px targets` — N16.
+12. `docs: round 2 in production readiness log` — this update.
 
 Files added: `PRODUCTION_READINESS.md`, `docs/DESIGN_SYSTEM.md`,
 `docs/production-readiness/screens/*.png`, `marketing/README.md`,
@@ -167,12 +187,16 @@ Before/after screenshots (375 px, same journey on both builds):
 |---|---|---|
 | `npm run typecheck` | 0 files checked (61 hidden errors) | 0 errors, app + node configs |
 | `npm run lint` | pass | pass |
-| `npm test` | 251 passed | **264 passed** (39 files) |
+| `npm test` | 251 passed | **278 passed** (42 files) |
 | `npm run build` | pass, `dist/` 112 MB | pass, `dist/` 15 MB |
 | `node scripts/verify-i18n.js` | — | pass |
 | Browser: add product → cash sale → stock and dashboard | product could not be saved (Confirm covered) | stock 20 → 17, dashboard 4,500 FRW, receipt sheet titled |
 | Browser: local account deletion with owner PIN | failed (no PIN passed) | deletes and returns to `/` |
-| Browser: 13 signed-in screens at 360 px | — | no horizontal overflow |
+| Browser: import a 2-row .xlsx | rows imported with 0 stock | 2 products, 32 in stock, value 39,600 FRW |
+| Browser: landing header at 320/360/375/390 px | menu button off-screen | all controls visible |
+| `npm audit --omit=dev` | 14 (2 critical) | **0** |
+| TypeScript | not checked | full `strict`, 0 errors |
+| Browser: 14 signed-in screens at 360 px | — | no horizontal overflow |
 | Browser: label/name sweep, 14 screens | 21 unlabeled inputs | 0 unlabeled inputs or buttons |
 
 New tests: Seo unmount (proven to fail without the fix), subscription receipt,
@@ -191,7 +215,8 @@ the live Supabase project.
 | `dist/` (web deploy and native bundle) | 112 MB | 15 MB |
 | Main JS chunk | 687 kB (224 kB gzip) | 583 kB (201 kB gzip) |
 | Landing page on native startup | in main chunk | not loaded |
-| Service-worker precache | 4.31 MB | 4.30 MB |
+| Service-worker precache | 4.31 MB | 3.99 MB |
+| Spreadsheet import code | 352 kB (`xlsx`) | 22 kB (`fflate` + reader), loaded on demand |
 
 Remaining weight: `react-router` and `dexie` dominate the main chunk; PDF
 libraries (≈1 MB) and `xlsx` (350 kB) are already lazy. No device timing was
@@ -209,14 +234,16 @@ Done in the repository:
 - Cashier-mode UI guards work again (F4); the data layer and RPCs already
   enforced them.
 - Android requests only `INTERNET` (plus what plugins merge, e.g. notifications).
-- Production dependency advisories 14 → 1.
+- Production dependency advisories 14 → **0**.
+- Payment webhook on Vercel verifies the signature on the raw body.
+- `xlsx` 0.18.5 replaced (round 2). The new reader builds rows on null-prototype
+  objects (tested with a `__proto__` header) and caps unzipped size. Legacy binary
+  `.xls` is no longer accepted; users are told to save as `.xlsx` or CSV.
 
 Still open:
-- `xlsx` 0.18.5 (prototype pollution, ReDoS; only parses files the owner picks).
-  Fix: install SheetJS 0.20.3+ from `https://cdn.sheetjs.com/` (not on npm),
-  or parse XLSX with a maintained library. The CDN was not reachable here.
-- CORS `*` on edge functions is acceptable (bearer tokens, no cookies) but can
-  be narrowed to the production origin.
+- Decision: CORS `*` on edge functions stays: auth is by bearer token (no cookies), and the
+  Android (`https://localhost`) and iOS (`capacitor://localhost`) apps call from
+  origins that differ from the website, so one fixed origin would break them.
 - The migrations and edge-function changes listed in
   `docs/SECURITY_REMEDIATION_PHASE1.md` must be applied to staging and
   production; this session had no access to verify the live database.
@@ -254,9 +281,9 @@ the iOS 26 SDK since April 2026.
 | Bundle id `com.sella.app`, iOS 15 deployment target | ✅ |
 | Build with Xcode 26 / iOS 26 SDK | ⛔ needs a Mac |
 | Usage strings accurate | ✅ (camera/photos only when the user attaches a file) |
-| `ITSAppUsesNonExemptEncryption` | ⛔ set in Info.plist when archiving (HTTPS only → usually `NO`) |
+| `ITSAppUsesNonExemptEncryption` | ✅ `false` in Info.plist (HTTPS and SHA-256 only); owner confirms in App Store Connect |
 | Privacy manifest (`PrivacyInfo.xcprivacy`) for the app | ⛔ owner declares collected data; confirm each Capacitor plugin ships its own manifest |
-| App icon 1024×1024 opaque | ⛔ only 512 px source exists (see `docs/release/SUBMISSION_READINESS_REPORT.md`) |
+| App icon 1024×1024 opaque | ✅ `AppIcon-512@2x.png` is 1024×1024, now without alpha |
 | Screenshots 6.9"/6.5" | ⛔ |
 | Account deletion in app | ✅ |
 | No in-app purchase of digital subscriptions on iOS | ✅ checkout stays on the web (`VITE_IS_NATIVE_APP=true`); owner should confirm this matches App Review guidance for their case |
@@ -276,7 +303,7 @@ the iOS 26 SDK since April 2026.
 4. Decide the public business e-mail: `COMPANY.businessEmail` falls back to a
    personal student address when `VITE_BUSINESS_EMAIL` is not set. Set it in
    every build.
-5. Replace `xlsx` (§8).
+5. Tell shops that legacy `.xls` files must be saved as `.xlsx` or CSV before import.
 6. Create signing keys, store accounts, listings, graphics, ratings and data
    disclosures (§9). Do not invent declarations; describe what the app collects.
 7. Deploy the web app so `/privacy`, `/terms`, `/delete-account` have public URLs.
@@ -289,12 +316,12 @@ the iOS 26 SDK since April 2026.
 | Category | Before | After | Basis |
 |---|---|---|---|
 | UI design | 5 | 7 | black app background, overlaps and clipped controls fixed; still ~750 hard-coded colours and heavy glass styling |
-| User experience | 4 | 7 | crash on navigation, covered sheet buttons and cash-as-credit fixed; some screens still mix languages |
+| User experience | 4 | 7.5 | crash, covered sheets, cash-as-credit, zero-stock import and unreachable landing menu fixed; marketing sub-pages still English |
 | Graphics and branding | 6 | 6 | brand assets unchanged; asset hygiene better; Apple 1024 icon and store graphics still missing |
 | Functionality | 5 | 7.5 | core sale, stock, settings and deletion flows verified in a browser |
-| Code quality | 4 | 6.5 | real typecheck at 0 errors, dead code removed, new helpers tested; `strict` still off |
-| Security | 6 | 7 | repo-level fixes; live database not verified |
-| Performance | 5 | 6.5 | bundle 112 → 15 MB, main chunk −15%; no device timings |
-| Accessibility | 4 | 6.5 | zoom, labels, contrast, text size fixed; no screen-reader testing |
+| Code quality | 4 | 7.5 | full `strict` TypeScript at 0 errors, dead code removed, shared helpers tested; ~750 hard-coded colours remain |
+| Security | 6 | 7.5 | 0 production advisories, fail-closed test payments, raw-body webhook; live database not verified |
+| Performance | 5 | 7 | bundle 112 → 15 MB, main chunk −15%, import code 352 → 22 kB; no device timings |
+| Accessibility | 4 | 7 | zoom, labels, names, contrast, text size, 44 px targets; no screen-reader testing |
 | Mobile compatibility | 5 (web at phone width) · **unverified** on devices | 7 (web at 360–375 px) · **unverified** on devices | no emulator or simulator in this environment |
-| Production readiness | 4 | 5.5 | code is closer; signing, store assets, legal disclosures and deployment remain |
+| Production readiness | 4 | 6 | iOS icon and export flag ready; signing, store graphics, disclosures and deployment remain |

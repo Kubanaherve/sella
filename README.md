@@ -105,7 +105,7 @@ Never commit `.env`, keystores or `android/keystore.properties` (all ignored).
 ```bash
 npm run typecheck   # tsc on the app and the Vite config
 npm run lint
-npm test            # 264 tests
+npm test            # 278 tests
 npm run build
 npm run verify      # all four
 node scripts/verify-i18n.js

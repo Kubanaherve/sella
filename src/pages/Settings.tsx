@@ -26,6 +26,7 @@ import { ui } from "@/lib/uiLang";
 import { getAppLanguage } from "@/lib/appLanguage";
 import { businessCategoryLabel } from "@/lib/businessCategories";
 import { useOwnerPin } from "@/hooks/useOwnerPin";
+import { AccountHeader } from "@/components/account/AccountHeader";
 import {
   Dialog,
   DialogContent,
@@ -165,30 +166,18 @@ export default function SettingsPage() {
   return (
     <div className="min-h-screen bg-[#FAFAFA] text-[#111827] font-sans selection:bg-[#0F172A] selection:text-white">
       {/* Header */}
-      <header className="border-b border-[#E5E7EB] bg-white sticky top-0 z-30">
-        <div className="max-w-4xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
-          <div className="flex items-center gap-4">
-            <Link
-              to="/dashboard"
-              className="inline-flex items-center justify-center gap-1.5 min-h-11 min-w-11 -ml-2 px-2 rounded-lg text-xs font-semibold text-[#6B7280] hover:text-[#111827] transition-colors"
-              aria-label={ui("Subira ku Dashboard", "Back to Dashboard")}
-            >
-              <ArrowLeft size={18} aria-hidden="true" />
-              <span className="sr-only sm:not-sr-only">{ui("Subira ku Dashboard", "Back to Dashboard")}</span>
-            </Link>
-            <span className="hidden sm:inline text-[#E5E7EB]" aria-hidden="true">/</span>
-            <span className="text-sm font-bold text-[#0F172A]">{ui("Igenamiterere", "Account settings")}</span>
-          </div>
-
+      <AccountHeader
+        title={ui("Igenamiterere", "Account settings")}
+        right={
           <Link
-            to="/billing"
-            className="text-xs font-semibold text-[#0F172A] bg-[#FAFAFA] hover:bg-white px-3 py-1.5 rounded-lg border border-[#E5E7EB] transition-colors flex items-center gap-1.5"
-          >
-            <CreditCard size={14} />
-            {ui("Kwishyura", "Billing")}
-          </Link>
-        </div>
-      </header>
+              to="/billing"
+              className="text-xs font-semibold text-[#0F172A] bg-[#FAFAFA] hover:bg-white px-3 py-1.5 rounded-lg border border-[#E5E7EB] transition-colors flex items-center gap-1.5"
+            >
+              <CreditCard size={14} />
+              {ui("Kwishyura", "Billing")}
+            </Link>
+        }
+      />
 
       <main className="max-w-4xl mx-auto px-4 sm:px-6 py-8 space-y-8">
         <div>

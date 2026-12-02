@@ -129,9 +129,10 @@ export default function LandingPage() {
           </nav>
 
           {/* Right Header Actions */}
-          <div className="flex items-center gap-2.5">
-            {/* Language Selector */}
-            <div className="relative">
+          <div className="flex items-center gap-2 shrink-0">
+            {/* Language selector: in the header from sm up; inside the menu on phones,
+                where four controls did not fit and pushed the menu button off-screen. */}
+            <div className="relative hidden sm:block">
               <label htmlFor="landing-lang" className="sr-only">
                 {t("WEB-051" as CatalogueId)}
               </label>
@@ -172,7 +173,8 @@ export default function LandingPage() {
             {/* Mobile Menu Hamburger */}
             <button
               type="button"
-              className="md:hidden w-9 h-9 rounded-lg border border-slate-200 inline-flex items-center justify-center text-slate-700 hover:bg-slate-50"
+              className="md:hidden w-11 h-11 rounded-lg border border-slate-200 inline-flex items-center justify-center text-slate-700 hover:bg-slate-50"
+              aria-expanded={mobileMenuOpen}
               aria-label={mobileMenuOpen ? t("WEB-053" as CatalogueId) : t("WEB-052" as CatalogueId)}
               onClick={() => setMobileMenuOpen((v) => !v)}
             >
@@ -184,6 +186,23 @@ export default function LandingPage() {
         {/* Mobile Dropdown Menu */}
         {mobileMenuOpen && (
           <nav className="md:hidden border-t border-slate-200 bg-white px-4 py-3 space-y-2 text-sm font-medium text-slate-700 animate-in fade-in slide-in-from-top-2">
+            <div className="sm:hidden pb-2 mb-1 border-b border-slate-100">
+              <label htmlFor="landing-lang-mobile" className="block text-xs font-semibold text-slate-500 mb-1">
+                {t("WEB-051" as CatalogueId)}
+              </label>
+              <select
+                id="landing-lang-mobile"
+                value={lang}
+                onChange={(e) => setAppLanguage(e.target.value as AppLanguage)}
+                className="w-full h-11 px-3 rounded-lg border border-slate-200 bg-white text-sm text-slate-700"
+              >
+                {APP_LANGUAGES.map((item) => (
+                  <option key={item.id} value={item.id}>
+                    {item.label}
+                  </option>
+                ))}
+              </select>
+            </div>
             <a
               href="#demo"
               onClick={() => setMobileMenuOpen(false)}

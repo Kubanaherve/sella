@@ -281,7 +281,7 @@ const InventoryPage: React.FC = () => {
         subtitle={`${stats.skus} ubwoko · ${stats.units} mu bubiko`}
         hideBack
         right={
-          <div className="flex items-center gap-1.5">
+          <div className="flex items-center gap-1 shrink-0">
             <button
               type="button"
               onClick={() => {
@@ -304,14 +304,16 @@ const InventoryPage: React.FC = () => {
                 })();
               }}
               className={cn(
-                "h-9 px-2.5 rounded-xl text-xs flex items-center gap-1.5 transition-all",
+                "h-11 min-w-11 px-2.5 rounded-xl text-xs flex items-center justify-center gap-1.5 transition-all",
                 isCashierMode
                   ? "bg-amber-500/20 text-amber-700 dark:text-amber-300 border border-amber-300/50"
                   : "sella-btn-glass"
               )}
               title={isCashierMode ? "Gukuraho Cashier Mode" : "Gushyiraho Cashier Mode (Hisha margin)"}
+              aria-label={isCashierMode ? "Gukuraho Cashier Mode" : "Gushyiraho Cashier Mode"}
+              aria-pressed={isCashierMode}
             >
-              <ShieldCheck size={14} />
+              <ShieldCheck size={16} aria-hidden="true" />
               <span className="hidden sm:inline">
                 {isCashierMode ? "Cashier" : "Owner"}
               </span>
@@ -320,20 +322,21 @@ const InventoryPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => navigate("/import-inventory")}
-                className="sella-btn-glass h-9 px-2.5 rounded-xl text-xs"
-                aria-label="Import"
+                className="sella-btn-glass h-11 min-w-11 px-2.5 rounded-xl text-xs flex items-center justify-center gap-1.5"
+                aria-label="Kuzana ibicuruzwa (CSV / Excel)"
               >
-                <Upload size={14} />
-                <span className="hidden xs:inline">CSV</span>
+                <Upload size={16} aria-hidden="true" />
+                <span className="hidden sm:inline">CSV</span>
               </button>
             )}
             <button
               type="button"
               onClick={() => setShowAddForm(true)}
-              className="sella-btn-glass-solid h-9 px-3 rounded-xl text-xs"
+              className="sella-btn-glass-solid h-11 min-w-11 px-3 rounded-xl text-xs"
+              aria-label="Ongeraho igicuruzwa"
             >
-              <Plus size={14} strokeWidth={2.5} />
-              Ongeraho
+              <Plus size={16} strokeWidth={2.5} aria-hidden="true" />
+              <span className="hidden min-[372px]:inline">Ongeraho</span>
             </button>
           </div>
         }

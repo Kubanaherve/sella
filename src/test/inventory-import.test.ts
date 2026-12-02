@@ -189,3 +189,23 @@ describe("inventory import", () => {
     expect(csv).toContain("Paint");
   });
 });
+
+describe("suggestColumnMapping covers Sella's own wording", () => {
+  it("maps every header of the downloadable template", async () => {
+    const { inventoryCsvTemplate, suggestColumnMapping } = await import("@/lib/inventoryImport");
+    const headers = inventoryCsvTemplate().split("\n")[0].split(",");
+    const mapping = suggestColumnMapping(headers);
+    expect(Object.entries(mapping).filter(([, v]) => v === "skip").map(([h]) => h)).toEqual([]);
+    expect(mapping["Min Stock"]).toBe("min_quantity");
+    expect(mapping["Quantity"]).toBe("quantity");
+  });
+
+  it("maps every field label in English and Kinyarwanda", async () => {
+    const { IMPORT_FIELDS, suggestColumnMapping } = await import("@/lib/inventoryImport");
+    for (const field of IMPORT_FIELDS.filter((f) => f.key !== "skip")) {
+      for (const label of [field.labelEn, field.labelRw]) {
+        expect(suggestColumnMapping([label])[label], label).toBe(field.key);
+      }
+    }
+  });
+});
