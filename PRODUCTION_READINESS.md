@@ -305,10 +305,10 @@ the iOS 26 SDK since April 2026.
 
 ## 10. Owner actions (cannot be done from the repository)
 
-1. A fast-forward from `feature/store-launch` to the latest `main` is
-   available. The requested merge/push has not been made yet: confirm whether
-   pushing `main` triggers an external production deployment, especially while
-   the public legal URLs currently fail. No production deployment was run.
+1. The owner authorized the requested fast-forward merge/push, including the
+   possibility of connected hosting automation. After pushing `main`, verify
+   whether a deployment ran and recheck all public legal URLs; the last live
+   check is still failing as recorded above.
 2. Complete the staging-first migrations, edge-function deployments, and
    read-only SQL checks in `docs/release/LAUNCH_RUNBOOK.md`; only then repeat
    the approved changes in production.
@@ -428,4 +428,6 @@ Still unverified or blocked:
   VoiceOver/TalkBack on supported devices before release.
 - Final legal/privacy approvals, provider/analytics/retention answers,
   reviewer accounts, and store-console declarations.
-- Store submission or production rollout; neither was performed or authorized.
+- No store submission or direct production rollout was run. Any hosting
+  automation triggered by the authorized `main` push must be checked before
+  treating the public app as deployed or launch-ready.
