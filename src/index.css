@@ -2354,3 +2354,10 @@ html.sella-desktop :focus-visible {
     gap: 4px;
   }
 }
+
+/* Landing page only: smooth anchor scrolling, never for reduced-motion users. */
+@media (prefers-reduced-motion: no-preference) {
+  html.sella-smooth-scroll {
+    scroll-behavior: smooth;
+  }
+}

@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from "react";
+import { PageEnter } from "@/components/landing/motionKit";
 import { Link } from "react-router-dom";
 import { BrandMark } from "@/components/BrandMark";
 import { APP_LANGUAGES, t, type CatalogueId } from "@/i18n";
@@ -88,7 +89,7 @@ export function PublicShell({ children }: { children: ReactNode }) {
           </nav>
         )}
       </header>
-      <main id="main">{children}</main>
+      <main id="main"><PageEnter>{children}</PageEnter></main>
       <footer className="border-t border-[#E6E6E6]">
         <div className="mx-auto flex max-w-6xl flex-col gap-4 px-4 py-8 text-[13px] text-[#4B4B4B] sm:flex-row sm:justify-between">
           <p>

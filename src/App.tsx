@@ -1,4 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useState, type ReactNode } from "react";
+import { SiteTransition } from "@/components/landing/motionKit";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -165,6 +166,7 @@ const App = () => {
         <BrowserRouter>
           <Analytics />
           <SubscriptionGuard>
+            <SiteTransition />
             <Suspense fallback={<PageFallback />}>
               <Routes>
                 <Route

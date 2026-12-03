@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from "react";
+import { PageEnter } from "@/components/landing/motionKit";
 import { Link } from "react-router-dom";
 import { Menu, X } from "lucide-react";
 import { BrandMark } from "@/components/BrandMark";
@@ -113,7 +114,7 @@ export function MarketingShell({ children }: { children: ReactNode }) {
       </header>
 
       <main id="main" className="relative z-10">
-        {children}
+        <PageEnter>{children}</PageEnter>
       </main>
 
       <footer className="relative z-10 border-t border-slate-200/80 dark:border-white/10 py-12 px-4 sm:px-6">

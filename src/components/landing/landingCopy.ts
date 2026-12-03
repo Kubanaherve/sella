@@ -55,10 +55,24 @@ const en = {
     sales: "Sella sales report",
     laptop: "The Sella desktop app showing today's dashboard",
   },
+  story: {
+    eyebrow: "A sale, start to finish",
+    title: "From the first tap to money in the book.",
+    steps: [
+      { key: "newSale", title: "Build the basket", body: "Tap products from your stock. Quantities and prices fill in; the total updates as you go." },
+      { key: "checkout", title: "Check it before it counts", body: "Choose Cash, MoMo, Airtel, bank, a split or Ideni. Nothing is saved until you confirm." },
+      { key: "dashboard", title: "Your day, already added up", body: "Money in, new Ideni and recent sales land on the dashboard the moment you confirm — online or offline." },
+      { key: "debts", title: "Ideni that collects itself", body: "Credit sales open a balance with the exact items. One tap sends the customer a polite WhatsApp reminder." },
+    ],
+  },
   gallery: {
     eyebrow: "Real screens",
     title: "Every feature, exactly as it looks in the app.",
-    subtitle: "Captured from Sella running with a real Kigali shop's stock, sales and Ideni. No mock-ups.",
+    subtitle: "Captured from Sella running with a real Kigali shop's stock, sales and Ideni. No mock-ups. Tap any screen to look closer.",
+    open: "Open preview",
+    close: "Close preview",
+    prev: "Previous screen",
+    next: "Next screen",
     items: [
       { key: "dashboard", title: "Today at a glance", body: "Money in, new Ideni, recent sales and who to collect from next." },
       { key: "newSale", title: "Build the basket", body: "Tap products, adjust quantities, see the total before you charge." },
@@ -222,6 +236,9 @@ const en = {
     contact: "Contact",
     rights: "All rights reserved.",
     madeIn: "Made in Kigali, Rwanda 🇷🇼",
+    productBy: "A product by KUBANA FRIEND TECHNOLOGIES.",
+    copyright: "© 2026 KUBANA FRIEND TECHNOLOGIES. All rights reserved.",
+    backToTop: "Back to top",
   },
 };
 
@@ -272,10 +289,24 @@ const rw: LandingCopy = {
     sales: "Raporo y'igurisha muri Sella",
     laptop: "Porogaramu ya Sella kuri mudasobwa yerekana ahabanza",
   },
+  story: {
+    eyebrow: "Igurisha, kuva ritangiye kugeza rirangiye",
+    title: "Kuva ku gukanda kwa mbere kugeza amafaranga yanditswe.",
+    steps: [
+      { key: "newSale", title: "Uzuza agatebo", body: "Kanda ibicuruzwa biri muri sitoki yawe. Umubare n'ibiciro byiyuzuza; igiteranyo kigahinduka uko ugenda." },
+      { key: "checkout", title: "Genzura mbere y'uko bibarwa", body: "Hitamo Cash, MoMo, Airtel, banki, uruvange cyangwa Ideni. Nta kibikwa utaremeza." },
+      { key: "dashboard", title: "Umunsi wawe, wabazwe", body: "Amafaranga yinjiye, Ideni rishya n'ibyagurishijwe bigera ku ahabanza ukimara kwemeza — ufite interineti cyangwa utayifite." },
+      { key: "debts", title: "Ideni ryishyuza ubwaryo", body: "Kugurisha ku ideni bifungura umwenda ufite ibicuruzwa nyabyo. Gukanda rimwe byohereza ubutumwa bwiyubashye kuri WhatsApp." },
+    ],
+  },
   gallery: {
     eyebrow: "Amashusho nyayo",
     title: "Buri gikorwa, uko kigaragara muri porogaramu.",
-    subtitle: "Byafotowe muri Sella ikoreshwa n'iduka ry'i Kigali rifite sitoki, igurisha n'Ideni nyabyo. Nta bihimbano.",
+    subtitle: "Byafotowe muri Sella ikoreshwa n'iduka ry'i Kigali rifite sitoki, igurisha n'Ideni nyabyo. Nta bihimbano. Kanda kuri screen urebe neza.",
+    open: "Fungura urebe",
+    close: "Funga",
+    prev: "Ibibanziriza",
+    next: "Ibikurikira",
     items: [
       { key: "dashboard", title: "Uyu munsi wose ku jisho rimwe", body: "Amafaranga yinjiye, Ideni rishya, ibyagurishijwe vuba n'uwo kwishyuza." },
       { key: "newSale", title: "Uzuza agatebo", body: "Kanda ibicuruzwa, hindura umubare, urebe igiteranyo mbere yo kwishyuza." },
@@ -439,6 +470,9 @@ const rw: LandingCopy = {
     contact: "Twandikire",
     rights: "Uburenganzira bwose burabitswe.",
     madeIn: "Byakorewe i Kigali, mu Rwanda 🇷🇼",
+    productBy: "A product by KUBANA FRIEND TECHNOLOGIES.",
+    copyright: "© 2026 KUBANA FRIEND TECHNOLOGIES. All rights reserved.",
+    backToTop: "Subira hejuru",
   },
 };
 
