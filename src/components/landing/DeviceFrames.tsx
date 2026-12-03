@@ -144,6 +144,31 @@ export function MacBookFrame({ children, className = "" }: { children: ReactNode
   );
 }
 
+/* ───────────────────────────── Focus field ─────────────────────────────
+ * Hover one graphic: it eases forward and grows, everything else recedes
+ * (smaller, dimmer, nudged away), nearer items reacting first. Only for
+ * real hover devices — touch would leave a card stuck "forward".
+ */
+
+const FOCUS_EASE: Transition = { duration: 0.75, ease: [0.22, 0.61, 0.36, 1] };
+const focusTransition = (delay = 0): Transition => ({ ...FOCUS_EASE, delay });
+
+function useCanHover(): boolean {
+  const reduce = useReducedMotion();
+  const [canHover, setCanHover] = useState(false);
+  useEffect(() => {
+    if (typeof window === "undefined" || !window.matchMedia) return;
+    const mq = window.matchMedia("(hover: hover) and (pointer: fine)");
+    const sync = () => setCanHover(mq.matches);
+    sync();
+    mq.addEventListener?.("change", sync);
+    return () => mq.removeEventListener?.("change", sync);
+  }, []);
+  return canHover && !reduce;
+}
+
+const REST = { scale: 1, x: 0, y: 0, opacity: 1, filter: "brightness(1)" };
+
 /* ───────────────────────────── Glass callout pill ───────────────────────────── */
 
 type PillTone = "blue" | "green" | "emerald" | "amber";
@@ -154,18 +179,27 @@ const PILL_ICON_TONE: Record<PillTone, string> = {
   amber: "bg-amber-400 text-slate-900",
 };
 
-function CalloutPill({ icon, label, tone, index, className, depth }: { icon: ReactNode; label: string; tone: PillTone; index: number; className: string; depth?: { x: MotionValue<number>; y: MotionValue<number> } }) {
+type FocusProps = {
+  target: typeof REST;
+  delay: number;
+  zIndex: number;
+  onEnter?: () => void;
+};
+
+function CalloutPill({ icon, label, tone, index, className, depth, focus }: { icon: ReactNode; label: string; tone: PillTone; index: number; className: string; depth?: { x: MotionValue<number>; y: MotionValue<number> }; focus: FocusProps }) {
   const reduce = useReducedMotion();
   return (
-    <motion.div className={`absolute z-30 ${className}`} style={depth}>
-      <motion.div
-        initial={reduce ? false : { opacity: 0, y: 14, scale: 0.94 }}
-        animate={{ opacity: 1, y: 0, scale: 1 }}
-        transition={{ ...SPRING, delay: reduce ? 0 : 0.9 + index * 0.16 }}
-        className="flex max-w-[200px] items-center gap-2 rounded-full border border-white/20 bg-[#0A1A44]/70 py-1.5 pl-1.5 pr-3 text-[11px] font-semibold leading-tight text-white shadow-[0_10px_30px_-10px_rgba(2,6,23,0.8),inset_0_1px_0_rgba(255,255,255,0.25)] backdrop-blur-md sm:max-w-none sm:text-xs"
-      >
-        <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full ${PILL_ICON_TONE[tone]}`}>{icon}</span>
-        <span className="tabular-nums">{label}</span>
+    <motion.div className={`absolute ${className}`} style={{ ...depth, zIndex: focus.zIndex }} onPointerEnter={focus.onEnter}>
+      <motion.div initial={false} animate={focus.target} transition={focusTransition(focus.delay)}>
+        <motion.div
+          initial={reduce ? false : { opacity: 0, y: 14, scale: 0.94 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          transition={{ ...SPRING, delay: reduce ? 0 : 0.9 + index * 0.16 }}
+          className="flex max-w-[200px] items-center gap-2 rounded-full border border-white/20 bg-[#0A1A44]/70 py-1.5 pl-1.5 pr-3 text-[11px] font-semibold leading-tight text-white shadow-[0_10px_30px_-10px_rgba(2,6,23,0.8),inset_0_1px_0_rgba(255,255,255,0.25)] backdrop-blur-md sm:max-w-none sm:text-xs"
+        >
+          <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full ${PILL_ICON_TONE[tone]}`}>{icon}</span>
+          <span className="tabular-nums">{label}</span>
+        </motion.div>
       </motion.div>
     </motion.div>
   );
@@ -174,6 +208,38 @@ function CalloutPill({ icon, label, tone, index, className, depth }: { icon: Rea
 /* ───────────────────────────── Hero showcase ───────────────────────────── */
 
 const HERO_CYCLE: ScreenKey[] = ["dashboard", "newSale", "checkout", "debts"];
+
+type HeroLayer = "laptop" | "phone" | 0 | 1 | 2 | 3;
+
+/** Outward direction for each pill (away from the device stack's centre). */
+const PILL_AWAY: [number, number][] = [
+  [-1, -0.6],
+  [0.4, -1],
+  [-1, 0.4],
+  [0.5, 1],
+];
+
+function laptopTarget(focus: HeroLayer | null): typeof REST {
+  if (focus === "laptop") return { ...REST, scale: 1.035, x: -6, y: -6, filter: "brightness(1.04)" };
+  if (focus === "phone") return { ...REST, scale: 0.95, x: -16, y: -8, filter: "brightness(0.68)" };
+  if (focus !== null) return { ...REST, scale: 0.985, filter: "brightness(0.88)" };
+  return REST;
+}
+
+function phoneTarget(focus: HeroLayer | null): typeof REST {
+  if (focus === "phone") return { ...REST, scale: 1.08, x: -6, y: -12 };
+  if (focus === "laptop") return { ...REST, scale: 0.9, x: 22, y: 16, filter: "brightness(0.66)" };
+  if (focus !== null) return { ...REST, scale: 0.98, filter: "brightness(0.9)" };
+  return REST;
+}
+
+function pillTarget(i: number, focus: HeroLayer | null): typeof REST {
+  if (focus === null) return REST;
+  if (focus === i) return { ...REST, scale: 1.12 };
+  const [dx, dy] = PILL_AWAY[i];
+  const push = typeof focus === "number" ? 8 : 12;
+  return { ...REST, x: dx * push, y: dy * push, scale: 0.94, opacity: 0.72 };
+}
 
 /**
  * Floating MacBook + iPhone. Layers move at different depths with the cursor
@@ -187,6 +253,18 @@ export function DeviceShowcase({ copy }: { copy: LandingCopy }) {
   const front = { x: useTransform(px, (v) => v * 18), y: useTransform(py, (v) => v * 18) };
   const float = { x: useTransform(px, (v) => v * 30), y: useTransform(py, (v) => v * 30) };
   const tilt = useTransform(px, (v) => v * 6);
+  const canHover = useCanHover();
+  const [focus, setFocusRaw] = useState<HeroLayer | null>(null);
+  const setFocus = (layer: HeroLayer | null) => {
+    if (canHover) setFocusRaw(layer);
+  };
+  const laptopFront = focus === "laptop";
+  const pillFocus = (i: number): FocusProps => ({
+    target: pillTarget(i, focus),
+    delay: focus === null || focus === i ? 0 : 0.04 + i * 0.025,
+    zIndex: focus === i ? 50 : 30,
+    onEnter: () => setFocus(i as HeroLayer),
+  });
 
   useEffect(() => {
     if (reduce) return;
@@ -199,7 +277,10 @@ export function DeviceShowcase({ copy }: { copy: LandingCopy }) {
   const phoneScreens = HERO_CYCLE.map((key) => ({ key, alt: copy.showcaseAlt[key] }));
 
   return (
-    <div className="relative mx-auto w-full max-w-[580px] px-2 pb-6 pt-4 [perspective:1400px] sm:px-0">
+    <div
+      className="relative mx-auto w-full max-w-[580px] px-2 pb-6 pt-4 [perspective:1400px] sm:px-0"
+      onPointerLeave={() => setFocus(null)}
+    >
       <div aria-hidden className="pointer-events-none absolute left-1/2 top-1/2 h-[70%] w-[80%] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(closest-side,rgba(26,111,255,0.45),rgba(26,111,255,0))]" />
 
       <motion.div
@@ -210,35 +291,52 @@ export function DeviceShowcase({ copy }: { copy: LandingCopy }) {
         transition={{ duration: 1.2, ease: EASE_OUT, delay: 0.25 }}
       >
         <motion.div animate={reduce ? undefined : { y: [-6, 6] }} transition={LEVITATE}>
-          <motion.div className="hidden sm:block" style={reduce ? undefined : back}>
-            <MacBookFrame className="w-full">
-              <img
-                src={DESKTOP_SRC}
-                srcSet={DESKTOP_SRCSET}
-                sizes="(min-width: 1024px) 500px, 80vw"
-                alt={copy.showcaseAlt.laptop}
-                width={2880}
-                height={1800}
-                loading="eager"
-                decoding="async"
-                draggable={false}
-                className="h-full w-full object-cover object-left-top"
-              />
-            </MacBookFrame>
+          <motion.div
+            className="relative hidden sm:block"
+            style={{ ...(reduce ? {} : back), zIndex: laptopFront ? 25 : 10 }}
+            onPointerEnter={() => setFocus("laptop")}
+          >
+            <motion.div
+              initial={false}
+              animate={laptopTarget(focus)}
+              transition={focusTransition(focus === "phone" ? 0.05 : 0)}
+            >
+              <MacBookFrame className="w-full">
+                <img
+                  src={DESKTOP_SRC}
+                  srcSet={DESKTOP_SRCSET}
+                  sizes="(min-width: 1024px) 500px, 80vw"
+                  alt={copy.showcaseAlt.laptop}
+                  width={2880}
+                  height={1800}
+                  loading="eager"
+                  decoding="async"
+                  draggable={false}
+                  className="h-full w-full object-cover object-left-top"
+                />
+              </MacBookFrame>
+            </motion.div>
           </motion.div>
           <motion.div
             className="relative mx-auto w-[min(52vw,205px)] sm:absolute sm:-bottom-6 sm:right-[-2%] sm:mx-0 sm:w-[34%]"
-            style={reduce ? undefined : front}
+            style={{ ...(reduce ? {} : front), zIndex: laptopFront ? 5 : 20 }}
+            onPointerEnter={() => setFocus("phone")}
           >
-            <IPhoneFrame screens={phoneScreens} active={HERO_CYCLE[index]} eager sizes="(min-width: 640px) 200px, 52vw" />
+            <motion.div
+              initial={false}
+              animate={phoneTarget(focus)}
+              transition={focusTransition(focus === "laptop" ? 0.05 : 0)}
+            >
+              <IPhoneFrame screens={phoneScreens} active={HERO_CYCLE[index]} eager sizes="(min-width: 640px) 200px, 52vw" />
+            </motion.div>
           </motion.div>
         </motion.div>
       </motion.div>
 
-      <CalloutPill index={0} tone="blue" icon={<WifiOff size={13} />} label={copy.pills.offline} depth={reduce ? undefined : float} className="left-0 top-[6%] sm:-left-4 sm:top-[2%]" />
-      <CalloutPill index={1} tone="emerald" icon={<Banknote size={13} />} label={copy.pills.collected} depth={reduce ? undefined : float} className="right-0 top-[14%] sm:left-[34%] sm:right-auto sm:top-[-7%]" />
-      <CalloutPill index={2} tone="green" icon={<FileText size={13} />} label={copy.pills.receipt} depth={reduce ? undefined : front} className="bottom-[22%] left-0 sm:-left-6 sm:bottom-[18%]" />
-      <CalloutPill index={3} tone="amber" icon={<KeyRound size={13} />} label={copy.pills.pin} depth={reduce ? undefined : float} className="bottom-[2%] right-0 sm:bottom-[-6%] sm:right-[30%]" />
+      <CalloutPill index={0} tone="blue" icon={<WifiOff size={13} />} label={copy.pills.offline} depth={reduce ? undefined : float} focus={pillFocus(0)} className="left-0 top-[6%] sm:-left-4 sm:top-[2%]" />
+      <CalloutPill index={1} tone="emerald" icon={<Banknote size={13} />} label={copy.pills.collected} depth={reduce ? undefined : float} focus={pillFocus(1)} className="right-0 top-[14%] sm:left-[34%] sm:right-auto sm:top-[-7%]" />
+      <CalloutPill index={2} tone="green" icon={<FileText size={13} />} label={copy.pills.receipt} depth={reduce ? undefined : front} focus={pillFocus(2)} className="bottom-[22%] left-0 sm:-left-6 sm:bottom-[18%]" />
+      <CalloutPill index={3} tone="amber" icon={<KeyRound size={13} />} label={copy.pills.pin} depth={reduce ? undefined : float} focus={pillFocus(3)} className="bottom-[2%] right-0 sm:bottom-[-6%] sm:right-[30%]" />
     </div>
   );
 }
@@ -563,7 +661,16 @@ export function ScreensGallery({ copy }: { copy: LandingCopy }) {
   const { scrollXProgress } = useScroll({ container: listRef });
   const progress = useSpring(scrollXProgress, { damping: 30, stiffness: 200 });
   const [open, setOpen] = useState<number | null>(null);
+  const canHover = useCanHover();
+  const [hovered, setHovered] = useState<number | null>(null);
   const items = copy.gallery.items;
+  const shotTarget = (i: number): typeof REST => {
+    if (hovered === null) return REST;
+    if (hovered === i) return { ...REST, scale: 1.05 };
+    const d = i - hovered;
+    const push = Math.max(4, 18 - (Math.abs(d) - 1) * 6);
+    return { ...REST, x: Math.sign(d) * push, scale: 0.94, opacity: 0.62 };
+  };
   const step = (d: number) => setOpen((i) => (i === null ? i : (i + d + items.length) % items.length));
 
   return (
@@ -571,7 +678,8 @@ export function ScreensGallery({ copy }: { copy: LandingCopy }) {
       <div className="relative -mx-4 sm:mx-0">
         <ul
           ref={listRef}
-          className="flex snap-x snap-mandatory gap-5 overflow-x-auto scroll-px-4 px-4 pb-6 pt-2 [scrollbar-width:none] sm:scroll-px-0 sm:px-0 sm:[mask-image:linear-gradient(90deg,black_82%,transparent)] [&::-webkit-scrollbar]:hidden"
+          onPointerLeave={() => setHovered(null)}
+          className="flex snap-x snap-mandatory gap-5 overflow-x-auto scroll-px-4 px-4 pb-6 pt-2 [scrollbar-width:none] [@media(hover:hover)_and_(pointer:fine)]:pt-8 sm:scroll-px-0 sm:px-0 sm:[mask-image:linear-gradient(90deg,black_82%,transparent)] [&::-webkit-scrollbar]:hidden"
           aria-label={copy.gallery.title}
           tabIndex={0}
         >
@@ -580,12 +688,20 @@ export function ScreensGallery({ copy }: { copy: LandingCopy }) {
             return (
               <motion.li
                 key={item.key}
-                className="w-[54vw] max-w-[200px] shrink-0 snap-start sm:w-[232px] sm:max-w-[232px]"
+                className="relative w-[54vw] max-w-[200px] shrink-0 snap-start sm:w-[232px] sm:max-w-[232px]"
+                style={{ zIndex: hovered === i ? 10 : 1 }}
                 initial={reduce ? false : { opacity: 0, y: 24 }}
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true, margin: "-40px" }}
                 transition={{ duration: 0.7, ease: EASE_OUT, delay: reduce ? 0 : Math.min(i, 4) * 0.07 }}
+                onPointerEnter={() => canHover && setHovered(i)}
               >
+                <motion.div
+                  initial={false}
+                  animate={shotTarget(i)}
+                  transition={focusTransition(hovered === null || hovered === i ? 0 : 0.03 * Math.abs(i - hovered))}
+                  style={{ transformOrigin: i === 0 ? "0% 100%" : "50% 100%" }}
+                >
                 <button
                   type="button"
                   onClick={() => setOpen(i)}
@@ -594,7 +710,6 @@ export function ScreensGallery({ copy }: { copy: LandingCopy }) {
                 >
                   <motion.div
                     layoutId={reduce || open === i ? undefined : `shot-${item.key}`}
-                    whileHover={reduce ? undefined : { y: -6 }}
                     whileTap={reduce ? undefined : { scale: 0.97 }}
                     transition={SPRING}
                     className="relative"
@@ -607,6 +722,7 @@ export function ScreensGallery({ copy }: { copy: LandingCopy }) {
                   <p className="mt-4 text-sm font-bold text-slate-900">{item.title}</p>
                   <p className="mt-1 text-xs leading-relaxed text-slate-600">{item.body}</p>
                 </button>
+                </motion.div>
               </motion.li>
             );
           })}
