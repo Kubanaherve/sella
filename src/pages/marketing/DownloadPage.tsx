@@ -15,8 +15,9 @@ export default function DownloadPage() {
         path="/download"
       />
       <div className="mx-auto max-w-5xl px-4 py-12">
-        <h1 className="text-[36px] font-semibold tracking-tight">{t("WEB-003" as CatalogueId)}</h1>
-        <p className="mt-3 max-w-xl text-sm leading-relaxed text-[#4B4B4B]">{t("WEB-047" as CatalogueId)}</p>
+        <h1 className="font-['Sora',Inter,system-ui,sans-serif] text-[2rem] font-bold tracking-[-0.02em] text-slate-900 sm:text-[2.5rem]">
+          {t("WEB-003" as CatalogueId)}
+        </h1>
         <div className="mt-8">
           <DownloadCenter />
         </div>

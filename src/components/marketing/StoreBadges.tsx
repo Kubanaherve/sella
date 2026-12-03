@@ -10,7 +10,7 @@ interface StoreBadgeProps {
 }
 
 /** Only a real https store or installer URL is clickable. Bare store homepages are not a listing. */
-function publishedStoreHref(href?: string): string | null {
+export function publishedStoreHref(href?: string): string | null {
   const value = String(href || "").trim();
   if (!value) return null;
   let url: URL;
