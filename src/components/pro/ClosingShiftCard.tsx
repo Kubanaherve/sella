@@ -48,28 +48,29 @@ export function ClosingShiftCard() {
       icon: Banknote,
       label: ui("Cash mu gikurura", "Cash in Drawer"),
       value: shift?.cashInDrawer ?? 0,
-      tone: "text-emerald-600 dark:text-emerald-300",
+      tone: "text-foreground",
     },
     {
       key: "momo",
       icon: Smartphone,
       label: ui("MoMo yakiriwe", "MoMo Collected"),
       value: shift?.momoCollected ?? 0,
-      tone: "text-primary dark:text-sky-300",
+      tone: "text-foreground",
     },
     {
       key: "ideni",
       icon: HandCoins,
       label: ui("Ideni rishya ryatanzwe", "New Ideni Given"),
       value: shift?.newIdeniGiven ?? 0,
-      tone: "text-rose-600 dark:text-rose-300",
+      tone: "text-rose-700 dark:text-rose-300",
     },
     {
       key: "profit",
       icon: TrendingUp,
       label: ui("Inyungu nyayo", "Net Profit"),
       value: shift?.netProfit ?? 0,
-      tone: (shift?.netProfit ?? 0) < 0 ? "text-rose-600 dark:text-rose-300" : "text-amber-600 dark:text-amber-300",
+      // Money owed or lost is the only figure that gets a colour.
+      tone: (shift?.netProfit ?? 0) < 0 ? "text-rose-700 dark:text-rose-300" : "text-primary",
     },
   ];
 

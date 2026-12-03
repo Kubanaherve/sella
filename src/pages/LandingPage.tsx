@@ -25,7 +25,7 @@ import { BrandMark } from "@/components/BrandMark";
 import { Seo } from "@/components/marketing/Seo";
 import { PricingCards } from "@/components/marketing/PricingCards";
 import { DownloadCenter } from "@/components/marketing/DownloadCenter";
-import { DeviceShowcase, WorkflowSwitcher } from "@/components/landing/DeviceFrames";
+import { DeviceShowcase, ScreensGallery, WorkflowSwitcher } from "@/components/landing/DeviceFrames";
 import { LANDING_COPY, landingLang, type LandingCopy, type LandingLang } from "@/components/landing/landingCopy";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { useAppLanguage } from "@/i18n/useAppLanguage";
@@ -778,6 +778,13 @@ export default function LandingPage() {
           <div className="mx-auto max-w-6xl space-y-12 px-4 sm:px-6">
             <SectionHeading id="demo-title" eyebrow={copy.workflow.eyebrow} title={copy.workflow.title} subtitle={copy.workflow.subtitle} />
             <WorkflowSwitcher copy={copy} />
+          </div>
+        </section>
+
+        <section aria-labelledby="gallery-title" className="overflow-hidden border-t border-slate-200 bg-[#F8FAFC] py-16 md:py-24">
+          <div className="mx-auto max-w-6xl space-y-10 px-4 sm:px-6">
+            <SectionHeading id="gallery-title" eyebrow={copy.gallery.eyebrow} title={copy.gallery.title} subtitle={copy.gallery.subtitle} />
+            <ScreensGallery copy={copy} />
           </div>
         </section>
 

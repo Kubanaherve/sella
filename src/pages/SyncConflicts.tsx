@@ -81,7 +81,7 @@ export default function SyncConflictsPage() {
   return (
     <div className="sella-page">
       <PageHeader
-        title="Sales zitegereje"
+        title="Ibikeneye isuzuma"
         subtitle="Ibyabaye conflict ntibisibwa. Owner ashobora kongera kubohereza cyangwa gufunga."
       />
       {isCashier && (

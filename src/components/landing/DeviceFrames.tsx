@@ -12,14 +12,24 @@ import type { LandingCopy } from "@/components/landing/landingCopy";
  * - Screenshots are 540×960 WebP files in /public/showcase (~30 KB each).
  */
 
-export type ScreenKey = "dashboard" | "newSale" | "debts" | "stock";
+export type ScreenKey = "dashboard" | "newSale" | "checkout" | "debts" | "stock" | "sales";
 
+/**
+ * Real screens captured from the running app (local data mode, a seeded
+ * Kigali shop written through the app's own data layer). Phone shots are
+ * 390×720 @2x, exported at 540×997; the laptop shot is the desktop app at
+ * 1440×900. Re-capture with the same sizes when the UI changes.
+ */
 export const SHOWCASE_SCREENS: Record<ScreenKey, string> = {
   dashboard: "/showcase/dashboard.webp",
   newSale: "/showcase/new-sale.webp",
+  checkout: "/showcase/checkout.webp",
   debts: "/showcase/debts.webp",
   stock: "/showcase/stock.webp",
+  sales: "/showcase/sales.webp",
 };
+
+export const DESKTOP_SCREEN = "/showcase/desktop.webp";
 
 const SPRING: Transition = { type: "spring", damping: 18, stiffness: 140 };
 const LEVITATE: Transition = {
@@ -80,7 +90,7 @@ export function IPhoneFrame({ screens, active, className = "", eager = false }: 
                   alt={screen.key === active ? screen.alt : ""}
                   aria-hidden={screen.key !== active}
                   width={540}
-                  height={960}
+                  height={997}
                   loading={eager ? "eager" : "lazy"}
                   decoding="async"
                   draggable={false}
@@ -143,38 +153,19 @@ export function MacBookFrame({ children, className = "" }: { children: ReactNode
   );
 }
 
-/** Desktop browser composition: real phone screens laid out as a three-panel web view. */
+/** The real desktop app (sidebar, search, dashboard) at 1440×900. */
 function LaptopScreen({ copy }: { copy: LandingCopy }) {
-  const panels: { key: ScreenKey; alt: string }[] = [
-    { key: "dashboard", alt: copy.showcaseAlt.dashboard },
-    { key: "debts", alt: copy.showcaseAlt.debts },
-    { key: "stock", alt: copy.showcaseAlt.stock },
-  ];
   return (
-    <div className="flex h-full flex-col" role="img" aria-label={copy.showcaseAlt.laptop}>
-      <div className="flex h-[7%] items-center gap-[1.2%] border-b border-slate-200 bg-white px-[2%]">
-        <span className="h-[34%] aspect-square rounded-full bg-[#FF5F57]" />
-        <span className="h-[34%] aspect-square rounded-full bg-[#FEBC2E]" />
-        <span className="h-[34%] aspect-square rounded-full bg-[#28C840]" />
-        <span className="mx-auto h-[56%] w-[38%] rounded-md bg-slate-100" />
-      </div>
-      <div className="grid flex-1 grid-cols-3 gap-[1.6%] p-[1.8%]">
-        {panels.map((panel) => (
-          <div key={panel.key} className="overflow-hidden rounded-[6%/4%] border border-slate-200 bg-white shadow-sm">
-            <img
-              src={SHOWCASE_SCREENS[panel.key]}
-              alt=""
-              width={540}
-              height={960}
-              loading="eager"
-              decoding="async"
-              draggable={false}
-              className="h-full w-full object-cover object-top"
-            />
-          </div>
-        ))}
-      </div>
-    </div>
+    <img
+      src={DESKTOP_SCREEN}
+      alt={copy.showcaseAlt.laptop}
+      width={1600}
+      height={1000}
+      loading="eager"
+      decoding="async"
+      draggable={false}
+      className="h-full w-full object-cover object-left-top"
+    />
   );
 }
 
@@ -222,7 +213,7 @@ function CalloutPill({
 
 /* ───────────────────────────── Hero showcase ───────────────────────────── */
 
-const HERO_CYCLE: ScreenKey[] = ["dashboard", "newSale", "debts", "stock"];
+const HERO_CYCLE: ScreenKey[] = ["dashboard", "newSale", "checkout", "debts"];
 
 /** Floating MacBook + iPhone with four glass callouts. Used in the hero. */
 export function DeviceShowcase({ copy }: { copy: LandingCopy }) {
@@ -431,6 +422,40 @@ export function WorkflowSwitcher({ copy }: { copy: LandingCopy }) {
           </motion.div>
         </AnimatePresence>
       </div>
+    </div>
+  );
+}
+
+/* ───────────────────────────── Real screens gallery ───────────────────────────── */
+
+/** One captioned phone per feature. Scroll-snaps on touch, arrow keys on desktop. */
+export function ScreensGallery({ copy }: { copy: LandingCopy }) {
+  const reduce = useReducedMotion();
+  return (
+    <div className="relative -mx-4 sm:mx-0">
+      <ul
+        className="flex snap-x snap-mandatory gap-5 overflow-x-auto scroll-px-4 px-4 pb-6 pt-2 [scrollbar-width:thin] sm:scroll-px-0 sm:px-0 sm:[mask-image:linear-gradient(90deg,black_82%,transparent)]"
+        aria-label={copy.gallery.title}
+        tabIndex={0}
+      >
+        {copy.gallery.items.map((item, i) => (
+          <motion.li
+            key={item.key}
+            className="w-[68vw] max-w-[232px] shrink-0 snap-start sm:w-[232px]"
+            initial={reduce ? false : { opacity: 0, y: 18 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, margin: "-40px" }}
+            transition={{ ...SPRING, delay: reduce ? 0 : Math.min(i, 4) * 0.06 }}
+          >
+            <IPhoneFrame
+              screens={[{ key: item.key, src: SHOWCASE_SCREENS[item.key as ScreenKey], alt: item.title }]}
+              active={item.key}
+            />
+            <p className="mt-4 text-sm font-bold text-slate-900">{item.title}</p>
+            <p className="mt-1 text-xs leading-relaxed text-slate-600">{item.body}</p>
+          </motion.li>
+        ))}
+      </ul>
     </div>
   );
 }

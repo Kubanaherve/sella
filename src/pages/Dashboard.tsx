@@ -8,7 +8,7 @@ import {
   recordAppActivity,
 } from "@/lib/debtAlerts";
 import { useAuth } from "@/contexts/AuthContext";
-import { getDashboardStats, listActiveDebts } from "@/db/api";
+import { getDashboardStats, listActiveDebts, listRecentSales } from "@/db/api";
 import {
   Plus,
   List,
@@ -20,6 +20,8 @@ import {
   ArrowDownRight,
   Users,
   MessageCircle,
+  Receipt,
+  HandCoins,
 } from "lucide-react";
 import { toast } from "sonner";
 import { BRAND } from "@/lib/brand";
@@ -53,6 +55,51 @@ interface DashboardStats {
 }
 
 type Period = "today" | "week";
+
+type RecentSale = {
+  id: string;
+  item_name: string;
+  quantity: number;
+  sale_price: number;
+  payment_method: string | null;
+  payment_status?: string | null;
+  client_name: string | null;
+  created_at: string;
+};
+
+type CollectRow = {
+  id: string;
+  name: string;
+  amount: number;
+  created_at: string;
+};
+
+const METHOD_LABEL: Record<string, [string, string]> = {
+  cash: ["Cash", "Cash"],
+  momo: ["MoMo", "MoMo"],
+  mtn_momo: ["MoMo", "MoMo"],
+  airtel: ["Airtel", "Airtel"],
+  airtel_money: ["Airtel", "Airtel"],
+  bank: ["Banki", "Bank"],
+  split: ["Bivanze", "Split"],
+};
+
+function saleTime(iso: string): string {
+  try {
+    return new Date(iso).toLocaleTimeString("en-GB", {
+      hour: "2-digit",
+      minute: "2-digit",
+      timeZone: "Africa/Kigali",
+    });
+  } catch {
+    return "";
+  }
+}
+
+function daysSince(iso: string): number {
+  const ms = Date.now() - new Date(iso).getTime();
+  return Math.max(0, Math.floor(ms / 86_400_000));
+}
 
 function statsCacheKey(userKey: string | null | undefined): string {
   return userKey ? `dashboard_stats_cache:${userKey}` : "dashboard_stats_cache";
@@ -134,6 +181,8 @@ const DashboardPage = () => {
   );
   const [loading, setLoading] = useState(!cached);
   const [period, setPeriod] = useState<Period>("today");
+  const [recent, setRecent] = useState<RecentSale[]>([]);
+  const [collect, setCollect] = useState<CollectRow[]>([]);
 
   const fetchStats = useCallback(async () => {
     try {
@@ -156,7 +205,23 @@ const DashboardPage = () => {
       setStats(next);
       localStorage.setItem(statsCacheKey(cacheUserKey), JSON.stringify(next));
 
-      const debts = await listActiveDebts();
+      const [debts, sales] = await Promise.all([
+        listActiveDebts(),
+        listRecentSales(6).catch(() => [] as RecentSale[]),
+      ]);
+      setRecent(sales as RecentSale[]);
+      setCollect(
+        debts
+          .filter((d) => (d.remaining_balance || 0) > 0)
+          .sort((a, b) => (b.remaining_balance || 0) - (a.remaining_balance || 0))
+          .slice(0, 3)
+          .map((d) => ({
+            id: d.id,
+            name: d.client_name || "—",
+            amount: d.remaining_balance || 0,
+            created_at: d.created_at,
+          }))
+      );
       await notifyDebtAlerts(
         buildDebtAlerts(
           debts.map((d) => ({
@@ -197,13 +262,17 @@ const DashboardPage = () => {
     window.addEventListener("paymentMade", refresh);
     window.addEventListener("newDebtAdded", refresh);
     window.addEventListener("sella:outbox-synced", refresh);
-    document.addEventListener("visibilitychange", () => {
+    // Named so cleanup removes it; the anonymous listener used to pile up
+    // on every re-render and refetch the stats once per stale copy.
+    const onVisible = () => {
       if (document.visibilityState === "visible") refresh();
-    });
+    };
+    document.addEventListener("visibilitychange", onVisible);
     return () => {
       window.removeEventListener("paymentMade", refresh);
       window.removeEventListener("newDebtAdded", refresh);
       window.removeEventListener("sella:outbox-synced", refresh);
+      document.removeEventListener("visibilitychange", onVisible);
     };
   }, [isAuthenticated, fetchStats]);
 
@@ -347,196 +416,263 @@ const DashboardPage = () => {
         {loading && !cached ? (
           <ListPageSkeleton rows={4} />
         ) : (
-          <div className="sella-dash-grid">
-            {/* Hero money card — bold centered take */}
-            <section className="glass-card relative rounded-3xl px-4 pt-4 pb-5 sella-card-enter sella-dash-hero">
-              <div className="relative z-10 mb-5 flex items-center justify-between gap-2 max-[379px]:justify-center">
-                <div className="hidden items-center gap-1.5 rounded-full bg-primary/10 border border-white/60 px-2.5 py-1 min-w-0 max-w-[55%] backdrop-blur-sm min-[380px]:inline-flex">
-                  <span className="w-1.5 h-1.5 rounded-full bg-primary shrink-0" />
-                  <span className="text-xs font-semibold text-primary truncate">
-                    {shopName || BRAND.name}
-                  </span>
-                </div>
-
-                <div
-                  className="inline-flex shrink-0 rounded-full bg-slate-100 dark:bg-white/10 p-0.5 border border-slate-200/70 dark:border-white/10"
-                  role="group"
-                  aria-label={ui("Igihe", "Period")}
-                >
-                  <button
-                    type="button"
-                    onClick={() => {
-                      void hapticLight();
-                      setPeriod("today");
-                    }}
-                    className={cn(
-                      "min-h-10 whitespace-nowrap px-2.5 py-1.5 rounded-full text-xs font-semibold transition-all sm:px-3",
-                      period === "today"
-                        ? "bg-white text-foreground shadow-sm dark:bg-white/20 dark:text-white dark:shadow-[0_2px_8px_rgba(0,0,0,0.3)]"
-                        : "text-muted-foreground hover:text-foreground"
-                    )}
-                  >
-                    {labels.today}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      void hapticLight();
-                      setPeriod("week");
-                    }}
-                    className={cn(
-                      "min-h-10 whitespace-nowrap px-2.5 py-1.5 rounded-full text-xs font-semibold transition-all sm:px-3",
-                      period === "week"
-                        ? "bg-white text-foreground shadow-sm dark:bg-white/20 dark:text-white dark:shadow-[0_2px_8px_rgba(0,0,0,0.3)]"
-                        : "text-muted-foreground hover:text-foreground"
-                    )}
-                  >
-                    {labels.week}
-                  </button>
-                </div>
-              </div>
-
-              <div className="text-center px-1">
-                <p className="text-sm text-muted-foreground font-medium">
-                  {period === "today" ? labels.moneyInToday : labels.moneyInWeek}
-                </p>
-                <p className="mt-1.5 text-xs text-muted-foreground/80">
-                  {dateLabel}
-                </p>
-                <p className="mt-3 leading-none tracking-tight">
-                  <span className="sella-dash-figure text-[2.65rem] sm:text-[2.85rem] font-bold text-foreground tabular-nums">
-                    {moneyParts.main}
-                  </span>
-                  <span className="ml-1.5 text-base font-bold text-muted-foreground align-top">
-                    {moneyParts.suffix}
-                  </span>
-                </p>
-                <div className="mt-3 inline-flex items-center rounded-full bg-emerald-50 dark:bg-emerald-500/15 border border-emerald-200/50 dark:border-emerald-500/25 px-3 py-1 backdrop-blur-sm">
-                  <span className="text-xs font-semibold text-emerald-700 dark:text-emerald-300">
-                    {labels.salesValue}: {formatCurrency(periodSales)}
-                  </span>
-                </div>
-              </div>
-
-              {periodSales + periodDebt > 0 && (
-                <div className="sella-meter mt-5" aria-hidden>
-                  <span
-                    style={{
-                      width: `${Math.round(
-                        (periodSales / (periodSales + periodDebt)) * 100
-                      )}%`,
-                    }}
-                  />
-                </div>
-              )}
-
-              <div className="mt-6 grid grid-cols-2 gap-3 border-t border-border pt-4">
-                <div className="text-center px-1">
-                  <div className="inline-flex items-center justify-center gap-1 text-emerald-600 dark:text-emerald-400 mb-1">
-                    <ArrowUpRight size={14} strokeWidth={2.5} />
-                    <span className="text-sm font-bold tabular-nums text-foreground">
-                      {formatCurrency(periodSales)}
+          <div className="sella-dash-v2">
+            <div className="sella-dash-col">
+              {/* Hero: the app's blue glass, money first */}
+              <section
+                className="glass-card-dark relative overflow-hidden p-5 sm:p-6 sella-card-enter"
+                style={{ order: 1 }}
+                aria-labelledby="dash-money-label"
+              >
+                <div className="relative z-10">
+                  <div className="flex items-center justify-between gap-3">
+                    <span className="inline-flex min-w-0 items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-2.5 py-1 backdrop-blur-md">
+                      <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#5AC8FA] shadow-[0_0_8px_#5AC8FA]" />
+                      <span className="truncate text-xs font-semibold text-white/90">{shopName || BRAND.name}</span>
                     </span>
-                  </div>
-                  <p className="text-xs text-muted-foreground">{labels.salesValue}</p>
-                </div>
-                <div className="text-center px-1 border-l border-border">
-                  <div className="inline-flex items-center justify-center gap-1 text-rose-600 dark:text-rose-400 mb-1">
-                    <ArrowDownRight size={14} strokeWidth={2.5} />
-                    <span className="text-sm font-bold tabular-nums text-foreground">
-                      {formatCurrency(periodDebt)}
-                    </span>
-                  </div>
-                  <p className="text-xs text-muted-foreground">
-                    {period === "today" ? labels.creditToday : labels.creditWeek}
-                  </p>
-                </div>
-              </div>
-            </section>
-
-            <div className="sella-dash-side space-y-4">
-            <div className="grid grid-cols-2 gap-3 sella-stagger">
-              <div className="sella-stat sella-card-enter">
-                <p className="text-xs text-muted-foreground mb-1">
-                  {labels.totalUnpaid}
-                </p>
-                <p className="whitespace-nowrap text-lg font-bold tabular-nums text-rose-600 dark:text-rose-400 min-[360px]:text-xl sm:text-2xl">
-                  {formatCurrency(stats.totalUnpaid)}
-                </p>
-              </div>
-              <div className="sella-stat sella-card-enter">
-                <div className="flex items-center gap-1.5 mb-1">
-                  <Users size={12} className="text-primary" />
-                  <p className="text-xs text-muted-foreground">{labels.customers}</p>
-                </div>
-                <p className="text-xl sm:text-2xl font-bold text-primary tabular-nums">
-                  {stats.totalCustomers}
-                </p>
-              </div>
-            </div>
-
-            <ClosingShiftCard />
-
-            <button
-              type="button"
-              onClick={() => {
-                void hapticLight();
-                navigate("/assistant");
-              }}
-              className="w-full rounded-2xl border border-slate-200/80 dark:border-white/10 bg-card px-3.5 sm:px-4 py-3.5 flex items-center gap-3 text-left sella-press"
-            >
-              <div className="w-10 h-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center">
-                <MessageCircle size={18} />
-              </div>
-              <div className="min-w-0 flex-1">
-                <p className="text-sm font-semibold text-foreground">{labels.assistantRow}</p>
-                <p className="line-clamp-2 text-xs leading-snug text-muted-foreground">
-                  {labels.assistantHint}
-                </p>
-              </div>
-              <ChevronRight size={16} className="text-primary shrink-0" />
-            </button>
-
-            <div>
-              <div className="flex items-center justify-between mb-2.5 px-0.5">
-                <p className="text-sm font-semibold text-foreground">{labels.quickActions}</p>
-                <button
-                  type="button"
-                  className="text-xs text-primary font-medium inline-flex items-center gap-0.5"
-                  onClick={() => navigate("/more")}
-                >
-                  {labels.more} <ChevronRight size={12} />
-                </button>
-              </div>
-              <div className="grid grid-cols-4 gap-2 sella-shortcut-grid">
-                {shortcuts.map((item) => (
-                  <button
-                    key={item.path}
-                    type="button"
-                    onClick={() => {
-                      void hapticLight();
-                      navigate(item.path);
-                    }}
-                    className={cn(
-                      "flex flex-col items-center gap-2 rounded-2xl p-3 active:scale-[0.97] transition-transform",
-                      item.tone
-                    )}
-                  >
                     <div
+                      className="inline-flex shrink-0 rounded-full border border-white/15 bg-white/10 p-0.5 backdrop-blur-md"
+                      role="group"
+                      aria-label={ui("Igihe", "Period")}
+                    >
+                      {(["today", "week"] as const).map((value) => (
+                        <button
+                          key={value}
+                          type="button"
+                          aria-pressed={period === value}
+                          onClick={() => {
+                            void hapticLight();
+                            setPeriod(value);
+                          }}
+                          className={cn(
+                            "min-h-10 whitespace-nowrap rounded-full px-3 text-xs font-semibold transition-colors",
+                            period === value ? "bg-white text-[#0B3FCC] shadow-sm" : "text-white/75 hover:text-white"
+                          )}
+                        >
+                          {value === "today" ? labels.today : labels.week}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <p id="dash-money-label" className="mt-6 text-sm font-medium text-white/80">
+                    {period === "today" ? labels.moneyInToday : labels.moneyInWeek}
+                  </p>
+                  <p className="mt-1 flex items-baseline gap-2 leading-none">
+                    <span className="sella-dash-figure text-[2.4rem] font-bold tracking-tight text-white tabular-nums min-[360px]:text-[2.6rem] sm:text-[3rem]">
+                      {moneyParts.main}
+                    </span>
+                    <span className="text-base font-bold text-white/70">{moneyParts.suffix}</span>
+                  </p>
+                  <p className="mt-2 text-xs text-white/65">{dateLabel}</p>
+
+                  {periodSales + periodDebt > 0 && (
+                    <div className="mt-5 h-1.5 overflow-hidden rounded-full bg-white/15" aria-hidden>
+                      <span
+                        className="block h-full rounded-full bg-white/90"
+                        style={{ width: `${Math.round((periodSales / (periodSales + periodDebt)) * 100)}%` }}
+                      />
+                    </div>
+                  )}
+
+                  <dl className="mt-5 grid grid-cols-2 gap-3">
+                    <div className="rounded-2xl border border-white/15 bg-white/10 p-3 backdrop-blur-md">
+                      <dt className="flex items-center gap-1 text-xs text-white/75">
+                        <ArrowUpRight size={13} strokeWidth={2.5} aria-hidden />
+                        {labels.salesValue}
+                      </dt>
+                      <dd className="mt-1 text-base font-bold text-white tabular-nums">{formatCurrency(periodSales)}</dd>
+                    </div>
+                    <div className="rounded-2xl border border-white/15 bg-white/10 p-3 backdrop-blur-md">
+                      <dt className="flex items-center gap-1 text-xs text-white/75">
+                        <ArrowDownRight size={13} strokeWidth={2.5} aria-hidden />
+                        {period === "today" ? labels.creditToday : labels.creditWeek}
+                      </dt>
+                      <dd className="mt-1 text-base font-bold text-white tabular-nums">{formatCurrency(periodDebt)}</dd>
+                    </div>
+                  </dl>
+                </div>
+              </section>
+
+              {/* Shortcuts: phones only; the desktop sidebar already has them */}
+              <div className="sella-dash-shortcuts" style={{ order: 3 }}>
+                <div className="mb-2.5 flex items-center justify-between px-0.5">
+                  <p className="text-sm font-semibold text-foreground">{labels.quickActions}</p>
+                  <button
+                    type="button"
+                    className="inline-flex min-h-9 items-center gap-0.5 text-xs font-medium text-primary"
+                    onClick={() => navigate("/more")}
+                  >
+                    {labels.more} <ChevronRight size={12} />
+                  </button>
+                </div>
+                <div className="grid grid-cols-4 gap-2">
+                  {shortcuts.map((item) => (
+                    <button
+                      key={item.path}
+                      type="button"
+                      onClick={() => {
+                        void hapticLight();
+                        navigate(item.path);
+                      }}
                       className={cn(
-                        "w-11 h-11 rounded-2xl flex items-center justify-center",
-                        item.iconTone
+                        "flex flex-col items-center gap-2 rounded-2xl p-3 transition-transform active:scale-[0.97]",
+                        item.tone
                       )}
                     >
-                      <item.icon size={20} strokeWidth={2.25} />
-                    </div>
-                    <span className="text-xs font-semibold text-center leading-tight">
-                      {item.label}
-                    </span>
-                  </button>
-                ))}
+                      <div className={cn("flex h-11 w-11 items-center justify-center rounded-2xl", item.iconTone)}>
+                        <item.icon size={20} strokeWidth={2.25} />
+                      </div>
+                      <span className="text-center text-xs font-semibold leading-tight">{item.label}</span>
+                    </button>
+                  ))}
+                </div>
               </div>
+
+              {/* Recent sales: real rows from the sales book */}
+              <section className="sella-stat !p-0" style={{ order: 5 }} aria-labelledby="dash-recent">
+                <div className="flex items-center justify-between gap-2 border-b border-border px-4 py-3">
+                  <h2 id="dash-recent" className="flex items-center gap-2 text-sm font-semibold text-foreground">
+                    <Receipt size={15} className="text-primary" aria-hidden />
+                    {ui("Ibyagurishijwe vuba", "Recent sales")}
+                  </h2>
+                  <button
+                    type="button"
+                    onClick={() => navigate("/sales")}
+                    className="inline-flex min-h-9 items-center gap-0.5 text-xs font-medium text-primary"
+                  >
+                    {ui("Byose", "All")} <ChevronRight size={12} />
+                  </button>
+                </div>
+                {recent.length === 0 ? (
+                  <div className="px-4 py-8 text-center">
+                    <p className="text-sm font-semibold text-foreground">{ui("Nta gurisha riraba", "No sales yet")}</p>
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      {ui("Igurisha rya mbere rizagaragara hano.", "Your first sale will show up here.")}
+                    </p>
+                  </div>
+                ) : (
+                  <ul className="divide-y divide-border">
+                    {recent.map((sale) => {
+                      const onCredit = sale.payment_status === "unpaid" || sale.payment_status === "partial" || !!(sale as { debt_id?: string | null }).debt_id;
+                      const method = sale.payment_method ? METHOD_LABEL[sale.payment_method] : undefined;
+                      return (
+                        <li key={sale.id} className="flex items-center gap-3 px-4 py-3">
+                          <div className="min-w-0 flex-1">
+                            <p className="truncate text-sm font-medium text-foreground">
+                              {sale.item_name}
+                              <span className="text-muted-foreground"> ×{sale.quantity}</span>
+                            </p>
+                            <p className="truncate text-xs text-muted-foreground">
+                              {saleTime(sale.created_at)}
+                              {sale.client_name && sale.client_name !== "Walk-in" ? ` · ${sale.client_name}` : ""}
+                            </p>
+                          </div>
+                          <div className="shrink-0 text-right">
+                            <p className="text-sm font-bold text-foreground tabular-nums">
+                              {formatCurrency(sale.sale_price * sale.quantity)}
+                            </p>
+                            <p className={cn("text-xs font-medium", onCredit ? "text-rose-700 dark:text-rose-300" : "text-muted-foreground")}>
+                              {onCredit ? ui("Ideni", "Credit") : method ? ui(method[0], method[1]) : "Cash"}
+                            </p>
+                          </div>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
+              </section>
             </div>
+
+            <div className="sella-dash-col">
+              <div className="grid grid-cols-2 gap-3" style={{ order: 2 }}>
+                <button type="button" onClick={() => navigate("/debts")} className="sella-stat sella-press text-left">
+                  <p className="mb-1 text-xs text-muted-foreground">{labels.totalUnpaid}</p>
+                  <p className="whitespace-nowrap text-lg font-bold text-rose-700 tabular-nums dark:text-rose-300 min-[360px]:text-xl sm:text-2xl">
+                    {formatCurrency(stats.totalUnpaid)}
+                  </p>
+                </button>
+                <button type="button" onClick={() => navigate("/clients")} className="sella-stat sella-press text-left">
+                  <p className="mb-1 flex items-center gap-1.5 text-xs text-muted-foreground">
+                    <Users size={12} aria-hidden />
+                    {labels.customers}
+                  </p>
+                  <p className="text-xl font-bold text-foreground tabular-nums sm:text-2xl">{stats.totalCustomers}</p>
+                </button>
+              </div>
+
+              {/* Collect next: biggest open Ideni first */}
+              <section className="sella-stat !p-0" style={{ order: 4 }} aria-labelledby="dash-collect">
+                <div className="flex items-center justify-between gap-2 border-b border-border px-4 py-3">
+                  <h2 id="dash-collect" className="flex items-center gap-2 text-sm font-semibold text-foreground">
+                    <HandCoins size={15} className="text-primary" aria-hidden />
+                    {ui("Ideni ryo kwishyuza", "Collect next")}
+                  </h2>
+                  <button
+                    type="button"
+                    onClick={() => navigate("/debts")}
+                    className="inline-flex min-h-9 items-center gap-0.5 text-xs font-medium text-primary"
+                  >
+                    {ui("Amadeni", "Debts")} <ChevronRight size={12} />
+                  </button>
+                </div>
+                {collect.length === 0 ? (
+                  <p className="px-4 py-6 text-center text-xs text-muted-foreground">
+                    {ui("Nta deni rifunguye. Byiza cyane!", "No open Ideni. Nicely done!")}
+                  </p>
+                ) : (
+                  <ul className="divide-y divide-border">
+                    {collect.map((row) => {
+                      const days = daysSince(row.created_at);
+                      return (
+                        <li key={row.id}>
+                          <button
+                            type="button"
+                            onClick={() => navigate("/debts")}
+                            className="flex w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-muted/50"
+                          >
+                            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary/10 text-sm font-bold text-primary">
+                              {row.name.charAt(0).toUpperCase()}
+                            </span>
+                            <span className="min-w-0 flex-1">
+                              <span className="block truncate text-sm font-medium text-foreground">{row.name}</span>
+                              <span className="block text-xs text-muted-foreground">
+                                {days === 0 ? ui("Uyu munsi", "Today") : ui(`Iminsi ${days}`, `${days} day${days === 1 ? "" : "s"} ago`)}
+                              </span>
+                            </span>
+                            <span className="shrink-0 text-sm font-bold text-rose-700 tabular-nums dark:text-rose-300">
+                              {formatCurrency(row.amount)}
+                            </span>
+                          </button>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
+              </section>
+
+              <div style={{ order: 6 }}>
+                <ClosingShiftCard />
+              </div>
+
+              <button
+                type="button"
+                style={{ order: 7 }}
+                onClick={() => {
+                  void hapticLight();
+                  navigate("/assistant");
+                }}
+                className="sella-press flex w-full items-center gap-3 rounded-2xl border border-slate-200/80 bg-card px-4 py-3.5 text-left dark:border-white/10"
+              >
+                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10 text-primary">
+                  <MessageCircle size={18} />
+                </div>
+                <div className="min-w-0 flex-1">
+                  <p className="text-sm font-semibold text-foreground">{labels.assistantRow}</p>
+                  <p className="line-clamp-2 text-xs leading-snug text-muted-foreground">{labels.assistantHint}</p>
+                </div>
+                <ChevronRight size={16} className="shrink-0 text-primary" />
+              </button>
             </div>
           </div>
         )}

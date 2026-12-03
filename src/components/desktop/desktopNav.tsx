@@ -42,7 +42,7 @@ export type DesktopNavItem = {
 export const DESKTOP_GROUPS: { id: DesktopNavGroup; label: string }[] = [
   { id: "work", label: "Akazi" },
   { id: "people", label: "Abantu" },
-  { id: "shop", label: "Shop" },
+  { id: "shop", label: "Iduka" },
 ];
 
 export function desktopNavItems(): DesktopNavItem[] {
@@ -109,7 +109,7 @@ export function desktopNavItems(): DesktopNavItem[] {
   {
     id: "conflicts",
     to: "/sync-conflicts",
-    label: "Sales zitegereje",
+    label: "Ibikeneye isuzuma",
     hint: "Conflict zo gusuzuma",
     icon: AlertTriangle,
     group: "work",
@@ -183,8 +183,8 @@ export function desktopNavItems(): DesktopNavItem[] {
   {
     id: "notifications",
     to: "/notifications",
-    label: "Notifications",
-    hint: "Amakuru ya system",
+    label: "Imenyesha",
+    hint: "Ubwishyu n'ifatabuguzi",
     icon: Bell,
     group: "shop",
     keywords: "notifications push",

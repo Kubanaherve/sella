@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
-import { Bell } from "lucide-react";
+import { Bell, BellRing } from "lucide-react";
+import { Capacitor } from "@capacitor/core";
+import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/EmptyState";
 import { PageHeader } from "@/components/PageHeader";
 import { useAppLanguage } from "@/i18n/useAppLanguage";
@@ -7,6 +9,7 @@ import { formatDateTime } from "@/lib/kinyarwanda";
 import { ui } from "@/lib/uiLang";
 import { useAuth } from "@/contexts/AuthContext";
 import { getSupabase } from "@/integrations/supabase/client";
+import { registerPushDevice } from "@/services/pushNotifications";
 import { toast } from "sonner";
 
 interface NotifRow {
@@ -19,9 +22,13 @@ interface NotifRow {
 }
 
 const NotificationsPage = () => {
-  useAppLanguage();
+  const rw = useAppLanguage() === "rw";
+  const tx = (en: string, kin: string) => (rw ? kin : en);
   const { mode, isAuthenticated } = useAuth();
   const [rows, setRows] = useState<NotifRow[]>([]);
+  const [pushMsg, setPushMsg] = useState("");
+  // Push registration only works inside the Android / iOS app.
+  const canPush = Capacitor.isNativePlatform();
 
   const load = useCallback(async () => {
     if (mode !== "cloud" || !isAuthenticated) return;
@@ -66,22 +73,62 @@ const NotificationsPage = () => {
     await load();
   };
 
+  const enablePush = async () => {
+    const res = await registerPushDevice();
+    if (res.ok) {
+      setPushMsg(tx("This phone will now receive alerts.", "Iyi telefone izajya yakira imenyesha."));
+      toast.success(tx("Alerts turned on", "Imenyesha ryafunguwe"));
+      return;
+    }
+    // Technical reasons go to the console, never to the shopkeeper.
+    console.warn("[push]", res.reason);
+    const denied = res.reason === "permission denied";
+    const msg = denied
+      ? tx("Alerts are blocked. Allow notifications for Sella in your phone settings.", "Imenyesha ryahagaritswe. Emera imenyesha rya Sella mu igenamiterere rya telefone.")
+      : tx("Alerts are not available on this phone yet.", "Imenyesha ntiriraboneka kuri iyi telefone.");
+    setPushMsg(msg);
+    toast.message(msg);
+  };
+
   return (
     <div className="sella-page">
       <PageHeader
-        title={ui("Amakuru yo kwishyura", "Notifications")}
+        title={ui("Imenyesha", "Notifications")}
         subtitle={ui("Ubutumwa bwa subscription n'ubwishyu", "Plan and payment updates")}
         backTo="/more"
       />
 
       <main className="sella-page-body space-y-3">
+        {canPush && (
+          <div className="glass-card p-4 space-y-3">
+            <div className="flex items-start gap-3">
+              <span className="w-10 h-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
+                <BellRing size={18} />
+              </span>
+              <div>
+                <p className="text-sm font-semibold">{tx("Alerts on this phone", "Imenyesha kuri iyi telefone")}</p>
+                <p className="text-xs text-muted-foreground leading-relaxed">
+                  {tx(
+                    "Get told about payments, plan renewals and new marketplace orders.",
+                    "Menya ubwishyu, kongera ifatabuguzi n'amakomande mashya."
+                  )}
+                </p>
+              </div>
+            </div>
+            <Button variant="outline" className="w-full min-h-11" onClick={() => void enablePush()}>
+              {tx("Turn on alerts", "Fungura imenyesha")}
+            </Button>
+            {pushMsg && <p className="text-xs text-muted-foreground">{pushMsg}</p>}
+          </div>
+        )}
+
         {rows.length === 0 && (
           <EmptyState
             icon={Bell}
-            title={ui("Nta butumwa buhari", "No notifications yet")}
+            title={ui("Nta kintu gishya", "You're all caught up")}
             description={ui(
-              "Hano uzabona ubutumwa bwa subscription n'ubwishyu.",
-              "Plan and payment updates will appear here."
+              "Kwemezwa kw'ubwishyu n'ibyibutsa by'ifatabuguzi bizagaragara hano.",
+              "Payment confirmations and plan reminders will appear here."
             )}
           />
         )}
