@@ -26,6 +26,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useTheme } from "@/contexts/ThemeContext";
 import { isNativeApp } from "@/lib/platform";
+import { COMPANY } from "@/lib/company";
 import { ProMembershipNotice } from "@/components/ProMembershipNotice";
 
 type DocSectionId =
@@ -58,7 +59,7 @@ export default function DocumentationPage() {
         <div className="space-y-4">
           <h2 className="text-2xl font-black text-slate-900 dark:text-white">Getting Started with Sella</h2>
           <p className="text-sm text-slate-600 dark:text-white/75 leading-relaxed">
-            Sella is designed for daily speed in Rwandan retail shops. Instead of long, complex passwords that slow you down during morning rush hours, Sella secures each shop account with a **Rwanda phone number + 4-digit PIN**.
+            Sella is designed for daily speed in Rwandan retail shops. Instead of long, complex passwords that slow you down during morning rush hours, Sella secures each shop account with a <strong>Rwanda phone number + 4-digit PIN</strong>.
           </p>
 
           <div className="space-y-3 pt-2">
@@ -84,7 +85,7 @@ export default function DocumentationPage() {
               <ShieldCheck size={16} /> Self-Serve PIN Reset
             </p>
             <p>
-              Forgot your PIN? Tap <strong>"Forgot PIN"</strong> on the dialpad screen. Sella sends a verified OTP to your registered email address or phone so you can reset your PIN in seconds without calling customer support.
+              Forgot your PIN? Tap <strong>"Forgot PIN"</strong> on the dialpad screen or open <strong>/forgot-password</strong>. Sella sends a 6-digit OTP to your registered email address so you can reset your PIN in seconds without calling customer support.
             </p>
           </div>
         </div>
@@ -207,17 +208,17 @@ export default function DocumentationPage() {
         <ProMembershipNotice />
       ) : (
         <div className="space-y-4">
-          <h2 className="text-2xl font-semibold tracking-tight text-[#111827]">Pro plan</h2>
-          <p className="text-sm text-[#6B7280] leading-relaxed">
+          <h2 className="text-2xl font-semibold tracking-tight text-slate-900 dark:text-white">Pro plan</h2>
+          <p className="text-sm text-slate-600 dark:text-white/75 leading-relaxed">
             Every shop starts with a 7-day trial. After that, Pro is prepaid monthly or yearly.
           </p>
-          <div className="p-4 rounded-2xl border border-[#E5E7EB] bg-white space-y-2 text-sm text-[#111827]">
+          <div className="p-4 rounded-2xl border border-slate-200 dark:border-white/10 bg-white dark:bg-white/5 space-y-2 text-sm text-slate-900 dark:text-white">
             <p className="font-semibold">Prices</p>
             <ul className="list-disc pl-5 space-y-1">
               <li>Normal: 27,000 RWF / month, or 270,000 RWF / year</li>
               <li>Pro: 48,500 RWF / month, or 485,000 RWF / year</li>
             </ul>
-            <p className="pt-1 text-[#6B7280]">
+            <p className="pt-1 text-slate-600 dark:text-white/75">
               Pay with MTN MoMo or Airtel Money from the website. The account updates when the payment is confirmed.
             </p>
           </div>
@@ -342,10 +343,10 @@ export default function DocumentationPage() {
               </p>
               <p>Our Kigali support team is available via WhatsApp or email.</p>
               <a
-                href="mailto:hello@sella.app"
+                href={`mailto:${COMPANY.businessEmail}`}
                 className="text-[#1A6FFF] underline block font-medium"
               >
-                hello@sella.app
+                {COMPANY.businessEmail}
               </a>
             </div>
           </aside>

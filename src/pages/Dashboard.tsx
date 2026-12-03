@@ -36,6 +36,10 @@ import { ListPageSkeleton } from "@/components/ListPageSkeleton";
 import { cn } from "@/lib/utils";
 import { useAppLanguage } from "@/i18n/useAppLanguage";
 import { ClosingShiftCard } from "@/components/pro/ClosingShiftCard";
+import { OwnerOnboardingCard } from "@/components/onboarding/OwnerOnboardingCard";
+import { isCashierModeActive } from "@/lib/cashierMode";
+import { listInventory } from "@/db/api";
+import { listShopStaff } from "@/lib/staff";
 import { ui } from "@/lib/uiLang";
 
 interface DashboardStats {
@@ -183,6 +187,12 @@ const DashboardPage = () => {
   const [period, setPeriod] = useState<Period>("today");
   const [recent, setRecent] = useState<RecentSale[]>([]);
   const [collect, setCollect] = useState<CollectRow[]>([]);
+  const [setupFlags, setSetupFlags] = useState({
+    checked: false,
+    hasInventory: true,
+    hasSales: true,
+    hasStaff: true,
+  });
 
   const fetchStats = useCallback(async () => {
     try {
@@ -205,9 +215,11 @@ const DashboardPage = () => {
       setStats(next);
       localStorage.setItem(statsCacheKey(cacheUserKey), JSON.stringify(next));
 
-      const [debts, sales] = await Promise.all([
+      const [debts, sales, invList, staffRows] = await Promise.all([
         listActiveDebts(),
         listRecentSales(6).catch(() => [] as RecentSale[]),
+        listInventory().catch(() => []),
+        cacheUserKey ? listShopStaff(String(cacheUserKey), shopCode).catch(() => []) : Promise.resolve([]),
       ]);
       setRecent(sales as RecentSale[]);
       setCollect(
@@ -222,6 +234,12 @@ const DashboardPage = () => {
             created_at: d.created_at,
           }))
       );
+      setSetupFlags({
+        checked: true,
+        hasInventory: invList.length > 0,
+        hasSales: (next.salesVolume || 0) > 0 || (next.moneyCollected || 0) > 0 || (next.totalUnpaid || 0) > 0,
+        hasStaff: staffRows.length > 0,
+      });
       await notifyDebtAlerts(
         buildDebtAlerts(
           debts.map((d) => ({
@@ -241,7 +259,7 @@ const DashboardPage = () => {
     } finally {
       setLoading(false);
     }
-  }, [cacheUserKey]);
+  }, [cacheUserKey, shopCode]);
 
   useEffect(() => {
     if (!authLoading && !isAuthenticated) {
@@ -411,6 +429,16 @@ const DashboardPage = () => {
 
         {!canWrite && mode === "cloud" && (
           <WriteGate actionLabel={ui("Gukora cyangwa guhindura", "Making or changing records")} />
+        )}
+
+        {setupFlags.checked && !isCashierModeActive() && (
+          <OwnerOnboardingCard
+            shopKey={String(cacheUserKey || shopCode || "default")}
+            shopCode={shopCode}
+            hasInventory={setupFlags.hasInventory}
+            hasSales={setupFlags.hasSales}
+            hasStaff={setupFlags.hasStaff}
+          />
         )}
 
         {loading && !cached ? (

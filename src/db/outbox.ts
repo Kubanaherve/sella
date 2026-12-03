@@ -41,6 +41,8 @@ export interface OutboxItem {
   resolved_by?: string | null;
   resolved_at?: string | null;
   resolution_action?: ConflictAction | null;
+  /** Local stock was adjusted optimistically offline so restore/clear cache is needed on conflict. */
+  local_stock_adjusted?: boolean;
   /** Local stock was put back after a conflict. Void must not restore it again. */
   stock_restored?: boolean;
 }
@@ -70,6 +72,7 @@ export async function enqueueOutbox(input: {
   payload: Record<string, unknown>;
   idempotency_key?: string;
   owner_key: string;
+  local_stock_adjusted?: boolean;
 }): Promise<OutboxItem> {
   const owner_key = input.owner_key.trim();
   if (!owner_key) throw new Error("Outbox item requires an owner");
@@ -96,6 +99,7 @@ export async function enqueueOutbox(input: {
       last_error: null,
       created_at: now,
       updated_at: now,
+      ...(input.local_stock_adjusted ? { local_stock_adjusted: true } : {}),
     };
     await db.outbox.put(item);
     return item;

@@ -20,38 +20,48 @@ function randomOtp(): string {
   return n.toString().padStart(6, "0");
 }
 
-async function sendEmail(to: string, subject: string, text: string, html: string) {
-  const resendKey = Deno.env.get("RESEND_API_KEY") || "";
-  const from = Deno.env.get("EMAIL_FROM") || "Sella <onboarding@resend.dev>";
+function escapeHtml(raw: string): string {
+  return raw
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
 
-  if (resendKey) {
-    const res = await fetch("https://api.resend.com/emails", {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${resendKey}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({ from, to: [to], subject, text, html }),
-    });
-    if (!res.ok) throw new Error(`Resend failed: ${await res.text()}`);
-    return { provider: "resend" as const };
+async function sendViaResend(to: string, subject: string, text: string, html: string) {
+  const resendKey = (Deno.env.get("RESEND_API_KEY") || "").trim();
+  const from = (Deno.env.get("EMAIL_FROM") || "Sella <onboarding@resend.dev>").trim();
+
+  if (!resendKey) {
+    return {
+      ok: false as const,
+      status: 503,
+      code: "EMAIL_PROVIDER_UNAVAILABLE",
+      error: "Email delivery service is not configured. Please contact support or try again shortly.",
+    };
   }
 
-  // Free path: Supabase Auth magic OTP email (uses project Auth email settings)
-  const sb = adminClient();
-  const { error } = await sb.auth.signInWithOtp({
-    email: to,
-    options: {
-      shouldCreateUser: false,
-      data: { purpose: "sella_email_confirm" },
+  const res = await fetch("https://api.resend.com/emails", {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${resendKey}`,
+      "Content-Type": "application/json",
     },
+    body: JSON.stringify({ from, to: [to], subject, text, html }),
   });
-  // If user does not exist yet, still OK — we store our own OTP hash below and
-  // also try invite for brand-new emails during registration.
-  if (error && !String(error.message).includes("Signups not allowed")) {
-    console.warn("supabase auth email fallback", error.message);
+
+  if (!res.ok) {
+    const errBody = await res.text().catch(() => "");
+    console.error("resend send failed", res.status, errBody.slice(0, 300));
+    return {
+      ok: false as const,
+      status: 502,
+      code: "EMAIL_DELIVERY_FAILED",
+      error: "Could not deliver the verification email right now. Check the email address or retry in a moment.",
+    };
   }
-  return { provider: "supabase_auth" as const };
+
+  return { ok: true as const, provider: "resend" as const };
 }
 
 Deno.serve(async (req) => {
@@ -59,70 +69,100 @@ Deno.serve(async (req) => {
   if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
 
   try {
-    const body = await req.json();
+    const body = await req.json().catch(() => ({}));
     const email = normalizeEmail(String(body.email || ""));
     const shopName = String(body.business_name || "your shop").trim();
-    if (!email) return json({ error: "Valid email required" }, 400);
+    const purpose = String(body.purpose || "signup").trim().toLowerCase();
+    if (!email) return json({ error: "Valid email required", code: "INVALID_EMAIL" }, 400);
 
     const sb = adminClient();
-    const since = new Date(Date.now() - 15 * 60 * 1000).toISOString();
-    const { count } = await sb
+    const nowMs = Date.now();
+    const since = new Date(nowMs - 15 * 60 * 1000).toISOString();
+
+    // Enforce 60s resend cooldown and 5-per-15-minute quota on actually delivered codes
+    const { data: recentRows, count } = await sb
       .from("otp_verifications")
-      .select("id", { count: "exact", head: true })
+      .select("id, created_at", { count: "exact" })
       .eq("email_normalized", email)
       .eq("channel", "email")
-      .gte("created_at", since);
+      .gte("created_at", since)
+      .order("created_at", { ascending: false })
+      .limit(1);
+
+    const latest = recentRows?.[0];
+    if (latest?.created_at) {
+      const elapsedSec = Math.floor((nowMs - new Date(latest.created_at).getTime()) / 1000);
+      if (elapsedSec >= 0 && elapsedSec < 60) {
+        const retryAfter = 60 - elapsedSec;
+        return json(
+          {
+            error: `Please wait ${retryAfter}s before requesting a new verification code.`,
+            code: "OTP_COOLDOWN",
+            retry_after_seconds: retryAfter,
+          },
+          429
+        );
+      }
+    }
+
     if ((count ?? 0) >= 5) {
-      return json({ error: "Too many email codes. Try again in 15 minutes." }, 429);
+      return json(
+        {
+          error: "Too many verification codes requested. Wait 15 minutes and try again.",
+          code: "OTP_RATE_LIMITED",
+          retry_after_seconds: 900,
+        },
+        429
+      );
     }
 
     const code = randomOtp();
     const otpHash = await sha256Hex(code);
-    const expiresAt = new Date(Date.now() + 15 * 60 * 1000).toISOString();
+    const expiresAt = new Date(nowMs + 15 * 60 * 1000).toISOString();
 
-    const { error: insertErr } = await sb.from("otp_verifications").insert({
-      phone_normalized: email, // keep NOT NULL column satisfied for email channel
-      email_normalized: email,
-      channel: "email",
-      otp_hash: otpHash,
-      attempts: 0,
-      is_verified: false,
-      expires_at: expiresAt,
-    });
+    const { data: inserted, error: insertErr } = await sb
+      .from("otp_verifications")
+      .insert({
+        phone_normalized: email, // keeps NOT NULL column satisfied for email channel
+        email_normalized: email,
+        channel: "email",
+        otp_hash: otpHash,
+        attempts: 0,
+        is_verified: false,
+        expires_at: expiresAt,
+      })
+      .select("id")
+      .single();
     if (insertErr) throw insertErr;
 
-    const subject = `Sella confirmation code: ${code}`;
-    const text = `Your Sella email confirmation code is ${code}.\n\nShop: ${shopName}\nValid for 15 minutes.\n\nIf you did not request this, ignore this email.`;
-    const html = `<p>Your <strong>Sella</strong> confirmation code is:</p><p style="font-size:28px;letter-spacing:6px"><strong>${code}</strong></p><p>Shop: ${shopName}</p><p>Valid for 15 minutes.</p>`;
+    const actionText =
+      purpose === "reset_pin"
+        ? "PIN reset"
+        : purpose === "verify_email"
+        ? "email verification"
+        : "shop account confirmation";
+    const subject = `Sella ${actionText} code: ${code}`;
+    const text = `Your Sella ${actionText} code is ${code}.\n\nShop: ${shopName}\nValid for 15 minutes.\n\nIf you did not request this, ignore this email.`;
+    const html = `<p>Your <strong>Sella</strong> ${escapeHtml(actionText)} code is:</p><p style="font-size:28px;letter-spacing:6px"><strong>${code}</strong></p><p>Shop: ${escapeHtml(shopName)}</p><p>Valid for 15 minutes.</p>`;
 
-    let provider = "stored_only";
-    try {
-      if (Deno.env.get("RESEND_API_KEY")) {
-        const r = await sendEmail(email, subject, text, html);
-        provider = r.provider;
-      } else {
-        // Always attempt Supabase Auth email when Resend is not configured (free)
-        const r = await sendEmail(email, subject, text, html);
-        provider = r.provider;
-        // Also store our hashed code so verify-email-otp works even if Auth email differs
+    const sendRes = await sendViaResend(email, subject, text, html);
+    if (!sendRes.ok) {
+      // Remove undelivered OTP row so provider outages do not burn user's quota
+      if (inserted?.id) {
+        await sb.from("otp_verifications").delete().eq("id", inserted.id);
       }
-    } catch (mailErr) {
-      console.error("email send", mailErr);
-      // Code remains verifiable via our table; UI can show "check spam / contact support"
-      provider = "deferred";
+      return json({ error: sendRes.error, code: sendRes.code }, sendRes.status);
     }
 
     return json({
       success: true,
       expiresIn: 900,
-      provider,
-      message:
-        provider === "deferred"
-          ? "Code generated. Configure RESEND_API_KEY or Supabase Auth SMTP to deliver email."
-          : "Confirmation code sent to email",
+      cooldownSeconds: 60,
+      provider: sendRes.provider,
+      message: "Confirmation code sent to email",
     });
   } catch (e) {
-    console.error(e);
+    console.error("send-email-otp error", e);
     return json({ error: e instanceof Error ? e.message : "Failed to send email OTP" }, 500);
   }
 });

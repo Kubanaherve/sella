@@ -10,6 +10,29 @@ async function blobToBase64(blob: Blob): Promise<string> {
   return btoa(binary);
 }
 
+/** Trigger a resilient browser PDF download with delayed blob URL cleanup (iOS/Safari safe). */
+export function savePdfBlob(blob: Blob, fileName: string): void {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = fileName;
+  a.rel = "noopener";
+  a.style.display = "none";
+  const isIosStandalone =
+    typeof navigator !== "undefined" &&
+    /iPhone|iPad|iPod/i.test(navigator.userAgent || "") &&
+    (navigator as Navigator & { standalone?: boolean }).standalone === true;
+  if (isIosStandalone) {
+    a.target = "_blank";
+  }
+  document.body.appendChild(a);
+  a.click();
+  window.setTimeout(() => {
+    a.remove();
+  }, 100);
+  window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
+}
+
 /** Share a PDF via native sheet / Web Share / download fallback. */
 export async function sharePdfBlob(opts: {
   blob: Blob;
@@ -54,12 +77,7 @@ export async function sharePdfBlob(opts: {
     }
   }
 
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = fileName;
-  a.click();
-  window.setTimeout(() => URL.revokeObjectURL(url), 1500);
+  savePdfBlob(blob, fileName);
   return "downloaded";
 }
 

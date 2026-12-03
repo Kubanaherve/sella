@@ -17,7 +17,7 @@ Deno.serve(async (req) => {
     Deno.env.get("SUPABASE_URL")!,
     Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!
   );
-  const appUrl = Deno.env.get("APP_URL") || "http://127.0.0.1:5173";
+  const appUrl = Deno.env.get("APP_URL") || "https://sella.app";
 
   const { data: expiredCount } = await admin.rpc("expire_due_subscriptions");
   const { data: staleCount } = await admin.rpc("mark_stale_pending_payments", {

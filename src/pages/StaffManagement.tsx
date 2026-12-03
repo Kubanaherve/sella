@@ -68,7 +68,12 @@ export const StaffManagementPage: React.FC = () => {
     profile && "business_name" in profile && profile.business_name
       ? String(profile.business_name)
       : "Iduka";
-  const ownerId = profile ? String(profile.id) : "";
+  const ownerId =
+    profile && "user_id" in profile && profile.user_id
+      ? String(profile.user_id)
+      : profile
+      ? String(profile.id)
+      : "";
 
   const loadStaff = useCallback(async () => {
     if (!ownerId) return;
@@ -159,7 +164,7 @@ export const StaffManagementPage: React.FC = () => {
       );
       await loadStaff();
     } catch (e) {
-      toast.error(ui("Habaye ikosa mu guhindura status", "Could not change the status"));
+      toast.error(e instanceof Error ? e.message : ui("Habaye ikosa mu guhindura status", "Could not change the status"));
     }
   };
 
@@ -200,7 +205,7 @@ export const StaffManagementPage: React.FC = () => {
       toast.success(ui(`Session ya ${staff.name} yasheshwe ako kanya!`, `${staff.name} was signed out!`));
       await loadStaff();
     } catch (e) {
-      toast.error(ui("Habaye ikosa mu gusesa session", "Could not end the session"));
+      toast.error(e instanceof Error ? e.message : ui("Habaye ikosa mu gusesa session", "Could not end the session"));
     }
   };
 
@@ -311,6 +316,16 @@ export const StaffManagementPage: React.FC = () => {
               {copiedCode ? <Check size={16} className="text-emerald-500" /> : <Copy size={16} />}
             </button>
           </div>
+        </div>
+
+        <div className="rounded-2xl border border-border/70 bg-card/80 px-4 py-3 text-xs text-muted-foreground leading-relaxed">
+          <strong className="text-foreground">
+            {ui("Ububasha bwa PIN:", "PIN Security Boundary:")}
+          </strong>{" "}
+          {ui(
+            "PIN z'abakozi zikoreshwa mu kugurisha (POS), gutanga resi, no kwakira ubwishyu bw'amadeni gusa. Guhindura ububiko, ibiciro, no gusiba amadeni birarinzwe bisaba PIN ya nyir'iduka.",
+            "Staff PINs only unlock Counter POS, receipts, and debt repayments. Stock prices, catalog edits, and staff/shop settings stay locked to the shop owner."
+          )}
         </div>
 
         {/* Overview Stats */}
@@ -545,8 +560,8 @@ export const StaffManagementPage: React.FC = () => {
                   onChange={(e) => setNewRole(e.target.value as StaffRole)}
                   className="w-full h-10 px-3 rounded-xl border border-input bg-background text-sm"
                 >
-                  <option value="cashier">{ui("Umucuruzi (Cashier - Kugurisha gusa)", "Cashier (selling only)")}</option>
-                  <option value="manager">{ui("Manager (Gucunga iduka)", "Manager (runs the shop)")}</option>
+                  <option value="cashier">{ui("Umucuruzi (Cashier — POS, resi n'amadeni)", "Cashier (POS, receipts & debt payments)")}</option>
+                  <option value="manager">{ui("Umukuru w'Abacuruzi (Supervisor — ububiko & igenamigambi birarindirwa nyir'iduka)", "Supervisor / Lead Cashier (POS & debt payments; stock & settings remain owner-only)")}</option>
                 </select>
               </div>
 

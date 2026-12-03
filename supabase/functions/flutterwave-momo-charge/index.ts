@@ -88,7 +88,7 @@ Deno.serve(async (req) => {
         email: userData.user.email,
         phone_number: phone,
         fullname: userData.user.user_metadata?.full_name || "Business Owner",
-        redirect_url: `${Deno.env.get("APP_URL") || "http://127.0.0.1:5173"}/billing`,
+        redirect_url: `${Deno.env.get("APP_URL") || "https://sella.app"}/billing`,
       }),
     });
 

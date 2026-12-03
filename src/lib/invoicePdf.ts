@@ -51,7 +51,12 @@ export async function downloadInvoicePdf(data: InvoiceData, filename?: string) {
   const name =
     filename ||
     `invoice-sella-${data.invoiceNumber.replace(/[^\w-]+/g, "")}.pdf`;
-  doc.save(name);
+  if (typeof document !== "undefined") {
+    const { savePdfBlob } = await import("@/lib/sharePdf");
+    savePdfBlob(doc.output("blob"), name);
+  } else {
+    doc.save(name);
+  }
   return name;
 }
 
@@ -123,7 +128,12 @@ export async function downloadDebtReportPdf(
 ) {
   const doc = await buildDebtReportPdf(opts);
   const name = filename || `sella-debt-report-${Date.now()}.pdf`;
-  doc.save(name);
+  if (typeof document !== "undefined") {
+    const { savePdfBlob } = await import("@/lib/sharePdf");
+    savePdfBlob(doc.output("blob"), name);
+  } else {
+    doc.save(name);
+  }
   return name;
 }
 

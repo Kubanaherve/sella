@@ -8,11 +8,14 @@ import {
   AlertCircle,
   Loader2,
   X,
+  RotateCw,
+  Play,
+  ShieldCheck,
+  Sparkles,
 } from "lucide-react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { getSupabase } from "@/integrations/supabase/client";
 import { getPaymentStatus, startPaypackCashin } from "@/services/billing";
-import { getAnnualPriceRwf, getMonthlyPriceRwf } from "@/lib/entitlements";
 import { formatRwf } from "@/lib/plans";
 import { isNativeApp } from "@/lib/platform";
 import { useAppLanguage } from "@/i18n/useAppLanguage";
@@ -25,8 +28,9 @@ import { normalizePhoneE164 } from "@/lib/phone";
 import { setAppUnlocked } from "@/lib/appUnlock";
 
 export interface WebMomoCheckoutProps {
-  merchantCode?: string; // Company MomoPay code e.g. "658054" or "MOMO-SELLA"
+  merchantCode?: string;
   companyName?: string;
+  standalone?: boolean;
   onInitiatePayment?: (payload: {
     plan: "normal" | "pro";
     interval: "monthly" | "yearly";
@@ -49,6 +53,46 @@ function formatGroupedRwPhone(raw: string): string {
   return `${local.slice(0, 4)} ${local.slice(4, 7)} ${local.slice(7)}`;
 }
 
+/** Sampled from the encoded guide videos (mid-edge pixel, frame @1s and @9s). */
+export const GUIDE_EDGE_COLOR = "#020816";
+const GUIDE_LENGTH_S = 18;
+const GUIDE_FADE_MS = 240;
+const GUIDE_STEPS = [
+  // Mirrors the step titles burned into the guide videos.
+  { start: 0, end: 3, en: "Choose your plan", rw: "Hitamo ifatabuguzi" },
+  { start: 3, end: 7, en: "Enter your MoMo number", rw: "Andika nimero ya MoMo" },
+  { start: 7, end: 12.5, en: "Approve with your PIN", rw: "Emeza ukoresheje PIN" },
+  { start: 12.5, end: 15.5, en: "Payment confirmed", rw: "Ubwishyu bwemejwe" },
+  { start: 15.5, end: 18, en: "Your shop is unlocked", rw: "Iduka ryawe rirafunguye" },
+] as const;
+
+/**
+ * Feathers all four edges to fully transparent *inside* the video box (linear
+ * masks guarantee alpha 0 at every edge), plus a soft radial vignette for the
+ * corners. Layers are intersected.
+ */
+const GUIDE_MASK = [
+  "linear-gradient(to right, transparent 0%, #000 12%, #000 88%, transparent 100%)",
+  "linear-gradient(to bottom, transparent 0%, #000 6%, #000 88%, transparent 100%)",
+  "radial-gradient(ellipse 76% 78% at 50% 50%, #000 52%, rgba(0,0,0,0.65) 72%, transparent 96%)",
+].join(", ");
+
+function useMinWidth(px: number): boolean {
+  const query = `(min-width: ${px}px)`;
+  const [matches, setMatches] = useState(
+    () => typeof window !== "undefined" && !!window.matchMedia?.(query).matches
+  );
+  useEffect(() => {
+    if (typeof window === "undefined" || !window.matchMedia) return;
+    const mq = window.matchMedia(query);
+    const sync = () => setMatches(mq.matches);
+    sync();
+    mq.addEventListener?.("change", sync);
+    return () => mq.removeEventListener?.("change", sync);
+  }, [query]);
+  return matches;
+}
+
 function maskPhone(phone: string): string {
   const digits = phone.replace(/\D/g, "");
   if (digits.length < 9) return phone;
@@ -62,10 +106,10 @@ function maskPhone(phone: string): string {
 export const WebMomoCheckout: React.FC<WebMomoCheckoutProps> = ({
   merchantCode: propMerchantCode,
   companyName: propCompanyName,
+  standalone = false,
   onInitiatePayment,
   paymentStatus: propPaymentStatus,
   onSuccess,
-  onClose,
 }) => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
@@ -88,7 +132,6 @@ export const WebMomoCheckout: React.FC<WebMomoCheckoutProps> = ({
     import.meta.env.VITE_MOMO_MERCHANT_CODE ||
     "658054";
 
-  // Normalize merchant digits so USSD code does not duplicate *182*8*1
   const cleanMerchantDigits = rawCode.replace(/\D/g, "");
   const merchantCode =
     cleanMerchantDigits && cleanMerchantDigits !== "18281"
@@ -98,7 +141,7 @@ export const WebMomoCheckout: React.FC<WebMomoCheckoutProps> = ({
   const companyName =
     propCompanyName ||
     COMPANY.legalName ||
-    "KUBANA FRIEND TECHNOLOGIES (Sella)";
+    "KUBANA FRIEND TECHNOLOGIES LTD";
 
   const initialPlan =
     searchParams.get("product") === "normal" ? "normal" : "pro";
@@ -118,6 +161,8 @@ export const WebMomoCheckout: React.FC<WebMomoCheckoutProps> = ({
 
   const [copiedCode, setCopiedCode] = useState(false);
   const [copiedUssd, setCopiedUssd] = useState(false);
+  const [manualFlipped, setManualFlipped] = useState(false);
+  const [cardTilt, setCardTilt] = useState({ rx: 0, ry: 0 });
   const [internalStatus, setInternalStatus] = useState<
     "idle" | "prompt_sent" | "polling" | "confirmed" | "failed"
   >("idle");
@@ -131,10 +176,12 @@ export const WebMomoCheckout: React.FC<WebMomoCheckoutProps> = ({
   const activeStatus = propPaymentStatus || internalStatus;
   const normalizedDigits = phone.replace(/\D/g, "");
   const sandboxReviewer = normalizedDigits === "46733123454";
+  const isPromptActive = activeStatus === "prompt_sent" || activeStatus === "polling";
+  const isCardFlipped = isPromptActive || manualFlipped;
 
   const amount = useMemo(() => {
     const base = plan === "pro" ? 48500 : 27000;
-    return interval === "yearly" ? base * 10 : base; // 2 months free discount
+    return interval === "yearly" ? base * 10 : base;
   }, [plan, interval]);
 
   const operator = useMemo(() => {
@@ -145,8 +192,6 @@ export const WebMomoCheckout: React.FC<WebMomoCheckoutProps> = ({
         carrier: "mtn" as const,
         ussd: `*182*8*1*${merchantCode}#`,
         pushPrompt: "*182*7*1#",
-        accent: "from-amber-400 to-yellow-500",
-        badgeBg: "bg-amber-500/20 text-amber-300 border-amber-400/40",
       };
     }
     const local = clean.startsWith("250") ? clean.slice(3) : clean;
@@ -156,8 +201,6 @@ export const WebMomoCheckout: React.FC<WebMomoCheckoutProps> = ({
         carrier: "mtn" as const,
         ussd: `*182*8*1*${merchantCode}#`,
         pushPrompt: "*182*7*1#",
-        accent: "from-amber-400 to-yellow-500",
-        badgeBg: "bg-amber-500/20 text-amber-300 border-amber-400/40",
       };
     }
     if (/^(072|073)/.test(local)) {
@@ -166,17 +209,17 @@ export const WebMomoCheckout: React.FC<WebMomoCheckoutProps> = ({
         carrier: "airtel" as const,
         ussd: `*500*4*${merchantCode}#`,
         pushPrompt: "*500*4#",
-        accent: "from-rose-500 to-amber-500",
-        badgeBg: "bg-rose-500/20 text-rose-300 border-rose-400/40",
       };
     }
     return null;
   }, [phone, merchantCode]);
 
-  // Handle phone input changes with formatted grouping
   const handlePhoneChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const nextGrouped = formatGroupedRwPhone(e.target.value);
     setPhone(nextGrouped);
+    const digitCount = nextGrouped.replace(/\D/g, "").length;
+    const subtleYaw = ((digitCount % 5) - 2) * 2.5;
+    setCardTilt({ rx: 3, ry: subtleYaw });
   };
 
   const handleCopyMerchant = () => {
@@ -240,7 +283,6 @@ export const WebMomoCheckout: React.FC<WebMomoCheckoutProps> = ({
     }
   };
 
-  // Initiate Payment Handler
   const handleStartPayment = async () => {
     setErrorMessage("");
     const cleanDigits = phone.replace(/\D/g, "");
@@ -272,10 +314,7 @@ export const WebMomoCheckout: React.FC<WebMomoCheckoutProps> = ({
         return;
       }
 
-      // Default backend integration
       setInternalStatus("prompt_sent");
-      const isSandboxReviewer = cleanDigits === "46733123454";
-
       const { data } = await getSupabase().auth.getSession();
       const token = data.session?.access_token;
 
@@ -321,7 +360,6 @@ export const WebMomoCheckout: React.FC<WebMomoCheckoutProps> = ({
     }
   };
 
-  // Paypack writes the plan from a verified webhook. Poll only reads that row.
   useEffect(() => {
     if (activeStatus !== "polling" || !referenceId || referenceId.startsWith("MTN-SANDBOX-")) return;
 
@@ -353,8 +391,8 @@ export const WebMomoCheckout: React.FC<WebMomoCheckoutProps> = ({
           onSuccessRef.current?.();
           toast.success(
             rw
-              ? "Ubwishyu bwemejwe neza! Pro yafunguwe."
-              : "Payment confirmed! Sella Pro is now active."
+              ? "Ubwishyu bwemejwe neza! Konti yafunguwe."
+              : "Payment confirmed! Your Sella shop is active."
           );
         } else if (failed) {
           setInternalStatus("failed");
@@ -379,6 +417,40 @@ export const WebMomoCheckout: React.FC<WebMomoCheckoutProps> = ({
     };
   }, [activeStatus, referenceId, refreshSubscription, rw]);
 
+  // ── Language-synced guide video: cross-fade + resume at the same timestamp ──
+  const videoSrc = rw ? "/media/sella-momo-guide-rw.mp4" : "/media/sella-momo-guide.mp4";
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const resumeAtRef = useRef<number | null>(null);
+  const swapPendingRef = useRef(false);
+  const [activeVideoSrc, setActiveVideoSrc] = useState(videoSrc);
+  const [videoReady, setVideoReady] = useState(false);
+  const [guideTime, setGuideTime] = useState(0);
+  const [mobileGuideOpen, setMobileGuideOpen] = useState(false);
+  const isDesktop = useMinWidth(1024);
+  const showGuide = standalone && (isDesktop || mobileGuideOpen);
+
+  useEffect(() => {
+    const v = videoRef.current;
+    if (videoSrc === activeVideoSrc) {
+      // Toggled back before the swap happened — just fade the current clip in again.
+      swapPendingRef.current = false;
+      if (v && v.readyState >= 2) setVideoReady(true);
+      return;
+    }
+    if (!v) {
+      setActiveVideoSrc(videoSrc);
+      return;
+    }
+    swapPendingRef.current = true;
+    setVideoReady(false);
+    const t = window.setTimeout(() => {
+      resumeAtRef.current = videoRef.current?.currentTime ?? 0;
+      swapPendingRef.current = false;
+      setActiveVideoSrc(videoSrc);
+    }, GUIDE_FADE_MS);
+    return () => window.clearTimeout(t);
+  }, [videoSrc, activeVideoSrc]);
+
   if (isNativeApp()) {
     return <ProMembershipNotice onDismiss={() => navigate("/dashboard")} />;
   }
@@ -394,200 +466,599 @@ export const WebMomoCheckout: React.FC<WebMomoCheckoutProps> = ({
       : "Pay with Airtel Money"
     : tc("pay_now_btn");
 
+  const aura =
+    activeStatus === "confirmed"
+      ? "rgba(16, 185, 129, 0.24)"
+      : airtel
+      ? "rgba(237, 28, 36, 0.16)"
+      : operator?.carrier === "mtn"
+      ? "rgba(255, 204, 0, 0.14)"
+      : "rgba(26, 111, 255, 0.20)";
+
+  const loopT = guideTime % GUIDE_LENGTH_S;
+  const stepIndex = Math.max(0, GUIDE_STEPS.findIndex((s) => loopT < s.end));
+  const step = GUIDE_STEPS[stepIndex];
+  const stepProgress = Math.min(1, Math.max(0, (loopT - step.start) / (step.end - step.start)));
+  const seekToStep = (i: number) => {
+    const v = videoRef.current;
+    if (!v) return;
+    v.currentTime = GUIDE_STEPS[i].start + 0.01;
+    setGuideTime(v.currentTime);
+    void v.play().catch(() => undefined);
+  };
+
+  const displayPhone = phone.trim() ? `+250 ${phone.replace(/^0/, "")}` : "+250 788 ••• •••";
+
+  const dark = standalone;
+
   return (
-    <div className="w-full px-4 pb-8 pt-5 text-foreground">
-      <div className="mx-auto w-full max-w-md">
-        <p className="text-[13px] font-semibold uppercase tracking-wide text-muted-foreground">
-          {companyName}
-        </p>
-        <h2 className="mt-1 text-[28px] font-bold leading-tight tracking-tight">
-          {tc("pay_title")}
-        </h2>
-        <p className="mt-2 text-[15px] leading-snug text-foreground">{tc("pin_hint")}</p>
+    <div
+      className={`w-full ${
+        dark
+          ? "text-white"
+          : "px-4 pb-8 pt-5 text-foreground"
+      }`}
+    >
+      <div
+        className={
+          dark
+            ? "grid grid-cols-1 lg:grid-cols-[1.02fr_0.98fr] gap-6 lg:gap-12 lg:items-start"
+            : "mx-auto w-full max-w-md"
+        }
+      >
+        {/* ── LEFT COLUMN: INTERACTIVE 3D MOMO CARD & CHECKOUT ── */}
+        <div className={dark ? "mx-auto w-full max-w-md lg:max-w-none" : ""}>
+          <div className="flex items-center justify-between gap-2">
+            <p className={`text-xs font-semibold uppercase tracking-wider ${dark ? "text-blue-300/90" : "text-muted-foreground"}`}>
+              {companyName}
+            </p>
+            {dark && (
+              <span className="inline-flex items-center gap-1 rounded-full border border-emerald-400/25 bg-emerald-500/10 px-2.5 py-0.5 text-[11px] font-medium text-emerald-300">
+                <ShieldCheck size={12} />
+                {text("Instant MoMo STK", "MoMo Ako Kanya")}
+              </span>
+            )}
+          </div>
 
-        <div className="mt-5 grid grid-cols-2 gap-2 rounded-2xl bg-white p-1 shadow-sm">
-          {(["monthly", "yearly"] as const).map((item) => (
-            <button
-              key={item}
-              type="button"
-              onClick={() => setInterval(item)}
-              className={`min-h-11 rounded-xl text-sm font-semibold transition-colors ${
-                interval === item ? "bg-primary text-primary-foreground" : "text-foreground"
-              }`}
+          <h1 className={`mt-1.5 text-2xl sm:text-[32px] font-bold leading-tight tracking-tight ${dark ? "text-white" : ""}`}>
+            {tc("pay_title")}
+          </h1>
+          <p className={`mt-1.5 text-sm leading-snug ${dark ? "text-slate-300" : "text-foreground"}`}>
+            {tc("pin_hint")}
+          </p>
+
+          {/* 3D Flipping & Rotating MTN Yellow / Airtel Red MoMo Card */}
+          <div
+            className="relative isolate mt-5"
+            style={{ perspective: "1200px" }}
+            onMouseMove={(e) => {
+              const rect = e.currentTarget.getBoundingClientRect();
+              const x = (e.clientX - rect.left) / rect.width - 0.5;
+              const y = (e.clientY - rect.top) / rect.height - 0.5;
+              setCardTilt({ rx: -y * 10, ry: x * 12 });
+            }}
+            onMouseLeave={() => setCardTilt({ rx: 0, ry: 0 })}
+          >
+            {dark && (
+              <motion.div
+                aria-hidden
+                className="pointer-events-none absolute -inset-x-6 -inset-y-8 -z-10"
+                initial={false}
+                animate={{
+                  background: `radial-gradient(ellipse 62% 58% at 50% 55%, ${aura} 0%, rgba(2, 8, 22, 0) 72%)`,
+                }}
+                transition={{ duration: 0.7, ease: "easeOut" }}
+              />
+            )}
+            <motion.div
+              animate={{
+                rotateY: (isCardFlipped ? 180 : 0) + cardTilt.ry,
+                rotateX: cardTilt.rx,
+              }}
+              transition={{ type: "spring", stiffness: 220, damping: 22 }}
+              style={{ transformStyle: "preserve-3d" }}
+              className="relative h-48 sm:h-52 w-full cursor-pointer select-none"
+              onClick={() => setManualFlipped((v) => !v)}
+              title={text("Tap card to flip", "Kanda ikarita uyihindure")}
             >
-              {item === "monthly" ? tc("monthly") : tc("yearly_tag")}
-            </button>
-          ))}
-        </div>
-
-        <div className="mt-3 space-y-2">
-          {(
-            [
-              { id: "normal" as const, title: "Normal", desc: tc("normal_desc") },
-              { id: "pro" as const, title: "Pro", desc: tc("pro_desc") },
-            ]
-          ).map((item) => {
-            const active = plan === item.id;
-            return (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => setPlan(item.id)}
-                className={`flex w-full items-center justify-between gap-3 rounded-2xl border px-4 py-3.5 text-left transition-colors ${
-                  active
-                    ? "border-primary bg-card"
-                    : "border-transparent bg-white/70"
+              {/* FRONT FACE — MTN Yellow or Airtel Red */}
+              <div
+                style={{ backfaceVisibility: "hidden" }}
+                className={`absolute inset-0 rounded-2xl p-5 flex flex-col justify-between overflow-hidden border shadow-2xl transition-colors duration-300 ${
+                  airtel
+                    ? "bg-gradient-to-br from-[#ED1C24] via-[#DC2626] to-[#991B1B] text-white border-white/25"
+                    : "bg-gradient-to-br from-[#FFCC00] via-[#FACC15] to-[#EAB308] text-slate-950 border-yellow-200/60"
                 }`}
               >
-                <span>
-                  <span className="block text-base font-bold">{item.title}</span>
-                  <span className="mt-0.5 block text-[13px] leading-snug text-muted-foreground">
-                    {item.desc}
+                <div
+                  className="pointer-events-none absolute inset-0 opacity-30"
+                  style={{
+                    background:
+                      "radial-gradient(circle at 82% 18%, rgba(255,255,255,0.65) 0%, transparent 45%)",
+                  }}
+                />
+                <div className="relative flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <span
+                      className={`rounded-full px-2.5 py-0.5 text-xs font-extrabold tracking-tight ${
+                        airtel ? "bg-white text-[#ED1C24]" : "bg-slate-950 text-[#FFCC00]"
+                      }`}
+                    >
+                      {airtel ? "Airtel" : "MTN"}
+                    </span>
+                    <span className="text-sm font-bold tracking-tight">
+                      {airtel ? "Airtel Money" : "MoMo Pay"}
+                    </span>
+                  </div>
+                  <span className="inline-flex items-center gap-1 text-[11px] font-semibold opacity-75">
+                    <RotateCw size={12} />
+                    {text("Flip", "Hindura")}
                   </span>
-                </span>
-                <span className="shrink-0 text-right text-[15px] font-bold tabular-nums">
-                  {formatRwf(priceFor(item.id))}
-                </span>
-              </button>
-            );
-          })}
-        </div>
+                </div>
 
-        <label className="mt-5 block text-sm font-semibold" htmlFor="momo-phone">
-          {!isAuthenticated
-            ? text("Shop phone number", "Nimero ya telefoni y'iduka")
-            : tc("phone_input_label")}
-        </label>
-        <div className="mt-2 flex min-h-14 items-center rounded-2xl border border-border bg-card px-3 focus-within:border-primary">
-          <span className="pr-2 text-sm font-semibold text-muted-foreground">+250</span>
-          <input
-            id="momo-phone"
-            type="tel"
-            inputMode="numeric"
-            autoComplete="tel"
-            value={phone}
-            onChange={handlePhoneChange}
-            placeholder="078 000 0000"
-            className="h-14 w-full bg-transparent text-[18px] font-semibold tracking-wide outline-none placeholder:font-normal placeholder:text-muted-foreground"
-          />
-          {operator ? (
-            <span
-              className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] font-bold ${
-                airtel ? "bg-[#ED1C24] text-white" : "bg-[#FFCC00] text-foreground"
+                <div className="relative flex items-center gap-3">
+                  <div
+                    className={`h-8 w-11 rounded-md border ${
+                      airtel
+                        ? "bg-white/20 border-white/30"
+                        : "bg-gradient-to-br from-amber-200 via-yellow-100 to-amber-300 border-amber-700/20"
+                    }`}
+                  />
+                  <div>
+                    <p className="text-[10px] font-bold uppercase tracking-widest opacity-70">
+                      {text("Mobile Number", "Nimero ya Telefoni")}
+                    </p>
+                    <p className="text-lg sm:text-xl font-extrabold tracking-wide tabular-nums">
+                      {displayPhone}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="relative flex items-end justify-between text-xs font-semibold">
+                  <span className="opacity-85">
+                    Sella · {plan === "pro" ? "Pro" : "Normal"} ·{" "}
+                    {interval === "yearly" ? text("Annual", "Ku mwaka") : text("Monthly", "Buri kwezi")}
+                  </span>
+                  <span className="text-base font-extrabold tabular-nums">
+                    {formatRwf(amount)}
+                  </span>
+                </div>
+              </div>
+
+              {/* BACK FACE — Merchant Summary & Live USSD */}
+              <div
+                style={{
+                  backfaceVisibility: "hidden",
+                  transform: "rotateY(180deg)",
+                }}
+                className="absolute inset-0 rounded-2xl bg-[#0B1224] border border-white/15 text-white overflow-hidden shadow-2xl flex flex-col justify-between p-5"
+              >
+                <div
+                  className={`absolute top-0 inset-x-0 h-2 ${
+                    airtel ? "bg-[#ED1C24]" : "bg-[#FFCC00]"
+                  }`}
+                />
+                <div className="pt-1 flex items-center justify-between text-xs">
+                  <span className="uppercase tracking-widest text-slate-400 font-semibold">
+                    {text("Merchant Summary", "Incamake y'Uwishyurwa")}
+                  </span>
+                  <span className={airtel ? "text-rose-400 font-bold" : "text-[#FFCC00] font-bold"}>
+                    {airtel ? "Airtel Money" : "MoMo Pay"}
+                  </span>
+                </div>
+
+                <div>
+                  <p className="text-sm font-bold text-white truncate">{companyName}</p>
+                  <p className="text-xs text-slate-300 mt-0.5">
+                    {text("MoMoPay Code", "Kode ya MoMoPay")} ·{" "}
+                    <span className="font-mono font-bold text-[#FFCC00]">{merchantCode}</span>
+                  </p>
+                </div>
+
+                <div className="flex items-center justify-between border-t border-white/10 pt-3">
+                  <div>
+                    <p className="text-[11px] text-slate-400">
+                      {operator ? operator.pushPrompt : "*182*7*1#"}
+                    </p>
+                    <p className="text-lg font-extrabold tabular-nums text-white">
+                      {formatRwf(amount)}
+                    </p>
+                  </div>
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-xs font-medium text-slate-200">
+                    {isPromptActive ? (
+                      <>
+                        <Loader2 size={12} className="animate-spin text-[#FFCC00]" />
+                        {text("Waiting PIN…", "Tegereza PIN…")}
+                      </>
+                    ) : (
+                      text("Tap to flip back", "Subira inyuma")
+                    )}
+                  </span>
+                </div>
+              </div>
+            </motion.div>
+          </div>
+
+          {/* Segmented Interval Pill with Framer Motion layoutId */}
+          <div
+            className={`mt-5 relative grid grid-cols-2 gap-1 rounded-2xl p-1 ${
+              dark
+                ? "bg-white/5 border border-white/10"
+                : "bg-card border border-border/60 shadow-sm"
+            }`}
+          >
+            {(["monthly", "yearly"] as const).map((item) => {
+              const active = interval === item;
+              return (
+                <button
+                  key={item}
+                  type="button"
+                  onClick={() => setInterval(item)}
+                  className={`relative z-10 min-h-11 rounded-xl text-sm font-semibold transition-colors ${
+                    active
+                      ? "text-white"
+                      : dark
+                      ? "text-slate-300 hover:text-white"
+                      : "text-foreground"
+                  }`}
+                >
+                  {active && (
+                    <motion.span
+                      layoutId="sella-billing-interval"
+                      transition={{ type: "spring", stiffness: 380, damping: 30 }}
+                      className="absolute inset-0 -z-10 rounded-xl bg-[#1A6FFF] shadow-md shadow-blue-600/25"
+                    />
+                  )}
+                  {item === "monthly" ? tc("monthly") : tc("yearly_tag")}
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Plan Selector Cards */}
+          <div className="mt-3 space-y-2">
+            {(
+              [
+                { id: "normal" as const, title: "Normal", desc: tc("normal_desc") },
+                { id: "pro" as const, title: "Pro", desc: tc("pro_desc") },
+              ]
+            ).map((item) => {
+              const active = plan === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => setPlan(item.id)}
+                  className={`flex w-full items-center justify-between gap-3 rounded-2xl border px-4 py-3.5 text-left transition-all ${
+                    dark
+                      ? active
+                        ? "border-[#1A6FFF] bg-[#0B1736]/90 shadow-[0_0_24px_rgba(26,111,255,0.18)]"
+                        : "border-white/10 bg-white/[0.03] hover:bg-white/[0.06]"
+                      : active
+                      ? "border-primary bg-card"
+                      : "border-transparent bg-card/70"
+                  }`}
+                >
+                  <span>
+                    <span className={`block text-base font-bold ${dark ? "text-white" : ""}`}>
+                      {item.title}
+                    </span>
+                    <span className={`mt-0.5 block text-[13px] leading-snug ${dark ? "text-slate-300" : "text-muted-foreground"}`}>
+                      {item.desc}
+                    </span>
+                  </span>
+                  <span className={`shrink-0 text-right text-[15px] font-bold tabular-nums ${dark ? "text-white" : ""}`}>
+                    {formatRwf(priceFor(item.id))}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Phone Input */}
+          <label
+            className={`mt-5 block text-sm font-semibold ${dark ? "text-slate-200" : ""}`}
+            htmlFor="momo-phone"
+          >
+            {!isAuthenticated
+              ? text("Shop phone number", "Nimero ya telefoni y'iduka")
+              : tc("phone_input_label")}
+          </label>
+          <div
+            className={`mt-2 flex min-h-14 items-center rounded-2xl border px-3 transition-colors ${
+              dark
+                ? "border-white/15 bg-white/[0.04] focus-within:border-[#1A6FFF] focus-within:bg-white/[0.07]"
+                : "border-border bg-card focus-within:border-primary"
+            }`}
+          >
+            <span className={`pr-2 text-sm font-semibold ${dark ? "text-slate-400" : "text-muted-foreground"}`}>
+              +250
+            </span>
+            <input
+              id="momo-phone"
+              type="tel"
+              inputMode="numeric"
+              autoComplete="tel"
+              value={phone}
+              onChange={handlePhoneChange}
+              placeholder="078 000 0000"
+              className={`h-14 w-full bg-transparent text-[18px] font-semibold tracking-wide outline-none ${
+                dark
+                  ? "text-white placeholder:font-normal placeholder:text-slate-500"
+                  : "placeholder:font-normal placeholder:text-muted-foreground"
+              }`}
+            />
+            {operator ? (
+              <span
+                className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] font-bold ${
+                  airtel ? "bg-[#ED1C24] text-white" : "bg-[#FFCC00] text-slate-950"
+                }`}
+              >
+                {airtel ? "Airtel" : "MTN"}
+              </span>
+            ) : null}
+          </div>
+
+          {/* Inline Phone + 4-Digit PIN Sign-In */}
+          {!isAuthenticated && !authLoading && !sandboxReviewer ? (
+            <form
+              onSubmit={handleInlineSignIn}
+              className={`mt-4 rounded-2xl border p-4 ${
+                dark
+                  ? "border-white/10 bg-white/[0.04]"
+                  : "border-border bg-card"
               }`}
             >
-              {airtel ? "Airtel" : "MTN"}
-            </span>
+              <p className={`text-sm font-bold ${dark ? "text-white" : ""}`}>
+                {text("Sign in to continue", "Injira kugira ngo ukomeze")}
+              </p>
+              <p className={`mt-1 text-[13px] leading-relaxed ${dark ? "text-slate-300" : "text-muted-foreground"}`}>
+                {text(
+                  "Use the shop phone number above and your 4-digit PIN. The same number will receive the MoMo prompt.",
+                  "Koresha nimero y'iduka iri hejuru na PIN y'imibare 4. Iyo nimero ni yo izakira ubusabe bwa MoMo."
+                )}
+              </p>
+              <label
+                htmlFor="momo-signin-pin"
+                className={`mt-3 block text-sm font-semibold ${dark ? "text-slate-200" : ""}`}
+              >
+                {text("4-digit PIN", "PIN y'imibare 4")}
+              </label>
+              <input
+                id="momo-signin-pin"
+                type="password"
+                inputMode="numeric"
+                autoComplete="current-password"
+                maxLength={4}
+                value={pin}
+                onChange={(event) => setPin(event.target.value.replace(/\D/g, ""))}
+                className={`mt-1.5 h-12 w-full rounded-xl border px-3 text-base tracking-[0.3em] outline-none ${
+                  dark
+                    ? "border-white/15 bg-[#040816] text-white focus:border-[#1A6FFF]"
+                    : "border-border bg-background text-foreground focus:border-primary focus:ring-2 focus:ring-primary/15"
+                }`}
+                placeholder="••••"
+                required
+                disabled={signInLoading}
+              />
+              {signInError ? (
+                <p role="alert" className="mt-2 text-[13px] text-rose-400">
+                  {signInError}
+                </p>
+              ) : null}
+              <button
+                type="submit"
+                disabled={signInLoading || pin.length !== 4}
+                className="mt-3 flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#1A6FFF] hover:bg-[#0B3FCC] px-4 text-sm font-bold text-white transition-colors disabled:cursor-not-allowed disabled:opacity-55"
+              >
+                {signInLoading ? <Loader2 size={16} className="animate-spin" /> : null}
+                {signInLoading
+                  ? text("Signing in…", "Birimo kwinjira…")
+                  : text("Sign in & Unlock Pay", "Injira ukomeze wishyure")}
+              </button>
+              <Link
+                to="/forgot-password"
+                className={`mt-2 flex min-h-11 items-center justify-center text-[13px] font-semibold ${
+                  dark ? "text-blue-300 hover:text-white" : "text-primary"
+                }`}
+              >
+                {text("Forgot PIN?", "Wibagiwe PIN?")}
+              </Link>
+            </form>
           ) : null}
+
+          {authLoading ? (
+            <p className={`mt-3 text-center text-[13px] ${dark ? "text-slate-300" : "text-muted-foreground"}`}>
+              {text("Checking your shop session…", "Turimo kugenzura konti y'iduka…")}
+            </p>
+          ) : null}
+
+          {errorMessage ? (
+            <div className="mt-3 flex items-start gap-2 rounded-2xl bg-rose-500/15 border border-rose-400/30 px-3 py-2.5 text-sm text-rose-200">
+              <AlertCircle size={16} className="mt-0.5 shrink-0" />
+              <span>{errorMessage}</span>
+            </div>
+          ) : null}
+
+          {/* Innovative Shimmer Pay CTA */}
+          <button
+            type="button"
+            onClick={handleStartPayment}
+            disabled={(!isAuthenticated && !sandboxReviewer) || authLoading}
+            className={`group relative mt-5 flex min-h-14 w-full items-center justify-center overflow-hidden rounded-2xl text-[17px] font-bold transition-all duration-150 ease-out active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 ${
+              airtel
+                ? "bg-[#ED1C24] text-white shadow-lg shadow-red-600/25"
+                : "bg-[#FFCC00] text-slate-950 shadow-lg shadow-yellow-500/20"
+            }`}
+          >
+            <span className="pointer-events-none absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/35 to-transparent transition-transform duration-700 group-hover:translate-x-full" />
+            <span className="relative">
+              {payLabel} · {formatRwf(amount)}
+            </span>
+          </button>
+
+          <p className={`mt-3 text-center text-[13px] leading-snug ${dark ? "text-slate-400" : "text-muted-foreground"}`}>
+            {rw
+              ? "Ubutumwa buzaza ako kanya. Injiza PIN. Nta karita."
+              : "The message arrives right away. Enter your PIN. No card."}
+          </p>
+
+          {operator ? (
+            <button
+              type="button"
+              onClick={handleCopyUssd}
+              className={`mx-auto mt-3 flex items-center gap-1.5 text-[13px] font-semibold ${
+                dark ? "text-slate-200 hover:text-white" : "text-foreground"
+              }`}
+            >
+              {copiedUssd ? <Check size={14} /> : <Copy size={14} />}
+              <span>
+                {copiedUssd ? tc("copied") : rw ? "Koporora kode" : "Copy pay code"} {operator.ussd}
+              </span>
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={handleCopyMerchant}
+              className={`mx-auto mt-3 flex items-center gap-1.5 text-[13px] font-semibold ${
+                dark ? "text-slate-200 hover:text-white" : "text-foreground"
+              }`}
+            >
+              {copiedCode ? <Check size={14} /> : <Copy size={14} />}
+              <span>
+                {copiedCode ? tc("copied") : rw ? "Kode ya MoMo" : "MoMo code"} {merchantCode}
+              </span>
+            </button>
+          )}
+
+          {dark && !isDesktop && (
+            <button
+              type="button"
+              onClick={() => {
+                setMobileGuideOpen((open) => !open);
+                setVideoReady(false);
+              }}
+              aria-expanded={mobileGuideOpen}
+              aria-controls="momo-guide"
+              className="mx-auto mt-4 flex min-h-11 items-center gap-2 rounded-full border border-white/12 bg-white/[0.04] px-4 text-[13px] font-semibold text-slate-200 transition-colors hover:bg-white/[0.08] hover:text-white"
+            >
+              {mobileGuideOpen ? <X size={14} /> : <Play size={14} className="fill-current" />}
+              {mobileGuideOpen
+                ? text("Hide the guide", "Hisha amabwiriza")
+                : text("Watch how to pay · 18s", "Reba uko wishyura · 18s")}
+            </button>
+          )}
         </div>
 
-        {!isAuthenticated && !authLoading && !sandboxReviewer ? (
-          <form
-            onSubmit={handleInlineSignIn}
-            className="mt-4 rounded-2xl border border-border bg-card p-4"
+        {/* ── RIGHT COLUMN: FRAMELESS DISSOLVED LANGUAGE-SYNCED VIDEO ── */}
+        {showGuide && (
+          <div
+            id="momo-guide"
+            className="relative flex flex-col items-center lg:sticky lg:top-20"
           >
-            <p className="text-sm font-bold">
-              {text("Sign in to continue", "Injira kugira ngo ukomeze")}
-            </p>
-            <p className="mt-1 text-[13px] leading-relaxed text-muted-foreground">
-              {text(
-                "Use the shop phone number above and your 4-digit PIN. The same number will receive the MoMo prompt.",
-                "Koresha nimero y'iduka iri hejuru na PIN y'imibare 4. Iyo nimero ni yo izakira ubusabe bwa MoMo."
-              )}
-            </p>
-            <label htmlFor="momo-signin-pin" className="mt-3 block text-sm font-semibold">
-              {text("4-digit PIN", "PIN y'imibare 4")}
-            </label>
-            <input
-              id="momo-signin-pin"
-              type="password"
-              inputMode="numeric"
-              autoComplete="current-password"
-              maxLength={4}
-              value={pin}
-              onChange={(event) => setPin(event.target.value.replace(/\D/g, ""))}
-              className="mt-1.5 h-12 w-full rounded-xl border border-border bg-background px-3 text-base tracking-[0.3em] text-foreground outline-none focus:border-primary focus:ring-2 focus:ring-primary/15"
-              placeholder="••••"
-              required
-              disabled={signInLoading}
-            />
-            {signInError ? (
-              <p role="alert" className="mt-2 text-[13px] text-destructive">
-                {signInError}
-              </p>
-            ) : null}
-            <button
-              type="submit"
-              disabled={signInLoading || pin.length !== 4}
-              className="mt-3 flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-primary px-4 text-sm font-bold text-primary-foreground disabled:cursor-not-allowed disabled:opacity-55"
-            >
-              {signInLoading ? <Loader2 size={16} className="animate-spin" /> : null}
-              {signInLoading
-                ? text("Signing in…", "Birimo kwinjira…")
-                : text("Sign in", "Injira")}
-            </button>
-            <Link
-              to="/forgot-password"
-              className="mt-3 flex min-h-11 items-center justify-center text-[13px] font-semibold text-primary"
-            >
-              {text("Forgot PIN?", "Wibagiwe PIN?")}
-            </Link>
-          </form>
-        ) : null}
+            <div className="relative mx-auto w-full max-w-[min(440px,100%)] aspect-[4/5]">
+              <video
+                ref={videoRef}
+                src={activeVideoSrc}
+                autoPlay
+                muted
+                loop
+                playsInline
+                disablePictureInPicture
+                preload={isDesktop ? "auto" : "metadata"}
+                aria-label={rw ? "Uko wishyura Sella na MoMo" : "How to pay for Sella with MoMo"}
+                onLoadedMetadata={(e) => {
+                  const v = e.currentTarget;
+                  const resumeAt = resumeAtRef.current;
+                  resumeAtRef.current = null;
+                  if (resumeAt != null && resumeAt > 0) {
+                    try {
+                      v.currentTime = Math.min(resumeAt, (v.duration || GUIDE_LENGTH_S) - 0.05);
+                    } catch {
+                      /* seeking unsupported before data — falls back to 0 */
+                    }
+                  }
+                }}
+                onCanPlay={(e) => {
+                  if (swapPendingRef.current) return;
+                  setVideoReady(true);
+                  void e.currentTarget.play().catch(() => undefined);
+                }}
+                onTimeUpdate={(e) => setGuideTime(e.currentTarget.currentTime)}
+                className="absolute inset-0 block h-full w-full object-cover pointer-events-none select-none"
+                style={{
+                  backgroundColor: "transparent",
+                  opacity: videoReady ? 1 : 0,
+                  transition: `opacity ${GUIDE_FADE_MS}ms ease`,
+                  maskImage: GUIDE_MASK,
+                  WebkitMaskImage: GUIDE_MASK,
+                  maskComposite: "intersect",
+                  WebkitMaskComposite: "source-in",
+                }}
+              />
+              {/* Ambient light is screen-blended ON TOP of the clip so the page
+                  under the video stays a flat #020816 — no glow "hole" seam. */}
+              <motion.div
+                aria-hidden
+                className="pointer-events-none absolute -inset-[10%] mix-blend-screen"
+                initial={false}
+                animate={{
+                  background: `radial-gradient(ellipse 50% 46% at 50% 50%, ${aura} 0%, rgba(2, 8, 22, 0) 100%)`,
+                }}
+                transition={{ duration: 0.7, ease: "easeOut" }}
+              />
+            </div>
 
-        {authLoading ? (
-          <p className="mt-3 text-center text-[13px] text-muted-foreground">
-            {text("Checking your shop session…", "Turimo kugenzura konti y'iduka…")}
-          </p>
-        ) : null}
-
-        {errorMessage ? (
-          <div className="mt-3 flex items-start gap-2 rounded-2xl bg-rose-50 px-3 py-2.5 text-sm text-rose-800">
-            <AlertCircle size={16} className="mt-0.5 shrink-0" />
-            <span>{errorMessage}</span>
+            {/* Floating step caption — no box, just type in the dark space */}
+            <div className="relative -mt-4 sm:-mt-6 flex w-full max-w-[440px] flex-col items-center px-2">
+              <div className="flex items-center" role="group" aria-label={text("Guide steps", "Intambwe")}>
+                {GUIDE_STEPS.map((s, i) => {
+                  const active = i === stepIndex;
+                  return (
+                    <button
+                      key={s.start}
+                      type="button"
+                      onClick={() => seekToStep(i)}
+                      aria-label={`${text("Step", "Intambwe")} ${i + 1}: ${rw ? s.rw : s.en}`}
+                      aria-current={active ? "step" : undefined}
+                      className="group flex h-8 items-center px-1.5"
+                    >
+                      <span
+                        className={`relative block h-1.5 overflow-hidden rounded-full transition-all duration-300 ${
+                          active ? "w-7 bg-white/20" : i < stepIndex ? "w-1.5 bg-white/55" : "w-1.5 bg-white/20 group-hover:bg-white/40"
+                        }`}
+                      >
+                        {active && (
+                          <span
+                            className="absolute inset-y-0 left-0 rounded-full bg-white"
+                            style={{ width: `${Math.round(stepProgress * 100)}%` }}
+                          />
+                        )}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+              <AnimatePresence mode="wait" initial={false}>
+                <motion.p
+                  key={`${lang}-${stepIndex}`}
+                  initial={{ opacity: 0, y: 4 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -4 }}
+                  transition={{ duration: 0.2 }}
+                  className="mt-0.5 text-center text-[13px] font-medium leading-snug text-slate-300"
+                >
+                  <span className="tabular-nums text-slate-500">{stepIndex + 1}/5</span>
+                  <span className="mx-1.5 text-slate-600">·</span>
+                  {rw ? step.rw : step.en}
+                </motion.p>
+              </AnimatePresence>
+            </div>
           </div>
-        ) : null}
-
-        <button
-          type="button"
-          onClick={handleStartPayment}
-          disabled={(!isAuthenticated && !sandboxReviewer) || authLoading}
-          className="mt-5 flex min-h-14 w-full items-center justify-center rounded-2xl bg-primary text-[17px] font-bold text-primary-foreground transition-transform duration-150 ease-out active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-55"
-        >
-          {payLabel} · {formatRwf(amount)}
-        </button>
-
-        <p className="mt-3 text-center text-[13px] leading-snug text-muted-foreground">
-          {rw
-            ? "Ubutumwa buzaza ako kanya. Injiza PIN. Nta karita."
-            : "The message arrives right away. Enter your PIN. No card."}
-        </p>
-
-        {operator ? (
-          <button
-            type="button"
-            onClick={handleCopyUssd}
-            className="mx-auto mt-3 flex items-center gap-1.5 text-[13px] font-semibold text-foreground"
-          >
-            {copiedUssd ? <Check size={14} /> : <Copy size={14} />}
-            <span>
-              {copiedUssd ? tc("copied") : rw ? "Koporora kode" : "Copy pay code"} {operator.ussd}
-            </span>
-          </button>
-        ) : (
-          <button
-            type="button"
-            onClick={handleCopyMerchant}
-            className="mx-auto mt-3 flex items-center gap-1.5 text-[13px] font-semibold text-foreground"
-          >
-            {copiedCode ? <Check size={14} /> : <Copy size={14} />}
-            <span>
-              {copiedCode ? tc("copied") : rw ? "Kode ya MoMo" : "MoMo code"} {merchantCode}
-            </span>
-          </button>
         )}
       </div>
 
+      {/* ── STATUS & HOLOGRAPHIC GREEN CONFIRMATION POP-UP ── */}
       <AnimatePresence>
         {(activeStatus === "prompt_sent" ||
           activeStatus === "polling" ||
@@ -597,14 +1068,18 @@ export const WebMomoCheckout: React.FC<WebMomoCheckoutProps> = ({
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 flex items-end justify-center bg-black/45 p-3 sm:items-center"
+            className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 backdrop-blur-sm p-3 sm:items-center"
           >
             <motion.div
-              initial={{ y: 24, opacity: 0 }}
-              animate={{ y: 0, opacity: 1 }}
-              exit={{ y: 16, opacity: 0 }}
+              initial={{ y: 24, scale: 0.96, opacity: 0 }}
+              animate={{ y: 0, scale: 1, opacity: 1 }}
+              exit={{ y: 16, scale: 0.96, opacity: 0 }}
               transition={{ type: "spring", stiffness: 320, damping: 28 }}
-              className="relative w-full max-w-md rounded-3xl bg-card p-6 text-foreground shadow-2xl"
+              className={`relative w-full max-w-md rounded-3xl p-6 shadow-2xl ${
+                activeStatus === "confirmed"
+                  ? "bg-emerald-950/85 backdrop-blur-2xl border border-emerald-400/50 text-white shadow-[0_0_60px_rgba(16,185,129,0.35)]"
+                  : "bg-card text-foreground border border-border"
+              }`}
             >
               <button
                 type="button"
@@ -615,7 +1090,11 @@ export const WebMomoCheckout: React.FC<WebMomoCheckoutProps> = ({
                     else navigate("/dashboard");
                   }
                 }}
-                className="absolute right-4 top-4 flex h-11 w-11 items-center justify-center rounded-full bg-muted"
+                className={`absolute right-4 top-4 flex h-11 w-11 items-center justify-center rounded-full ${
+                  activeStatus === "confirmed"
+                    ? "bg-white/10 text-white hover:bg-white/20"
+                    : "bg-muted text-foreground"
+                }`}
                 aria-label={rw ? "Funga" : "Close"}
               >
                 <X size={18} />
@@ -623,36 +1102,42 @@ export const WebMomoCheckout: React.FC<WebMomoCheckoutProps> = ({
 
               {activeStatus === "confirmed" ? (
                 <div className="pt-2 text-center">
-                  <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-green-50 text-green-700">
+                  <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-emerald-500/20 border border-emerald-400/50 text-emerald-300 shadow-[0_0_25px_rgba(16,185,129,0.45)]">
                     <CheckCircle2 size={34} />
                   </div>
-                  <h3 className="mt-4 text-2xl font-bold">{tc("success_title")}</h3>
-                  <p className="mt-2 text-sm leading-relaxed text-foreground">{tc("success_desc")}</p>
-                  <p className="mt-3 text-sm font-semibold tabular-nums">{formatRwf(amount)}</p>
+                  <div className="mt-3 inline-flex items-center gap-1 rounded-full bg-emerald-400/15 px-3 py-0.5 text-[11px] font-semibold uppercase tracking-wider text-emerald-300">
+                    <Sparkles size={11} />
+                    {text("Shop Unlocked", "Iduka Rifunguwe")}
+                  </div>
+                  <h3 className="mt-2 text-2xl font-bold text-white">{tc("success_title")}</h3>
+                  <p className="mt-2 text-sm leading-relaxed text-emerald-100/90">{tc("success_desc")}</p>
+                  <p className="mt-3 text-base font-bold tabular-nums text-emerald-300">
+                    {formatRwf(amount)}
+                  </p>
+                  <a
+                    href="sella://subscription-active"
+                    className="mt-5 flex min-h-14 w-full items-center justify-center rounded-2xl bg-[#1A6FFF] hover:bg-[#0B3FCC] text-base font-bold text-white shadow-lg shadow-blue-600/30 active:scale-[0.98]"
+                  >
+                    {rw ? "Fungura porogaramu ya Sella →" : "Open Sella App →"}
+                  </a>
                   <button
                     type="button"
                     onClick={() => {
                       if (onSuccess) onSuccess();
                       else navigate("/dashboard");
                     }}
-                    className="mt-5 flex min-h-14 w-full items-center justify-center rounded-2xl bg-primary text-base font-bold text-primary-foreground active:scale-[0.98]"
+                    className="mt-3 inline-flex min-h-11 items-center justify-center px-4 text-sm font-semibold text-emerald-200 hover:text-white"
                   >
                     {tc("proceed_dashboard")}
                   </button>
-                  <a
-                    href="sella://subscription-active"
-                    className="mt-3 inline-flex min-h-11 items-center justify-center px-4 text-sm font-semibold text-primary underline-offset-4 hover:underline"
-                  >
-                    {rw ? "Fungura porogaramu ya Sella" : "Open Sella App"}
-                  </a>
                 </div>
               ) : activeStatus === "failed" ? (
                 <div className="pt-2 text-center">
-                  <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-rose-50 text-rose-700">
+                  <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-rose-50 dark:bg-rose-500/15 text-rose-700 dark:text-rose-300">
                     <AlertCircle size={34} />
                   </div>
                   <h3 className="mt-4 text-xl font-bold">{tc("failed_title")}</h3>
-                  <p className="mt-2 text-sm leading-relaxed text-rose-800">
+                  <p className="mt-2 text-sm leading-relaxed text-rose-800 dark:text-rose-200">
                     {errorMessage || tc("failed_desc")}
                   </p>
                   <div className="mt-5 grid grid-cols-2 gap-2">
@@ -666,7 +1151,7 @@ export const WebMomoCheckout: React.FC<WebMomoCheckoutProps> = ({
                     <button
                       type="button"
                       onClick={handleStartPayment}
-                      className="min-h-12 rounded-2xl bg-[#FFCC00] text-sm font-bold text-foreground"
+                      className="min-h-12 rounded-2xl bg-[#FFCC00] text-sm font-bold text-slate-950"
                     >
                       {tc("try_again")}
                     </button>
@@ -674,7 +1159,7 @@ export const WebMomoCheckout: React.FC<WebMomoCheckoutProps> = ({
                 </div>
               ) : (
                 <div className="pt-2 text-center">
-                  <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-[#FFCC00] text-foreground">
+                  <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-[#FFCC00] text-slate-950">
                     <Smartphone size={30} />
                   </div>
                   <h3 className="mt-4 text-2xl font-bold">{tc("check_phone_title")}</h3>

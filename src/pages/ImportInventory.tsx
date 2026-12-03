@@ -55,7 +55,7 @@ export default function ImportInventoryPage() {
   const [duplicateMode, setDuplicateMode] = useState<DuplicateMode>("skip");
   const [validated, setValidated] = useState<ValidatedImportRow[]>([]);
   const [progress, setProgress] = useState({ done: 0, total: 0 });
-  const [cancelFlag, setCancelFlag] = useState(false);
+  const cancelRef = useRef(false);
   const [summary, setSummary] = useState<{
     created: number;
     updated: number;
@@ -133,7 +133,7 @@ export default function ImportInventoryPage() {
       );
       if (!ok) return;
     }
-    setCancelFlag(false);
+    cancelRef.current = false;
     setStep("importing");
     setProgress({ done: 0, total: validated.filter((r) => r.action !== "error").length });
     try {
@@ -155,7 +155,7 @@ export default function ImportInventoryPage() {
             min_quantity: input.min_quantity,
             description: input.description,
           }),
-        shouldCancel: () => cancelFlag,
+        shouldCancel: () => cancelRef.current,
         onProgress: (done, total) => setProgress({ done, total }),
       });
       setSummary(result);
@@ -180,8 +180,10 @@ export default function ImportInventoryPage() {
     const a = document.createElement("a");
     a.href = url;
     a.download = "sella-inventory-template.csv";
+    document.body.appendChild(a);
     a.click();
-    URL.revokeObjectURL(url);
+    window.setTimeout(() => a.remove(), 100);
+    window.setTimeout(() => URL.revokeObjectURL(url), 1500);
   };
 
   const previewSlice = validated.filter((r) => r.action !== "skip").slice(0, 40);
@@ -454,7 +456,7 @@ export default function ImportInventoryPage() {
             <p className="font-semibold">
               {en ? "Importing…" : "Birimo kwinjira…"} {progress.done}/{progress.total}
             </p>
-            <Button variant="outline" size="sm" onClick={() => setCancelFlag(true)}>
+            <Button variant="outline" size="sm" onClick={() => { cancelRef.current = true; }}>
               {en ? "Cancel" : "Hagarika"}
             </Button>
           </div>
@@ -465,19 +467,19 @@ export default function ImportInventoryPage() {
             <CheckCircle2 className="mx-auto text-emerald-600" size={36} />
             <p className="font-bold text-lg">{en ? "Import complete" : "Byarangiye"}</p>
             <div className="grid grid-cols-2 gap-2 text-sm">
-              <div className="rounded-xl bg-emerald-50 p-3">
+              <div className="rounded-xl bg-emerald-50 dark:bg-emerald-500/15 p-3">
                 <p className="text-muted-foreground text-xs">{en ? "Created" : "Bishya"}</p>
                 <p className="font-bold text-lg">{summary.created}</p>
               </div>
-              <div className="rounded-xl bg-amber-50 p-3">
+              <div className="rounded-xl bg-amber-50 dark:bg-amber-500/15 p-3">
                 <p className="text-muted-foreground text-xs">{en ? "Updated" : "Byahinduwe"}</p>
                 <p className="font-bold text-lg">{summary.updated}</p>
               </div>
-              <div className="rounded-xl bg-slate-50 p-3">
+              <div className="rounded-xl bg-slate-50 dark:bg-slate-800/70 p-3">
                 <p className="text-muted-foreground text-xs">{en ? "Skipped" : "Byasigaye"}</p>
                 <p className="font-bold text-lg">{summary.skipped}</p>
               </div>
-              <div className="rounded-xl bg-rose-50 p-3">
+              <div className="rounded-xl bg-rose-50 dark:bg-rose-500/15 p-3">
                 <p className="text-muted-foreground text-xs">{en ? "Failed" : "Byanze"}</p>
                 <p className="font-bold text-lg">{summary.failed}</p>
               </div>

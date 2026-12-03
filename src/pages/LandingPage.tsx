@@ -434,44 +434,112 @@ function CountUp({ value }: { value: number }) {
 
 const BADGE_ICONS = [WifiOff, Boxes, KeyRound, MapPin];
 
+const WEEK_BEST = (WEEK_RWF as readonly number[]).indexOf(WEEK_MAX);
+const WEEK_AVG = Math.round(WEEK_TOTAL / WEEK_RWF.length);
+const WEEK_TREND_PCT = Math.round(((WEEK_RWF[WEEK_RWF.length - 1] - WEEK_RWF[0]) / WEEK_RWF[0]) * 100);
+const formatK = (n: number) => `${(n / 1000).toFixed(1)}k`;
+
 function MetricsBand({ copy }: { copy: LandingCopy }) {
   const reduce = useReducedMotion();
+  const m = copy.metrics;
   return (
-    <section aria-labelledby="metrics-title" className="relative border-t border-white/5 bg-[#040816] text-white">
-      <div className="mx-auto grid max-w-6xl gap-10 px-4 py-14 sm:px-6 md:py-20 lg:grid-cols-[1fr_1.1fr] lg:items-center">
-        <div className="space-y-5">
-          <p className="text-xs font-bold uppercase tracking-wider text-[#60A5FA]">{copy.metrics.eyebrow}</p>
-          <h2 id="metrics-title" className={`${DISPLAY} text-2xl font-bold tracking-tight sm:text-3xl`}>
-            {copy.metrics.title}
+    <section aria-labelledby="metrics-title" className="relative overflow-hidden border-t border-white/5 bg-[#040816] text-white">
+      {/* Soft light pooled under the chart */}
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-0"
+        style={{
+          background:
+            "radial-gradient(ellipse 45% 55% at 22% 70%, rgba(26,111,255,0.12) 0%, rgba(4,8,22,0) 70%)",
+        }}
+      />
+      <div className="relative mx-auto grid max-w-6xl gap-4 px-4 py-14 sm:px-6 md:py-20 lg:grid-cols-[1.15fr_1fr] lg:gap-5">
+        <header className="max-w-2xl space-y-3 pb-4 lg:col-span-2 lg:pb-6">
+          <p className="text-xs font-bold uppercase tracking-wider text-[#60A5FA]">{m.eyebrow}</p>
+          <h2 id="metrics-title" className={`${DISPLAY} text-2xl font-bold tracking-tight text-balance sm:text-3xl md:text-4xl`}>
+            {m.title}
           </h2>
-          <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-5">
-            <p className="text-[11px] font-medium uppercase tracking-wider text-slate-400">{copy.metrics.exampleLabel}</p>
-            <p className="mt-2 flex items-baseline gap-2">
-              <span className={`${DISPLAY} text-4xl font-extrabold sm:text-5xl`}>
-                <CountUp value={WEEK_TOTAL} />
-              </span>
-              <span className="text-sm font-semibold text-slate-400">{copy.metrics.collected}</span>
-            </p>
-            <div className="mt-6 flex h-32 items-end gap-2.5 sm:gap-4" aria-hidden>
-              {WEEK_RWF.map((amount, i) => (
-                <div key={i} className="flex h-full flex-1 flex-col items-center justify-end gap-2">
-                  <motion.div
-                    className="w-full origin-bottom rounded-t-md bg-[linear-gradient(180deg,#3B82F6,#1A6FFF)] shadow-[0_0_20px_-4px_rgba(26,111,255,0.7)]"
-                    style={{ height: `${(amount / WEEK_MAX) * 100}%` }}
-                    initial={reduce ? false : { scaleY: 0, opacity: 0.4 }}
-                    whileInView={{ scaleY: 1, opacity: 1 }}
-                    viewport={{ once: true, margin: "-40px" }}
-                    transition={{ ...SPRING, delay: reduce ? 0 : 0.15 + i * 0.09 }}
-                  />
-                  <span className="text-[10px] font-medium text-slate-400">{copy.metrics.days[i]}</span>
-                </div>
+        </header>
+
+        {/* ── Weekly chart card ── */}
+        <figure className="relative flex flex-col rounded-3xl border border-white/10 bg-[linear-gradient(180deg,rgba(255,255,255,0.045),rgba(255,255,255,0.015))] p-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.07)] sm:p-6">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="text-[11px] font-medium uppercase tracking-wider text-slate-400">{m.exampleLabel}</p>
+            <span className="inline-flex items-center gap-1 rounded-full border border-emerald-400/20 bg-emerald-400/10 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-300">
+              <ArrowUp size={11} strokeWidth={2.75} />
+              +{WEEK_TREND_PCT}% <span className="font-medium text-emerald-300/70">{m.trend}</span>
+            </span>
+          </div>
+
+          <p className="mt-3 flex flex-wrap items-baseline gap-x-2 gap-y-1">
+            <span className={`${DISPLAY} text-[2.6rem] font-extrabold leading-none tracking-tight sm:text-6xl`}>
+              <CountUp value={WEEK_TOTAL} />
+            </span>
+            <span className="text-sm font-semibold text-slate-400">{m.collected}</span>
+          </p>
+          <p className="mt-2 text-xs text-slate-500">
+            {m.avgPerDay} <span className="font-semibold tabular-nums text-slate-300">{formatNumber(WEEK_AVG)} RWF</span>
+          </p>
+
+          <figcaption className="sr-only">
+            {m.days.map((d, i) => `${d}: ${formatNumber(WEEK_RWF[i])} RWF`).join(", ")}
+          </figcaption>
+
+          <div className="relative mt-6 flex-1" aria-hidden>
+            {/* Gridlines */}
+            <div className="pointer-events-none absolute inset-x-0 top-6 bottom-7 flex flex-col justify-between">
+              {[0, 1, 2, 3].map((g) => (
+                <span key={g} className="block border-t border-dashed border-white/[0.06]" />
               ))}
             </div>
-          </div>
-        </div>
 
-        <ul className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2">
-          {copy.metrics.badges.map((badge, i) => {
+            <div className="relative flex h-44 items-end gap-2 sm:h-48 sm:gap-4">
+              {WEEK_RWF.map((amount, i) => {
+                const best = i === WEEK_BEST;
+                return (
+                  <div key={i} className="flex h-full min-w-0 flex-1 flex-col items-center justify-end">
+                    <motion.span
+                      className={`mb-1.5 whitespace-nowrap text-[10px] font-semibold tabular-nums sm:text-[11px] ${best ? "text-white" : "text-slate-500"}`}
+                      initial={reduce ? false : { opacity: 0, y: 6 }}
+                      whileInView={{ opacity: 1, y: 0 }}
+                      viewport={{ once: true, margin: "-40px" }}
+                      transition={{ duration: 0.4, delay: reduce ? 0 : 0.45 + i * 0.09 }}
+                    >
+                      {formatK(amount)}
+                    </motion.span>
+                    <div className="relative w-full max-w-[56px] flex-1">
+                      <motion.div
+                        className={`absolute inset-x-0 bottom-0 origin-bottom rounded-[10px] ${
+                          best
+                            ? "bg-[linear-gradient(180deg,#60A5FA_0%,#1A6FFF_55%,#0B3FCC_100%)] shadow-[0_0_28px_-6px_rgba(59,130,246,0.85)]"
+                            : "bg-[linear-gradient(180deg,rgba(59,130,246,0.55),rgba(26,111,255,0.28))]"
+                        }`}
+                        style={{ height: `${(amount / WEEK_MAX) * 100}%` }}
+                        initial={reduce ? false : { scaleY: 0 }}
+                        whileInView={{ scaleY: 1 }}
+                        viewport={{ once: true, margin: "-40px" }}
+                        transition={{ ...SPRING, delay: reduce ? 0 : 0.15 + i * 0.09 }}
+                      >
+                        <span className="absolute inset-x-1.5 top-1 h-px rounded-full bg-white/40" />
+                      </motion.div>
+                    </div>
+                    <span className={`mt-2 truncate text-[10px] font-medium sm:text-[11px] ${best ? "text-[#93C5FD]" : "text-slate-500"}`}>
+                      {m.days[i]}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+          <p className="mt-3 flex items-center gap-1.5 text-[11px] text-slate-500">
+            <span className="h-2 w-2 rounded-full bg-[#3B82F6] shadow-[0_0_8px_rgba(59,130,246,0.9)]" />
+            {m.bestDay}: <span className="font-semibold text-slate-300">{m.days[WEEK_BEST]}</span>
+          </p>
+        </figure>
+
+        {/* ── Trust badges ── */}
+        <ul className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2 lg:auto-rows-fr lg:gap-4">
+          {m.badges.map((badge, i) => {
             const Icon = BADGE_ICONS[i];
             return (
               <motion.li
@@ -480,13 +548,19 @@ function MetricsBand({ copy }: { copy: LandingCopy }) {
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true }}
                 transition={{ ...SPRING, delay: reduce ? 0 : i * 0.08 }}
-                className="rounded-2xl border border-white/10 bg-white/[0.03] p-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]"
+                className="group relative flex items-start gap-4 overflow-hidden rounded-2xl border border-white/10 bg-white/[0.025] p-4 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] transition-colors duration-300 hover:border-[#3B82F6]/35 hover:bg-white/[0.045] min-[420px]:flex-col min-[420px]:gap-0 min-[420px]:rounded-3xl min-[420px]:p-5 sm:p-6"
               >
-                <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#1A6FFF]/15 text-[#60A5FA]">
+                <span
+                  aria-hidden
+                  className="pointer-events-none absolute -right-10 -top-10 h-28 w-28 rounded-full bg-[#1A6FFF]/10 blur-2xl transition-opacity duration-300 group-hover:opacity-100 lg:opacity-60"
+                />
+                <span className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#3B82F6]/25 bg-[linear-gradient(135deg,rgba(59,130,246,0.25),rgba(26,111,255,0.08))] text-[#93C5FD]">
                   <Icon size={18} />
                 </span>
-                <p className="mt-4 text-sm font-bold text-white">{badge.title}</p>
-                <p className="mt-1 text-xs leading-relaxed text-slate-400">{badge.body}</p>
+                <div className="relative min-w-0 min-[420px]:mt-auto min-[420px]:pt-5">
+                  <p className="text-[15px] font-bold text-white">{badge.title}</p>
+                  <p className="mt-1 text-[13px] leading-relaxed text-slate-400">{badge.body}</p>
+                </div>
               </motion.li>
             );
           })}

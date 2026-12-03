@@ -26,8 +26,6 @@ const OPEN_PATHS = new Set([
   "/forgot-password",
   "/reset-password",
   "/install",
-  "/marketplace",
-  "/orders",
 ]);
 
 /** Routes that never require an authenticated+unlocked session. */
@@ -49,8 +47,6 @@ const PUBLIC_PATHS = new Set([
   "/forgot-password",
   "/reset-password",
   "/install",
-  "/marketplace",
-  "/orders",
 ]);
 
 /** Signed-in routes rendered inside AppShell (see App.tsx). */
@@ -59,7 +55,6 @@ const APP_PATHS = [
   "/debts",
   "/sales",
   "/inventory",
-  "/orders-manage",
   "/more",
   "/assistant",
   "/clients",
@@ -86,12 +81,11 @@ export function SubscriptionGuard({ children }: { children: ReactNode }) {
 
   const path = location.pathname;
   const marketing = isMarketingPath(path);
-  const isMarketplace = path === "/marketplace" || path.startsWith("/store/") || path.startsWith("/orders");
   // Unknown paths are not app routes: let them reach the 404 page instead of
   // bouncing to the home screen.
   const isPublic =
-    PUBLIC_PATHS.has(path) || marketing || isMarketplace || !isAppPath(path);
-  const isOpen = OPEN_PATHS.has(path) || marketing || isMarketplace || !isAppPath(path);
+    PUBLIC_PATHS.has(path) || marketing || !isAppPath(path);
+  const isOpen = OPEN_PATHS.has(path) || marketing || !isAppPath(path);
 
   if (isLoading && !isPublic) {
     return (

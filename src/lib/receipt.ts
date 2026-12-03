@@ -144,7 +144,12 @@ async function buildReceiptDoc(data: ReceiptData) {
 export async function downloadReceiptPdf(data: ReceiptData): Promise<string> {
   const filename = `sella-receipt-${data.receiptNumber}.pdf`;
   const doc = await buildReceiptDoc(data);
-  doc.save(filename);
+  if (typeof document !== "undefined") {
+    const { savePdfBlob } = await import("@/lib/sharePdf");
+    savePdfBlob(doc.output("blob"), filename);
+  } else {
+    doc.save(filename);
+  }
   return filename;
 }
 

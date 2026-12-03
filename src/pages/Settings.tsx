@@ -193,7 +193,7 @@ export default function SettingsPage() {
         </div>
 
         {!user && !profile && (
-          <div className="rounded-xl border border-blue-200 bg-blue-50 p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs text-blue-950">
+          <div className="rounded-xl border border-blue-200 dark:border-blue-900 bg-blue-50 dark:bg-blue-950/40 p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs text-blue-950 dark:text-blue-200">
             <div>
               <strong className="font-bold">{ui("Ntiwinjiye:", "Signed out:")}</strong>{" "}
               {ui("Injira ukoresheje telefone cyangwa email kugira ngo uhindure umwirondoro.", "Please sign in with your phone or email to edit your shop profile and settings.")}
@@ -207,6 +207,10 @@ export default function SettingsPage() {
           </div>
         )}
 
+        <AppearanceCard />
+
+        {(user || profile) && (
+          <>
         {/* Profile Card */}
         <div className="sella-list-card p-3.5 sm:p-4 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-border">
@@ -364,8 +368,6 @@ export default function SettingsPage() {
           </Link>
         </div>
 
-        <AppearanceCard />
-
         <ReceiptBrandingEditor />
 
         <EbmSettingsEditor />
@@ -410,6 +412,8 @@ export default function SettingsPage() {
             </Button>
           </div>
         </section>
+          </>
+        )}
       </main>
 
       {/* Confirmation dialog: Radix gives focus trap, Escape and screen-reader semantics. */}

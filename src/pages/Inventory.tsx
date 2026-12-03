@@ -128,6 +128,11 @@ const InventoryPage: React.FC = () => {
   }, [items]);
 
   const [categoryFilter, setCategoryFilter] = useState<string>("all");
+  const [visibleLimit, setVisibleLimit] = useState(60);
+
+  useEffect(() => {
+    setVisibleLimit(60);
+  }, [searchQuery, filter, categoryFilter]);
 
   const filteredItems = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -276,7 +281,11 @@ const InventoryPage: React.FC = () => {
       void hapticLight();
     } catch (err) {
       console.error(err);
-      notify.error(ui("Habaye ikosa mu kongera ikintu", "Could not add the item"));
+      notify.error(
+        err instanceof Error && err.message
+          ? err.message
+          : ui("Habaye ikosa mu kongera ikintu", "Could not add the item")
+      );
     } finally {
       setIsAdding(false);
     }
@@ -520,7 +529,8 @@ const InventoryPage: React.FC = () => {
               />
             </div>
           ) : (
-            filteredItems.map((item) => {
+            <>
+            {filteredItems.slice(0, visibleLimit).map((item) => {
               const pastel = pastelForName(item.item_name);
               const stock = stockTone(item.quantity, item.min_quantity);
               const profit = item.selling_price - item.cost_price;
@@ -634,16 +644,38 @@ const InventoryPage: React.FC = () => {
                     </div>
                   )}
                   {low && (
-                    <div className="px-3.5 py-1.5 bg-amber-400/12 border-t border-amber-200/40 text-xs font-semibold text-amber-900 flex items-center gap-1.5 backdrop-blur-sm">
+                    <div className="px-3.5 py-1.5 bg-amber-400/12 border-t border-amber-200/40 text-xs font-semibold text-amber-900 dark:text-amber-200 flex items-center gap-1.5 backdrop-blur-sm">
                       <AlertTriangle size={12} />
                       {ui(`Ongera stock — hasigaye ${item.quantity}`, `Restock — ${item.quantity} left`)}
                     </div>
                   )}
                 </article>
               );
-            })
+            })}
+            {filteredItems.length > visibleLimit && (
+              <div className="col-span-full pt-2 flex justify-center">
+                <button
+                  type="button"
+                  onClick={() => setVisibleLimit((n) => n + 60)}
+                  className="min-h-11 px-5 rounded-xl border border-border bg-card text-xs font-semibold text-foreground hover:bg-muted/50"
+                >
+                  {ui(
+                    `Erekana ibindi (${filteredItems.length - visibleLimit} bisigaye)`,
+                    `Show more (${filteredItems.length - visibleLimit} remaining)`
+                  )}
+                </button>
+              </div>
+            )}
+            </>
           )}
         </section>
+
+        <p className="text-[11px] text-muted-foreground text-center px-2">
+          {ui(
+            "Ububiko bwigabanya iyo igurisha ryemejwe (ntibujya munsi ya 0). Ibipimo 18 biremewe (pcs, kg, g, tonne, litre, ml, metre, sqm, box, bag, roll, pair, portion, pack, crate, bottle, can, bundle, set).",
+            "Available stock drops automatically on each sale and never goes below zero. All 18+ measurement units are supported."
+          )}
+        </p>
 
         {canWrite && items.length > 0 && (
           <button
@@ -690,10 +722,11 @@ const InventoryPage: React.FC = () => {
             </div>
             <div className="flex-1 overflow-y-auto px-4 py-4 space-y-3">
               <div>
-                <label className="text-xs font-semibold text-muted-foreground">
+                <label htmlFor="inv-add-name" className="text-xs font-semibold text-muted-foreground">
                   {ui("Izina *", "Name *")}
                 </label>
                 <input
+                  id="inv-add-name"
                   className={cn(fieldClass, "mt-1")}
                   placeholder={ui("Urugero: Umuceri 10 kg", "e.g. Rice 10 kg")}
                   value={newName}
@@ -703,10 +736,11 @@ const InventoryPage: React.FC = () => {
               </div>
               <div className="grid grid-cols-2 gap-2.5">
                 <div>
-                  <label className="text-xs font-semibold text-muted-foreground">
+                  <label htmlFor="inv-add-qty" className="text-xs font-semibold text-muted-foreground">
                     {ui("Umubare *", "Quantity *")}
                   </label>
                   <input
+                    id="inv-add-qty"
                     type="number"
                     inputMode="numeric"
                     className={cn(fieldClass, "mt-1")}
@@ -715,10 +749,11 @@ const InventoryPage: React.FC = () => {
                   />
                 </div>
                 <div>
-                  <label className="text-xs font-semibold text-muted-foreground">
+                  <label htmlFor="inv-add-unit" className="text-xs font-semibold text-muted-foreground">
                     {ui("Igipimo", "Unit")}
                   </label>
                   <select
+                    id="inv-add-unit"
                     className={cn(fieldClass, "mt-1")}
                     value={newUnit}
                     onChange={(e) => setNewUnit(e.target.value)}
@@ -733,10 +768,11 @@ const InventoryPage: React.FC = () => {
               </div>
               <div className="grid grid-cols-2 gap-2.5">
                 <div>
-                  <label className="text-xs font-semibold text-muted-foreground">
+                  <label htmlFor="inv-add-sell" className="text-xs font-semibold text-muted-foreground">
                     {ui("Igiciro kugurisha *", "Selling price *")}
                   </label>
                   <input
+                    id="inv-add-sell"
                     type="number"
                     inputMode="decimal"
                     className={cn(fieldClass, "mt-1")}
@@ -745,10 +781,11 @@ const InventoryPage: React.FC = () => {
                   />
                 </div>
                 <div>
-                  <label className="text-xs font-semibold text-muted-foreground">
+                  <label htmlFor="inv-add-cost" className="text-xs font-semibold text-muted-foreground">
                     {ui("Igiciro kurangura *", "Cost price *")}
                   </label>
                   <input
+                    id="inv-add-cost"
                     type="number"
                     inputMode="decimal"
                     className={cn(fieldClass, "mt-1")}

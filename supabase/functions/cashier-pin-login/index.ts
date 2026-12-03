@@ -18,6 +18,22 @@ function normalizeShopCode(raw: string): string {
   return clean;
 }
 
+async function findAuthUserByEmail(
+  sb: ReturnType<typeof adminClient>,
+  email: string
+) {
+  const target = email.toLowerCase();
+  for (let page = 1; page <= 20; page++) {
+    const { data, error } = await sb.auth.admin.listUsers({ page, perPage: 1000 });
+    if (error) break;
+    const users = data?.users || [];
+    const hit = users.find((u) => u.email?.toLowerCase() === target);
+    if (hit) return hit;
+    if (users.length < 1000) break;
+  }
+  return null;
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (req.method !== "POST") return json({ ok: false, error: "Method not allowed" }, 405);
@@ -79,7 +95,7 @@ Deno.serve(async (req) => {
     // 3. The owner roster is required. A missing table or a bad query fails closed.
     const { data: staffRow, error: staffErr } = await sb
       .from("shop_staff")
-      .select("id, status, name, auth_user_id, owner_id")
+      .select("id, status, name, role, auth_user_id, owner_id")
       .ilike("shop_code", cleanCode)
       .eq("phone_normalized", phone)
       .maybeSingle();
@@ -97,10 +113,7 @@ Deno.serve(async (req) => {
     const staffEmail = staffLoginEmail(cleanCode, phone);
     let authUserId = staffRow?.auth_user_id || null;
     if (!authUserId) {
-      const { data: userList } = await sb.auth.admin.listUsers({ page: 1, perPage: 200 });
-      const match = (userList?.users || []).find(
-        (u) => u.email?.toLowerCase() === staffEmail.toLowerCase()
-      );
+      const match = await findAuthUserByEmail(sb, staffEmail);
       authUserId = match?.id || null;
     }
     if (!authUserId) {
@@ -173,7 +186,7 @@ Deno.serve(async (req) => {
         name: staffName,
         phone,
         phone_normalized: phone,
-        role: "cashier",
+        role: staffRow?.role === "manager" ? "manager" : "cashier",
         status: "active",
         shop_code: cleanCode,
         owner_id: profile.user_id,

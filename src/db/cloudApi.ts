@@ -26,7 +26,7 @@ import {
 import { calendarDateKeyInKigali, isWithinLastDaysKigali, resolveSoldAt } from "@/lib/dates";
 import { isNetworkFailure } from "@/lib/network";
 import { enqueueOutbox } from "@/db/outbox";
-import { withReadCache } from "@/db/readCache";
+import { readReadCache, withReadCache, writeReadCache } from "@/db/readCache";
 import { tenantOwnerId } from "@/lib/tenantContext";
 import { requireOwnerPin } from "@/lib/ownerGate";
 import { deleteDebtViaOwnerRpc } from "@/db/deleteDebtCloud";
@@ -480,9 +480,37 @@ export async function createSaleOrder(
     if (!isNetworkFailure(err) && String((err as Error)?.message) !== "offline") {
       throw err instanceof Error ? err : new Error(String(err));
     }
+    let localAdjusted = false;
+    try {
+      const cachedInv = await readReadCache<InventoryItem[]>(ownerKey, "inventory");
+      if (Array.isArray(cachedInv) && cachedInv.length > 0) {
+        const deductedMap = new Map<string, number>();
+        for (const it of normalizedItems) {
+          deductedMap.set(
+            it.inventory_item_id,
+            (deductedMap.get(it.inventory_item_id) || 0) + it.quantity
+          );
+        }
+        const nextInv = cachedInv.map((item) => {
+          const used = deductedMap.get(item.id) || 0;
+          if (!used) return item;
+          localAdjusted = true;
+          return { ...item, quantity: Math.max(0, (item.quantity || 0) - used) };
+        });
+        if (localAdjusted) {
+          await writeReadCache(ownerKey, "inventory", nextInv);
+          if (typeof window !== "undefined") {
+            window.dispatchEvent(new Event("inventoryUpdated"));
+            window.dispatchEvent(new CustomEvent("sella:inventory-updated"));
+          }
+        }
+      }
+    } catch {
+      /* ignore read cache update failures offline */
+    }
     const queued = await enqueueOutbox({
       operation: "create_sale_order",
-      payload,
+      payload: localAdjusted ? { ...payload, local_stock_adjusted: true } : payload,
       idempotency_key: idempotencyKey,
       owner_key: ownerKey,
     });

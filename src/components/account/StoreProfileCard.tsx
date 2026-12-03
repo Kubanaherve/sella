@@ -106,16 +106,6 @@ export const StoreProfileCard: React.FC = () => {
               <span>{shopCode}</span>
               {copiedCode ? <Check size={12} className="text-emerald-500" /> : <Copy size={12} />}
             </button>
-            <Link
-              to={`/store/${shopCode}`}
-              target="_blank"
-              rel="noreferrer"
-              className="text-xs text-primary flex items-center gap-1 hover:underline"
-              title={ui("Reba uko iduka rigaragara ku isoko", "Preview your shop page")}
-            >
-              <span>{ui("Urupapuro rw'iduka", "Shop page")}</span>
-              <ExternalLink size={12} />
-            </Link>
           </div>
         )}
       </div>

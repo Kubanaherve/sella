@@ -127,6 +127,9 @@ const en = {
     title: "Your week, counted to the last franc.",
     exampleLabel: "Example week · Kigali shop",
     collected: "RWF collected",
+    trend: "vs Monday",
+    avgPerDay: "Avg / day",
+    bestDay: "Best day",
     days: ["Mon", "Tue", "Wed", "Thu", "Fri"],
     badges: [
       { title: "Offline-First", body: "Sales save on the phone and sync later." },
@@ -361,6 +364,9 @@ const rw: LandingCopy = {
     title: "Icyumweru cyawe, kibaze kugeza ku franga rya nyuma.",
     exampleLabel: "Urugero rw'icyumweru · iduka ry'i Kigali",
     collected: "RWF yinjiye",
+    trend: "ugereranyije na Mbere",
+    avgPerDay: "Ku munsi",
+    bestDay: "Umunsi mwiza",
     days: ["Mbere", "Kabiri", "Gatatu", "Kane", "Gatanu"],
     badges: [
       { title: "Ikora nta interineti", body: "Ibyagurishijwe bibikwa kuri telefone, bigahuzwa nyuma." },

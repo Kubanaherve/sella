@@ -13,6 +13,7 @@ import { BRAND } from "@/lib/brand";
 import { normalizePhoneE164 } from "@/lib/phone";
 import { getSupabase, hasSupabaseConfig, isCloudMode } from "@/integrations/supabase/client";
 import { isValidEmail, normalizeEmail } from "@/lib/shopIdentity";
+import { parseEdgeError } from "@/lib/edgeError";
 import { BUSINESS_CATEGORIES } from "@/lib/businessCategories";
 import {
   type RememberedAccount,
@@ -102,6 +103,7 @@ const AuthPage = () => {
   const [pinRetryAfter, setPinRetryAfter] = useState(0);
   const [emailOtp, setEmailOtp] = useState("");
   const [emailOtpSent, setEmailOtpSent] = useState(false);
+  const [emailOtpCooldown, setEmailOtpCooldown] = useState(0);
   const [cashierShopCode, setCashierShopCode] = useState("");
   const [cashierName, setCashierName] = useState("");
   const [cashierPhone, setCashierPhone] = useState("");
@@ -130,6 +132,12 @@ const AuthPage = () => {
     const t = window.setTimeout(() => setPinRetryAfter((s) => Math.max(0, s - 1)), 1000);
     return () => window.clearTimeout(t);
   }, [pinRetryAfter]);
+
+  useEffect(() => {
+    if (emailOtpCooldown <= 0) return;
+    const t = window.setTimeout(() => setEmailOtpCooldown((s) => Math.max(0, s - 1)), 1000);
+    return () => window.clearTimeout(t);
+  }, [emailOtpCooldown]);
 
   useEffect(() => {
     const accounts = loadRememberedAccounts();
@@ -301,12 +309,24 @@ const AuthPage = () => {
       // Cloud: send email OTP first — register-shop refuses unverified email
       const sb = getSupabase();
       const { data, error } = await sb.functions.invoke("send-email-otp", {
-        body: { email: normalizeEmail(email) },
+        body: {
+          email: normalizeEmail(email),
+          business_name: businessName.trim(),
+          purpose: "signup",
+        },
       });
-      if (error) throw error;
+      if (error) {
+        const parsed = await parseEdgeError(
+          error,
+          t("Kohereza code byanze", "Could not send verification code")
+        );
+        if (parsed.retryAfterSeconds) setEmailOtpCooldown(parsed.retryAfterSeconds);
+        throw new Error(parsed.message);
+      }
       if (data?.error) throw new Error(data.error);
       setEmailOtp("");
       setEmailOtpSent(true);
+      setEmailOtpCooldown(Number(data?.cooldownSeconds) || 60);
       setStep("email_otp");
       notify.success(
         t("Twakoherereje code kuri email yawe", "We sent a 6-digit code to your email")
@@ -331,7 +351,13 @@ const AuthPage = () => {
         "verify-email-otp",
         { body: { email: emailNorm, otp_code: emailOtp.trim() } }
       );
-      if (verifyErr) throw verifyErr;
+      if (verifyErr) {
+        const parsed = await parseEdgeError(
+          verifyErr,
+          t("Kode ntiyemewe", "Verification code invalid")
+        );
+        throw new Error(parsed.message);
+      }
       if (verifyData?.error) throw new Error(verifyData.error);
 
       const { data, error } = await sb.functions.invoke("register-shop", {
@@ -1119,11 +1145,19 @@ const AuthPage = () => {
           <Button
             variant="outline"
             className="w-full"
-            disabled={isLoading}
+            disabled={isLoading || emailOtpCooldown > 0}
             onClick={() => void registerShop()}
           >
-            {t("Ongera wohereze code", "Resend code")}
+            {emailOtpCooldown > 0
+              ? t(`Tegereza ${emailOtpCooldown}s`, `Resend in ${emailOtpCooldown}s`)
+              : t("Ongera wohereze code", "Resend code")}
           </Button>
+          <p className="text-[11px] text-muted-foreground text-center">
+            {t(
+              "Reba no muri Spam/Junk. Kode irangira mu minota 15.",
+              "Check Spam/Junk too. Codes expire after 15 minutes."
+            )}
+          </p>
         </div>
         <button
           type="button"

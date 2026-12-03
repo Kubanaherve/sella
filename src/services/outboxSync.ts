@@ -7,6 +7,7 @@ import {
   type OutboxItem,
 } from "@/db/outbox";
 import { db } from "@/db/localDb";
+import { clearReadCache } from "@/db/readCache";
 import { asOutboxError, isPermanentStockFailure } from "@/lib/syncErrors";
 import { toast } from "sonner";
 
@@ -44,6 +45,7 @@ async function restoreLocalStock(items: unknown[]): Promise<boolean> {
       }
     }
     if (restored) {
+      window.dispatchEvent(new Event("inventoryUpdated"));
       window.dispatchEvent(new CustomEvent("sella:inventory-updated"));
     }
   } catch (err) {
@@ -117,11 +119,13 @@ export async function syncOutboxNow(): Promise<DrainResult> {
       }
     });
     if (result.synced > 0) {
+      await clearReadCache(owner).catch(() => {});
       toast.success(
         result.synced === 1
           ? "1 offline sale synced"
           : `${result.synced} offline actions synced`
       );
+      window.dispatchEvent(new Event("inventoryUpdated"));
       window.dispatchEvent(new CustomEvent("sella:outbox-synced", { detail: result }));
     }
     if (result.failed > 0) {

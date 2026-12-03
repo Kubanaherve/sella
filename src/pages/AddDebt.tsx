@@ -72,6 +72,11 @@ const NewSalePage: React.FC = () => {
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState<string>("all");
+  const [catalogLimit, setCatalogLimit] = useState(60);
+
+  useEffect(() => {
+    setCatalogLimit(60);
+  }, [query, category, catalogOpen]);
   const [cart, setCart] = useState<CartLine[]>([]);
   const [customerName, setCustomerName] = useState("");
   const [customerPhone, setCustomerPhone] = useState("");
@@ -769,6 +774,12 @@ const NewSalePage: React.FC = () => {
                 </p>
               </div>
             </div>
+            <p className="text-[11px] text-muted-foreground leading-relaxed">
+              {ui(
+                "Kwishyura byose = Paid · Kwishyura igice cyangwa 0 = Ideni ryandikwa ku mukiriya. Nyuma yo kwemeza uhita ukurura resi ya PDF cyangwa ukayohereza kuri WhatsApp.",
+                "Full amount = Paid in full · Less than total or 0 = recorded on Customer Credit (Ideni). Download PDF or share to WhatsApp right after confirming."
+              )}
+            </p>
           </section>
         </main>
       )}
@@ -891,7 +902,8 @@ const NewSalePage: React.FC = () => {
                   </Button>
                 </div>
               ) : (
-                filtered.map((item) => {
+                <>
+                {filtered.slice(0, catalogLimit).map((item) => {
                   const inCart =
                     cart.find((c) => c.id === item.id)?.quantity || 0;
                   const out = item.quantity <= 0;
@@ -935,7 +947,20 @@ const NewSalePage: React.FC = () => {
                       </p>
                     </button>
                   );
-                })
+                })}
+                {filtered.length > catalogLimit && (
+                  <button
+                    type="button"
+                    onClick={() => setCatalogLimit((n) => n + 60)}
+                    className="w-full min-h-11 rounded-2xl border border-border bg-card text-xs font-semibold text-foreground hover:bg-muted/50"
+                  >
+                    {ui(
+                      `Erekana ibindi bicuruzwa (${filtered.length - catalogLimit} bisigaye)`,
+                      `Load more products (${filtered.length - catalogLimit} remaining)`
+                    )}
+                  </button>
+                )}
+                </>
               )}
             </div>
             <div className="p-3 border-t border-border pb-[max(0.75rem,env(safe-area-inset-bottom))]">

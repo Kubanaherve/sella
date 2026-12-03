@@ -1,5 +1,4 @@
 import { lazy, Suspense, useCallback, useEffect, useState, type ReactNode } from "react";
-import { SiteTransition } from "@/components/landing/motionKit";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -28,6 +27,9 @@ const AuthPage = lazy(() => import("./pages/Auth"));
 // see the landing page, and web visitors to it do not need the dashboard.
 const DashboardPage = lazy(() => import("./pages/Dashboard"));
 const LandingPage = lazy(() => import("./pages/LandingPage"));
+const SiteTransition = lazy(() =>
+  import("@/components/landing/motionKit").then((m) => ({ default: m.SiteTransition }))
+);
 
 // Code-split routes loaded on demand
 const LoginPage = lazy(() => import("./pages/Login"));
@@ -69,10 +71,6 @@ const DeleteAccountRequestPage = lazy(() => import("./pages/DeleteAccountRequest
 const MorePage = lazy(() => import("./pages/More"));
 const ReceiptSettingsPage = lazy(() => import("./pages/ReceiptSettings"));
 const AssistantPage = lazy(() => import("./pages/Assistant"));
-const MarketplacePage = lazy(() => import("./pages/Marketplace"));
-const StoreProfilePage = lazy(() => import("./pages/StoreProfile"));
-const CustomerOrdersPage = lazy(() => import("./pages/CustomerOrders"));
-const OrdersPage = lazy(() => import("./pages/Orders"));
 const NotFound = lazy(() => import("./pages/NotFound"));
 
 function PageFallback() {
@@ -166,7 +164,11 @@ const App = () => {
         <BrowserRouter>
           <Analytics />
           <SubscriptionGuard>
-            <SiteTransition />
+            {!isNativeApp() && !isDesktopApp() && (
+              <Suspense fallback={null}>
+                <SiteTransition />
+              </Suspense>
+            )}
             <Suspense fallback={<PageFallback />}>
               <Routes>
                 <Route
@@ -179,15 +181,12 @@ const App = () => {
                     )
                   }
                 />
-                <Route path="/marketplace" element={<MarketplacePage />} />
-                <Route path="/store/:shopCode" element={<StoreProfilePage />} />
-                <Route path="/orders" element={<CustomerOrdersPage />} />
-                <Route path="/orders/:orderId" element={<CustomerOrdersPage />} />
                 <Route path="/app" element={<AuthPage />} />
                 <Route path="/login" element={<LoginPage />} />
                 <Route path="/signup" element={<SignupPage />} />
                 <Route path="/settings" element={<SettingsPage />} />
                 <Route path="/billing" element={<BillingPage />} />
+                <Route path="/subscribe" element={<ErrorBoundary label="subscribe"><SubscribePage /></ErrorBoundary>} />
                 <Route path="/docs" element={<DocumentationPage />} />
                 <Route path="/features" element={<FeaturesPage />} />
                 <Route path="/benefits" element={<BenefitsPage />} />
@@ -210,7 +209,6 @@ const App = () => {
                   <Route path="/debts" element={<ErrorBoundary label="debts"><DebtsPage /></ErrorBoundary>} />
                   <Route path="/sales" element={<ErrorBoundary label="sales"><SalesPage /></ErrorBoundary>} />
                   <Route path="/inventory" element={<ErrorBoundary label="inventory"><InventoryPage /></ErrorBoundary>} />
-                  <Route path="/orders-manage" element={<ErrorBoundary label="orders"><OrdersPage /></ErrorBoundary>} />
                   <Route path="/more" element={<MorePage />} />
                   <Route path="/assistant" element={<ProFeatureGate feature="Ask the Shop"><AssistantPage /></ProFeatureGate>} />
                   <Route path="/clients" element={<ClientsPage />} />
@@ -222,7 +220,6 @@ const App = () => {
                   <Route path="/kitchen" element={<ProFeatureGate feature="Kitchen & recipes"><ErrorBoundary label="kitchen"><KitchenPage /></ErrorBoundary></ProFeatureGate>} />
                   <Route path="/staff" element={<ErrorBoundary label="staff"><StaffManagementPage /></ErrorBoundary>} />
                   <Route path="/sync-conflicts" element={<ErrorBoundary label="sync-conflicts"><SyncConflictsPage /></ErrorBoundary>} />
-                  <Route path="/subscribe" element={<ErrorBoundary label="subscribe"><SubscribePage /></ErrorBoundary>} />
                   <Route path="/billing" element={<BillingPage />} />
                   <Route path="/import-customers" element={<ProFeatureGate feature="Customer import"><ImportCustomersPage /></ProFeatureGate>} />
                   <Route path="/import-inventory" element={<ProFeatureGate feature="Product import"><ImportInventoryPage /></ProFeatureGate>} />

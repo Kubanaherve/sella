@@ -7,6 +7,8 @@ import {
   invoicePdfBlob,
   type InvoiceData,
 } from "@/lib/invoicePdf";
+import { formatDateRw } from "@/lib/kinyarwanda";
+import { savePdfBlob } from "@/lib/sharePdf";
 import { normalizePhoneE164, phoneToWhatsAppDigits } from "@/lib/phone";
 
 export type ReminderStatus =
@@ -107,15 +109,16 @@ export async function prepareDebtReminder(opts: {
         const raw = /^\d{4}-\d{2}-\d{2}$/.test(dueDate)
           ? `${dueDate}T12:00:00`
           : dueDate;
-        dueLabel = new Date(raw).toLocaleDateString(
-          opts.invoice.language === "rw" ? "rw-RW" : "en-GB",
-          {
+        if (opts.invoice.language === "rw") {
+          dueLabel = formatDateRw(new Date(raw), { year: true });
+        } else {
+          dueLabel = new Date(raw).toLocaleDateString("en-GB", {
             weekday: "long",
             day: "numeric",
             month: "short",
             year: "numeric",
-          }
-        );
+          });
+        }
       } catch {
         dueLabel = String(dueDate).slice(0, 10);
       }
@@ -256,12 +259,7 @@ export async function shareDebtReminderNative(prepared: {
 
   // Last resort web: open WhatsApp text + trigger download of PDF in same gesture chain
   try {
-    const url = URL.createObjectURL(prepared.blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = prepared.fileName;
-    a.click();
-    URL.revokeObjectURL(url);
+    savePdfBlob(prepared.blob, prepared.fileName);
     window.open(
       `https://wa.me/${prepared.waDigits}?text=${encodeURIComponent(prepared.message)}`,
       "_blank"

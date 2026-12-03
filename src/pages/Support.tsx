@@ -290,6 +290,64 @@ export default function SupportPage() {
           )}
         </section>
 
+        {/* Self-Serve Troubleshooting Guides */}
+        <section className="bg-white rounded-2xl border border-[#E5E7EB] p-6 sm:p-8 shadow-xs space-y-4">
+          <div className="space-y-1">
+            <h2 className="text-lg font-bold text-[#0F172A]">
+              {lang === "rw"
+                ? "Ibikemurwa ako kanya utahamagaye ubufasha"
+                : "Self-Service Troubleshooting"}
+            </h2>
+            <p className="text-xs text-[#6B7280]">
+              {lang === "rw"
+                ? "Ibisubizo byihuse ku bibazo bikunze kubaho:"
+                : "Quick answers to common everyday questions:"}
+            </p>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs text-[#374151]">
+            <div className="p-3.5 rounded-xl bg-[#FAFAFA] border border-[#E5E7EB] space-y-1">
+              <p className="font-bold text-[#0F172A]">
+                {lang === "rw" ? "1. Kode yo kuri Imeyili ntiragera?" : "1. Didn't receive the Email OTP code?"}
+              </p>
+              <p className="text-[#6B7280] leading-relaxed">
+                {lang === "rw"
+                  ? "Reba muri Spam/Junk cyangwa Promotions. Kode imara iminota 15; nyuma y'amasegonda 60 ushobora kongera kohereza kode nshya."
+                  : "Check Spam/Junk or Promotions. Codes expire after 15 minutes, and you can tap Resend after the 60-second cooldown."}
+              </p>
+            </div>
+            <div className="p-3.5 rounded-xl bg-[#FAFAFA] border border-[#E5E7EB] space-y-1">
+              <p className="font-bold text-[#0F172A]">
+                {lang === "rw" ? "2. Gukurura Resi ya PDF no kuri iPhone / WhatsApp" : "2. Downloading & Sharing PDF Receipts (iPhone / Android)"}
+              </p>
+              <p className="text-[#6B7280] leading-relaxed">
+                {lang === "rw"
+                  ? "Kanda 'Download PDF' cyangwa 'WhatsApp'. Kuri Safari ya iPhone, PDF ifunguka mu idirishya rishya cyangwa muri Files → Downloads; kuri desktop itangira download ikafungura WhatsApp kugira ngo uyihashyire."
+                  : "Tap Download PDF or Share on WhatsApp. On iPhone Safari, check the Share button or Files → Downloads; on desktop browsers without native file share, the PDF downloads automatically so you can attach it in the opened WhatsApp chat."}
+              </p>
+            </div>
+            <div className="p-3.5 rounded-xl bg-[#FAFAFA] border border-[#E5E7EB] space-y-1">
+              <p className="font-bold text-[#0F172A]">
+                {lang === "rw" ? "3. Igurisha ryakozwe nta interineti (Offline)" : "3. Sales Made While Offline"}
+              </p>
+              <p className="text-[#6B7280] leading-relaxed">
+                {lang === "rw"
+                  ? "Ibikorwa byose bibikwa kuri telefone kandi bigahita bijya kuri cloud mu mutekano interineti igarutse. Reba 'Sales zitegereje' niba hari ibyo gusuzuma."
+                  : "Offline sales are safely saved on your device and sync automatically once internet returns without duplicating orders. Check Pending/Conflicts if any item ran out elsewhere."}
+              </p>
+            </div>
+            <div className="p-3.5 rounded-xl bg-[#FAFAFA] border border-[#E5E7EB] space-y-1">
+              <p className="font-bold text-[#0F172A]">
+                {lang === "rw" ? "4. Umukozi yibagiwe PIN ye?" : "4. Cashier PIN Locked or Forgotten?"}
+              </p>
+              <p className="text-[#6B7280] leading-relaxed">
+                {lang === "rw"
+                  ? "Nyir'iduka ashobora guhindura PIN y'umukozi ako kanya muri Abakozi (/staff) agasesa na session ye. Nyir'iduka we ahindura PIN ye kuri /forgot-password."
+                  : "The shop owner can reset any cashier's PIN and sign out old devices in Staff (/staff). Owners reset their own PIN anytime at /forgot-password."}
+              </p>
+            </div>
+          </div>
+        </section>
+
         {/* Helpful Resources Links */}
         <section className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-4 border-t border-[#E5E7EB]">
           <Link

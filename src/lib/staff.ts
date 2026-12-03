@@ -472,10 +472,15 @@ export async function listShopStaff(
     )
     .toArray();
 
-  // If in cloud mode and local is empty, fetch cloud staff
-  if (staffList.length === 0 && isCloudMode() && hasSupabaseConfig() && shopCode) {
+  // In cloud mode, sync live roster from Supabase whenever online (fallback to Dexie offline)
+  if (
+    isCloudMode() &&
+    hasSupabaseConfig() &&
+    shopCode &&
+    (typeof navigator === "undefined" || navigator.onLine !== false)
+  ) {
     const sb = getSupabase();
-    const { data } = await sb
+    const { data, error } = await sb
       .from("shop_staff")
       .select(
         "id, owner_id, shop_code, name, phone, phone_normalized, role, status, last_active_at, session_revoked_at, created_at, updated_at"
@@ -483,8 +488,8 @@ export async function listShopStaff(
       .ilike("shop_code", shopCode)
       .order("created_at", { ascending: false });
 
-    if (data && data.length > 0) {
-      staffList = data.map((d) => ({
+    if (!error && data) {
+      const synced: ShopStaff[] = data.map((d) => ({
         id: d.id,
         profile_id: ownerProfileId,
         owner_id: d.owner_id,
@@ -499,9 +504,10 @@ export async function listShopStaff(
         created_at: d.created_at,
         updated_at: d.updated_at,
       }));
-      for (const s of staffList) {
+      for (const s of synced) {
         await db.staff.put(s);
       }
+      staffList = synced;
     }
   }
 
@@ -555,6 +561,19 @@ export async function addShopStaff(
 
   if (existing) {
     if (existing.status === "deactivated") {
+      if (isCloudMode() && hasSupabaseConfig()) {
+        const sb = getSupabase();
+        const { error: reactivateErr } = await sb
+          .from("shop_staff")
+          .update({
+            status: "active",
+            name: input.name.trim(),
+            role: input.role || "cashier",
+            updated_at: now,
+          })
+          .eq("id", existing.id);
+        if (reactivateErr) throw new Error(reactivateErr.message || "Could not reactivate staff member in cloud");
+      }
       await db.staff.update(existing.id, {
         status: "active",
         name: input.name.trim(),
@@ -580,27 +599,24 @@ export async function addShopStaff(
     updated_at: now,
   };
 
-  await db.staff.add(staff);
-
   if (isCloudMode() && hasSupabaseConfig()) {
-    try {
-      const sb = getSupabase();
-      await sb.from("shop_staff").insert({
-        id: staff.id,
-        shop_code: staff.shop_code,
-        owner_id: ownerProfileId,
-        name: staff.name,
-        phone: staff.phone,
-        phone_normalized: staff.phone_normalized,
-        role: staff.role,
-        status: "active",
-        created_at: now,
-        updated_at: now,
-      });
-    } catch (e) {
-      console.warn("Could not sync new staff member to cloud:", e);
-    }
+    const sb = getSupabase();
+    const { error: insertErr } = await sb.from("shop_staff").insert({
+      id: staff.id,
+      shop_code: staff.shop_code,
+      owner_id: ownerProfileId,
+      name: staff.name,
+      phone: staff.phone,
+      phone_normalized: staff.phone_normalized,
+      role: staff.role,
+      status: "active",
+      created_at: now,
+      updated_at: now,
+    });
+    if (insertErr) throw new Error(insertErr.message || "Could not save staff member to cloud");
   }
+
+  await db.staff.add(staff);
 
   return staff;
 }
@@ -619,28 +635,26 @@ export async function toggleStaffStatus(
       : activeOrStatus === "active"
       ? "active"
       : "deactivated";
+
+  if (isCloudMode() && hasSupabaseConfig()) {
+    const sb = getSupabase();
+    const { error } = await sb
+      .from("shop_staff")
+      .update({
+        status: nextStatus,
+        updated_at: now,
+        ...(nextStatus === "active" ? {} : { session_revoked_at: now }),
+      })
+      .eq("id", staffId);
+    if (error) throw new Error(error.message || "Could not update staff status in cloud");
+  }
+
   await db.staff.update(staffId, {
     status: nextStatus,
     updated_at: now,
     // If deactivated, also revoke active sessions
     ...(nextStatus === "active" ? {} : { session_revoked_at: now }),
   });
-
-  if (isCloudMode() && hasSupabaseConfig()) {
-    try {
-      const sb = getSupabase();
-      await sb
-        .from("shop_staff")
-        .update({
-          status: nextStatus,
-          updated_at: now,
-          ...(nextStatus === "active" ? {} : { session_revoked_at: now }),
-        })
-        .eq("id", staffId);
-    } catch (e) {
-      console.warn("Could not update staff status in cloud:", e);
-    }
-  }
 }
 
 /** Owner resets a cashier's 4-digit PIN */
@@ -759,20 +773,18 @@ export async function resetStaffPin(
 /** Owner immediately revokes all active sessions for this cashier */
 export async function revokeStaffSession(staffId: string): Promise<void> {
   const now = nowIso();
+
+  if (isCloudMode() && hasSupabaseConfig()) {
+    const sb = getSupabase();
+    const { error } = await sb
+      .from("shop_staff")
+      .update({ session_revoked_at: now, updated_at: now })
+      .eq("id", staffId);
+    if (error) throw new Error(error.message || "Could not revoke staff session in cloud");
+  }
+
   await db.staff.update(staffId, {
     session_revoked_at: now,
     updated_at: now,
   });
-
-  if (isCloudMode() && hasSupabaseConfig()) {
-    try {
-      const sb = getSupabase();
-      await sb
-        .from("shop_staff")
-        .update({ session_revoked_at: now, updated_at: now })
-        .eq("id", staffId);
-    } catch (e) {
-      console.warn("Could not revoke staff session in cloud:", e);
-    }
-  }
 }

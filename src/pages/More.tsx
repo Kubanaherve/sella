@@ -56,18 +56,6 @@ const MorePage = () => {
     hide?: boolean;
   }> = [
     {
-      icon: ShoppingBag,
-      label: ui("Komande z'Isoko (Orders)", "Marketplace orders"),
-      hint: ui("Gucunga komande zakiriwe ku isoko", "Manage orders received from the marketplace"),
-      path: "/orders-manage",
-    },
-    {
-      icon: Store,
-      label: ui("Sella Isoko (Marketplace)", "Sella Marketplace"),
-      hint: ui("Kureba isoko rusange ry'abacuruzi", "Browse the shared trader marketplace"),
-      path: "/marketplace",
-    },
-    {
       icon: MessageCircle,
       label: labels.assistantRow,
       hint: labels.assistantHint,
