@@ -298,7 +298,7 @@ function Hero({ copy, native }: { copy: LandingCopy; native: boolean }) {
         className="pointer-events-none absolute inset-0 opacity-[0.07] [background-image:linear-gradient(rgba(255,255,255,0.6)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.6)_1px,transparent_1px)] [background-size:48px_48px] [mask-image:radial-gradient(ellipse_at_center,black_30%,transparent_75%)]"
       />
 
-      <div className="relative mx-auto grid max-w-6xl items-center gap-12 px-4 pb-16 pt-12 sm:px-6 md:pb-24 md:pt-20 lg:min-h-[calc(100svh-4rem)] lg:grid-cols-[1fr_1.05fr] lg:gap-8">
+      <div className="relative mx-auto grid max-w-6xl items-center gap-12 px-4 pb-10 pt-8 sm:px-6 sm:pb-16 sm:pt-12 md:pb-24 md:pt-20 lg:min-h-[calc(100svh-4rem)] lg:grid-cols-[1fr_1.05fr] lg:gap-8">
         <motion.div className="min-w-0 space-y-6" style={reduce ? undefined : { y: copyY, opacity: copyOpacity }}>
           <motion.div {...rise(0)} className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-3 py-1 text-xs font-medium text-slate-200">
             <span className="relative flex h-2 w-2">
@@ -308,7 +308,7 @@ function Hero({ copy, native }: { copy: LandingCopy; native: boolean }) {
             {copy.hero.eyebrow}
           </motion.div>
 
-          <h1 className={`${DISPLAY} max-w-xl text-[2.15rem] font-extrabold leading-[1.08] tracking-[-0.03em] sm:text-5xl lg:text-[3.4rem]`}>
+          <h1 className={`${DISPLAY} max-w-xl text-[2rem] font-extrabold leading-[1.08] min-[400px]:text-[2.15rem] tracking-[-0.03em] sm:text-5xl lg:text-[3.4rem]`}>
             <RevealText text={copy.hero.titleA} immediate delay={0.1} />{" "}
             <RevealText
               text={copy.hero.titleB}
@@ -453,7 +453,7 @@ function MetricsBand({ copy }: { copy: LandingCopy }) {
             "radial-gradient(ellipse 45% 55% at 22% 70%, rgba(26,111,255,0.12) 0%, rgba(4,8,22,0) 70%)",
         }}
       />
-      <div className="relative mx-auto grid max-w-6xl gap-4 px-4 py-14 sm:px-6 md:py-20 lg:grid-cols-[1.15fr_1fr] lg:gap-5">
+      <div className="relative mx-auto grid max-w-6xl gap-4 px-4 py-11 sm:px-6 sm:py-14 md:py-20 lg:grid-cols-[1.15fr_1fr] lg:gap-5">
         <header className="max-w-2xl space-y-3 pb-4 lg:col-span-2 lg:pb-6">
           <p className="text-xs font-bold uppercase tracking-wider text-[#60A5FA]">{m.eyebrow}</p>
           <h2 id="metrics-title" className={`${DISPLAY} text-2xl font-bold tracking-tight text-balance sm:text-3xl md:text-4xl`}>
@@ -587,7 +587,7 @@ function SectionHeading({ eyebrow, title, subtitle, id, dark = false }: { eyebro
       >
         {eyebrow}
       </motion.p>
-      <h2 id={id} className={`${DISPLAY} text-2xl font-bold tracking-tight sm:text-[2.1rem] sm:leading-tight ${dark ? "text-white" : "text-slate-900"}`}>
+      <h2 id={id} className={`${DISPLAY} text-[1.6rem] font-bold leading-tight tracking-tight sm:text-[2.1rem] sm:leading-tight ${dark ? "text-white" : "text-slate-900"}`}>
         <RevealText text={title} />
       </h2>
       {subtitle && (
@@ -660,7 +660,7 @@ function FeatureBento({ copy }: { copy: LandingCopy }) {
   const [stock, ideni, receipt, pin, close, ebm] = copy.features.items;
   const pro = copy.features.pro;
   return (
-    <section id="features" aria-labelledby="features-title" className="scroll-mt-20 bg-[#F8FAFC] py-16 md:py-24">
+    <section id="features" aria-labelledby="features-title" className="scroll-mt-20 bg-[#F8FAFC] py-11 sm:py-16 md:py-24">
       <div className="mx-auto max-w-6xl space-y-12 px-4 sm:px-6">
         <SectionHeading id="features-title" eyebrow={copy.features.eyebrow} title={copy.features.title} subtitle={copy.features.subtitle} />
 
@@ -720,8 +720,8 @@ const STEP_ICONS = [Store, Boxes, Zap];
 function Steps({ copy }: { copy: LandingCopy }) {
   const reduce = useReducedMotion();
   return (
-    <section aria-labelledby="steps-title" className="border-y border-slate-200 bg-white py-16 md:py-20">
-      <div className="mx-auto max-w-6xl space-y-10 px-4 sm:px-6">
+    <section aria-labelledby="steps-title" className="border-y border-slate-200 bg-white py-11 sm:py-16 md:py-20">
+      <div className="mx-auto max-w-6xl space-y-7 px-4 sm:space-y-10 sm:px-6">
         <SectionHeading id="steps-title" eyebrow={copy.steps.eyebrow} title={copy.steps.title} />
         <ol className="relative grid grid-cols-1 gap-4 md:grid-cols-3 md:gap-6">
           <span aria-hidden className="absolute left-[16%] right-[16%] top-7 hidden h-px bg-[linear-gradient(90deg,transparent,#BFD3FF,transparent)] md:block" />
@@ -761,8 +761,8 @@ function Faq({ copy }: { copy: LandingCopy }) {
   const reduce = useReducedMotion();
   const [open, setOpen] = useState<number | null>(0);
   return (
-    <section aria-labelledby="faq-title" className="bg-[#F8FAFC] py-16 md:py-24">
-      <div className="mx-auto max-w-3xl space-y-10 px-4 sm:px-6">
+    <section aria-labelledby="faq-title" className="bg-[#F8FAFC] py-11 sm:py-16 md:py-24">
+      <div className="mx-auto max-w-3xl space-y-7 px-4 sm:space-y-10 sm:px-6">
         <SectionHeading id="faq-title" eyebrow={copy.faq.eyebrow} title={copy.faq.title} />
         <div className="divide-y divide-slate-200 overflow-hidden rounded-3xl border border-slate-200 bg-white">
           {copy.faq.items.map((item, i) => {
@@ -821,7 +821,7 @@ function ClosingCta({ copy }: { copy: LandingCopy }) {
         aria-hidden
         className="pointer-events-none absolute inset-0 bg-[radial-gradient(50%_80%_at_50%_0%,rgba(26,111,255,0.35),transparent_70%)]"
       />
-      <div className="relative mx-auto flex max-w-4xl flex-col items-center gap-5 px-4 py-16 text-center sm:px-6 md:py-20">
+      <div className="relative mx-auto flex max-w-4xl flex-col items-center gap-5 px-4 py-11 text-center sm:px-6 sm:py-16 md:py-20">
         <h2 className={`${DISPLAY} text-2xl font-bold tracking-tight sm:text-4xl`}>{copy.cta.title}</h2>
         <p className="max-w-md text-sm text-slate-300 sm:text-base">{copy.cta.body}</p>
         <Link
@@ -949,8 +949,8 @@ export default function LandingPage() {
   // Smooth in-page anchor scrolling on this page only (CSS honours reduced motion).
   useEffect(() => {
     const root = document.documentElement;
-    root.classList.add("sella-smooth-scroll");
-    return () => root.classList.remove("sella-smooth-scroll");
+    root.classList.add("sella-smooth-scroll", "sella-marketing");
+    return () => root.classList.remove("sella-smooth-scroll", "sella-marketing");
   }, []);
 
   return (
@@ -970,8 +970,8 @@ export default function LandingPage() {
         <Hero copy={copy} native={native} />
         <MetricsBand copy={copy} />
 
-        <section id="story" aria-labelledby="story-title" className="relative scroll-mt-16 bg-[#040816] pt-16 text-white md:pt-24">
-          <div className="mx-auto max-w-6xl space-y-10 px-4 sm:px-6 lg:space-y-0">
+        <section id="story" aria-labelledby="story-title" className="relative scroll-mt-16 bg-[#040816] pt-11 text-white sm:pt-16 md:pt-24">
+          <div className="mx-auto max-w-6xl space-y-7 px-4 sm:space-y-10 sm:px-6 lg:space-y-0">
             <SectionHeading id="story-title" dark eyebrow={copy.story.eyebrow} title={copy.story.title} />
             <StoryScroll copy={copy} />
           </div>
@@ -981,15 +981,15 @@ export default function LandingPage() {
 
         <FeatureBento copy={copy} />
 
-        <section id="demo" aria-labelledby="demo-title" className="scroll-mt-20 bg-white py-16 md:py-24">
+        <section id="demo" aria-labelledby="demo-title" className="scroll-mt-20 bg-white py-11 sm:py-16 md:py-24">
           <div className="mx-auto max-w-6xl space-y-12 px-4 sm:px-6">
             <SectionHeading id="demo-title" eyebrow={copy.workflow.eyebrow} title={copy.workflow.title} subtitle={copy.workflow.subtitle} />
             <WorkflowSwitcher copy={copy} />
           </div>
         </section>
 
-        <section aria-labelledby="gallery-title" className="overflow-hidden border-t border-slate-200 bg-[#F8FAFC] py-16 md:py-24">
-          <div className="mx-auto max-w-6xl space-y-10 px-4 sm:px-6">
+        <section aria-labelledby="gallery-title" className="overflow-hidden border-t border-slate-200 bg-[#F8FAFC] py-11 sm:py-16 md:py-24">
+          <div className="mx-auto max-w-6xl space-y-7 px-4 sm:space-y-10 sm:px-6">
             <SectionHeading id="gallery-title" eyebrow={copy.gallery.eyebrow} title={copy.gallery.title} subtitle={copy.gallery.subtitle} />
             <ScreensGallery copy={copy} />
           </div>
@@ -997,14 +997,14 @@ export default function LandingPage() {
 
         <Steps copy={copy} />
 
-        <section id="pricing" aria-labelledby="pricing-title" className="scroll-mt-20 bg-white py-16 md:py-24">
-          <div className="mx-auto max-w-6xl space-y-10 px-4 sm:px-6">
+        <section id="pricing" aria-labelledby="pricing-title" className="scroll-mt-20 bg-white py-11 sm:py-16 md:py-24">
+          <div className="mx-auto max-w-6xl space-y-7 px-4 sm:space-y-10 sm:px-6">
             <SectionHeading id="pricing-title" eyebrow={copy.pricing.eyebrow} title={copy.pricing.title} subtitle={copy.pricing.subtitle} />
             <PricingCards />
           </div>
         </section>
 
-        <section id="downloads" aria-labelledby="downloads-title" className="scroll-mt-20 border-t border-slate-200 bg-[#F8FAFC] py-16 md:py-24">
+        <section id="downloads" aria-labelledby="downloads-title" className="scroll-mt-20 border-t border-slate-200 bg-[#F8FAFC] py-11 sm:py-16 md:py-24">
           <div className="mx-auto max-w-6xl space-y-12 px-4 sm:px-6">
             <SectionHeading id="downloads-title" eyebrow={copy.downloads.eyebrow} title={copy.downloads.title} subtitle={copy.downloads.subtitle} />
             <DownloadCenter />

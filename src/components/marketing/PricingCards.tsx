@@ -176,10 +176,10 @@ export function PricingCards() {
         </div>
       )}
 
-      <div className="mx-auto grid max-w-4xl grid-cols-1 items-stretch gap-5 md:grid-cols-2">
+      <div className="mx-auto grid max-w-4xl grid-cols-1 items-stretch gap-4 sm:gap-5 md:grid-cols-2">
         {/* ── Normal ── */}
         <article className="flex flex-col rounded-3xl border border-slate-200 bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.04)] sm:p-7">
-          <div className="flex-1 space-y-5">
+          <div className="flex-1 space-y-4 sm:space-y-5">
             <div>
               <h3 className="text-lg font-bold text-slate-900">{pick(TEXT.normalName, lang)}</h3>
               <p className="text-xs text-slate-500">{pick(TEXT.normalTag, lang)}</p>
@@ -191,7 +191,7 @@ export function PricingCards() {
           {!paymentsHidden && (
             <Link
               to={`/subscribe?product=normal&interval=${interval}`}
-              className="mt-7 inline-flex min-h-12 w-full items-center justify-center gap-1.5 rounded-xl border border-slate-300 bg-white text-sm font-bold text-slate-900 transition-colors hover:bg-slate-50"
+              className="mt-5 sm:mt-7 inline-flex min-h-12 w-full items-center justify-center gap-1.5 rounded-xl border border-slate-300 bg-white text-sm font-bold text-slate-900 transition-colors hover:bg-slate-50"
             >
               {pick(TEXT.chooseNormal, lang)}
               <ArrowRight size={15} />
@@ -205,7 +205,7 @@ export function PricingCards() {
             aria-hidden
             className="pointer-events-none absolute -right-16 -top-16 h-48 w-48 rounded-full bg-[radial-gradient(closest-side,rgba(26,111,255,0.45),rgba(26,111,255,0))]"
           />
-          <div className="relative flex-1 space-y-5">
+          <div className="relative flex-1 space-y-4 sm:space-y-5">
             <div className="flex items-start justify-between gap-3">
               <div>
                 <h3 className="text-lg font-bold text-white">{pick(TEXT.proName, lang)}</h3>
@@ -227,7 +227,7 @@ export function PricingCards() {
           {!paymentsHidden && (
             <Link
               to={`/subscribe?product=pro&interval=${interval}`}
-              className="relative mt-7 inline-flex min-h-12 w-full items-center justify-center gap-1.5 rounded-xl bg-[#1A6FFF] text-sm font-bold text-white shadow-[0_10px_30px_-10px_rgba(26,111,255,0.9)] transition-colors hover:bg-[#3B82F6]"
+              className="relative mt-5 sm:mt-7 inline-flex min-h-12 w-full items-center justify-center gap-1.5 rounded-xl bg-[#1A6FFF] text-sm font-bold text-white shadow-[0_10px_30px_-10px_rgba(26,111,255,0.9)] transition-colors hover:bg-[#3B82F6]"
             >
               {pick(TEXT.choosePro, lang)}
               <ArrowRight size={15} />

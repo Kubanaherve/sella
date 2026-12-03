@@ -62,12 +62,11 @@ type IPhoneFrameProps = {
   eager?: boolean;
   /** CSS width the frame renders at, for srcSet selection. */
   sizes?: string;
-  /** Slow zoom-in on the active screen (Ken Burns). */
+  /** @deprecated No-op: zooming cropped the screenshot edges. */
   drift?: boolean;
 };
 
-export function IPhoneFrame({ screens, active, className = "", eager = false, sizes = "(min-width: 640px) 280px, 62vw", drift = false }: IPhoneFrameProps) {
-  const reduce = useReducedMotion();
+export function IPhoneFrame({ screens, active, className = "", eager = false, sizes = "(min-width: 640px) 280px, 62vw" }: IPhoneFrameProps) {
   return (
     <div className={`relative select-none ${className}`}>
       <span aria-hidden className="absolute -left-[3px] top-[18%] h-[5%] w-[3px] rounded-l bg-[#8B9099]" />
@@ -77,8 +76,10 @@ export function IPhoneFrame({ screens, active, className = "", eager = false, si
 
       <div className="relative rounded-[14%/6.6%] bg-[linear-gradient(145deg,#C9CDD3_0%,#6E737C_28%,#2E3138_55%,#8D929A_100%)] p-[1.6%] shadow-[0_40px_80px_-24px_rgba(2,6,23,0.75),0_18px_36px_-18px_rgba(26,111,255,0.35)]">
         <div className="relative rounded-[12.6%/5.9%] bg-black p-[3.2%]">
-          <div className="relative aspect-[9/17.6] overflow-hidden rounded-[10.4%/5%] bg-[#F4F6FA]">
-            <div className="relative z-10 flex h-[7%] items-center justify-between bg-[#F4F6FA] px-[9%] text-[9px] font-semibold text-slate-900 sm:text-[10px]">
+          {/* Height = status bar + the screenshot at its own 1080×1994 ratio, so
+              the capture is never cropped (no object-cover, no zoom). */}
+          <div className="relative flex flex-col overflow-hidden rounded-[10.4%/5%] bg-[#F4F6FA]">
+            <div className="relative z-10 flex aspect-[9/1.25] items-center justify-between bg-[#F4F6FA] px-[9%] text-[8px] font-semibold text-slate-900 min-[400px]:text-[9px] sm:text-[10px]">
               <span className="tabular-nums">9:41</span>
               <span aria-hidden className="flex items-center gap-[3px]">
                 <span className="h-[5px] w-[3px] rounded-[1px] bg-slate-900" />
@@ -90,7 +91,7 @@ export function IPhoneFrame({ screens, active, className = "", eager = false, si
               </span>
             </div>
             <span aria-hidden className="absolute left-1/2 top-[1.4%] z-20 h-[3.6%] w-[31%] -translate-x-1/2 rounded-full bg-black" />
-            <div className="absolute inset-x-0 bottom-0 top-[7%] overflow-hidden">
+            <div className="relative aspect-[1080/1994] w-full overflow-hidden">
               {screens.map((screen) => {
                 const on = screen.key === active;
                 const { src, srcSet } = screenSrc(screen.key);
@@ -107,14 +108,14 @@ export function IPhoneFrame({ screens, active, className = "", eager = false, si
                     loading={eager ? "eager" : "lazy"}
                     decoding="async"
                     draggable={false}
-                    className={`absolute inset-0 h-full w-full object-cover object-top transition-[opacity,transform] duration-[700ms,6000ms] ease-out ${
+                    className={`absolute inset-0 h-full w-full object-contain object-top transition-opacity duration-700 ease-out ${
                       on ? "opacity-100" : "opacity-0"
-                    } ${on && drift && !reduce ? "scale-[1.04]" : "scale-100"}`}
+                    }`}
                   />
                 );
               })}
             </div>
-            <span aria-hidden className="absolute bottom-[1.2%] left-1/2 z-20 h-[0.6%] w-[34%] -translate-x-1/2 rounded-full bg-slate-900/80" />
+            <span aria-hidden className="absolute bottom-[0.8%] left-1/2 z-20 h-[0.5%] w-[34%] -translate-x-1/2 rounded-full bg-slate-900/50" />
           </div>
         </div>
         <span aria-hidden className="pointer-events-none absolute inset-0 rounded-[14%/6.6%] border-l border-t border-white/60" />
@@ -161,7 +162,7 @@ function CalloutPill({ icon, label, tone, index, className, depth }: { icon: Rea
         initial={reduce ? false : { opacity: 0, y: 14, scale: 0.94 }}
         animate={{ opacity: 1, y: 0, scale: 1 }}
         transition={{ ...SPRING, delay: reduce ? 0 : 0.9 + index * 0.16 }}
-        className="flex max-w-[11.5rem] items-center gap-2 rounded-full border border-white/20 bg-[#0A1A44]/70 py-1.5 pl-1.5 pr-3 text-[11px] font-semibold leading-tight text-white shadow-[0_10px_30px_-10px_rgba(2,6,23,0.8),inset_0_1px_0_rgba(255,255,255,0.25)] backdrop-blur-md sm:max-w-none sm:text-xs"
+        className="flex max-w-[200px] items-center gap-2 rounded-full border border-white/20 bg-[#0A1A44]/70 py-1.5 pl-1.5 pr-3 text-[11px] font-semibold leading-tight text-white shadow-[0_10px_30px_-10px_rgba(2,6,23,0.8),inset_0_1px_0_rgba(255,255,255,0.25)] backdrop-blur-md sm:max-w-none sm:text-xs"
       >
         <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full ${PILL_ICON_TONE[tone]}`}>{icon}</span>
         <span className="tabular-nums">{label}</span>
@@ -226,10 +227,10 @@ export function DeviceShowcase({ copy }: { copy: LandingCopy }) {
             </MacBookFrame>
           </motion.div>
           <motion.div
-            className="relative mx-auto w-[min(62vw,240px)] sm:absolute sm:-bottom-6 sm:right-[-2%] sm:mx-0 sm:w-[34%]"
+            className="relative mx-auto w-[min(52vw,205px)] sm:absolute sm:-bottom-6 sm:right-[-2%] sm:mx-0 sm:w-[34%]"
             style={reduce ? undefined : front}
           >
-            <IPhoneFrame screens={phoneScreens} active={HERO_CYCLE[index]} eager sizes="(min-width: 640px) 200px, 62vw" />
+            <IPhoneFrame screens={phoneScreens} active={HERO_CYCLE[index]} eager sizes="(min-width: 640px) 200px, 52vw" />
           </motion.div>
         </motion.div>
       </motion.div>
@@ -357,7 +358,7 @@ export function WorkflowSwitcher({ copy }: { copy: LandingCopy }) {
         </div>
       </div>
 
-      <div className="relative mx-auto w-[min(70vw,280px)]">
+      <div className="relative mx-auto w-[min(56vw,220px)] sm:w-[min(70vw,280px)]">
         <div
           aria-hidden
           className="pointer-events-none absolute inset-[-12%] rounded-full bg-[radial-gradient(closest-side,rgba(26,111,255,0.22),rgba(26,111,255,0))]"
@@ -380,7 +381,7 @@ function StoryStepBlock({ step, index, textRef, copy }: { step: StoryStep; index
   const reduce = useReducedMotion();
   const key = step.key as ScreenKey;
   return (
-    <li className="flex min-h-0 flex-col justify-center py-8 lg:min-h-[78vh] lg:py-0">
+    <li className="flex min-h-0 flex-col justify-center py-5 sm:py-8 lg:min-h-[78vh] lg:py-0">
       <motion.div
         ref={textRef}
         initial={reduce ? false : { opacity: 0, y: 30 }}
@@ -394,8 +395,8 @@ function StoryStepBlock({ step, index, textRef, copy }: { step: StoryStep; index
         <p className="mt-3 text-base leading-relaxed text-slate-300">{step.body}</p>
       </motion.div>
       {/* Phones: each step carries its own screen, no sticky layer */}
-      <div className="mx-auto mt-8 w-[min(64vw,250px)] lg:hidden">
-        <IPhoneFrame screens={[{ key, alt: copy.showcaseAlt[key] }]} active={key} sizes="64vw" />
+      <div className="mx-auto mt-6 w-[min(52vw,205px)] sm:mt-8 sm:w-[min(64vw,250px)] lg:hidden">
+        <IPhoneFrame screens={[{ key, alt: copy.showcaseAlt[key] }]} active={key} sizes="(min-width: 640px) 250px, 52vw" />
       </div>
     </li>
   );
@@ -579,7 +580,7 @@ export function ScreensGallery({ copy }: { copy: LandingCopy }) {
             return (
               <motion.li
                 key={item.key}
-                className="w-[68vw] max-w-[232px] shrink-0 snap-start sm:w-[232px]"
+                className="w-[54vw] max-w-[200px] shrink-0 snap-start sm:w-[232px] sm:max-w-[232px]"
                 initial={reduce ? false : { opacity: 0, y: 24 }}
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true, margin: "-40px" }}

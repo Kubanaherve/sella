@@ -2361,3 +2361,15 @@ html.sella-desktop :focus-visible {
     scroll-behavior: smooth;
   }
 }
+
+/*
+ * Marketing pages (landing, /subscribe) on phones: scale the rem-based type and
+ * spacing down ~9% so sections fit the screen instead of reading like a zoomed
+ * desktop page. Px-sized UI and the in-app screens are unaffected. The user's
+ * own browser font-size setting still scales this (percentage, not px).
+ */
+@media (max-width: 639.98px) {
+  html.sella-marketing {
+    font-size: 90.625%; /* 14.5px at the default 16px */
+  }
+}

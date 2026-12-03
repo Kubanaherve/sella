@@ -557,7 +557,7 @@ export const WebMomoCheckout: React.FC<WebMomoCheckoutProps> = ({
               }}
               transition={{ type: "spring", stiffness: 220, damping: 22 }}
               style={{ transformStyle: "preserve-3d" }}
-              className="relative h-48 sm:h-52 w-full cursor-pointer select-none"
+              className="relative h-44 sm:h-52 w-full cursor-pointer select-none"
               onClick={() => setManualFlipped((v) => !v)}
               title={text("Tap card to flip", "Kanda ikarita uyihindure")}
             >

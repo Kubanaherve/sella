@@ -27,6 +27,7 @@ export default function SubscribePage() {
     const prevBody = body.style.backgroundColor;
     html.style.backgroundColor = GUIDE_EDGE_COLOR;
     body.style.backgroundColor = GUIDE_EDGE_COLOR;
+    html.classList.add("sella-marketing");
 
     let meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
     const created = !meta;
@@ -39,6 +40,7 @@ export default function SubscribePage() {
     meta.content = GUIDE_EDGE_COLOR;
 
     return () => {
+      html.classList.remove("sella-marketing");
       html.style.backgroundColor = prevHtml;
       body.style.backgroundColor = prevBody;
       if (created) meta?.remove();
