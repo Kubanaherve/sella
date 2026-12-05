@@ -121,8 +121,8 @@ const labelSource = {
   addInventoryItem: "Ongeraho ikicuruzwa",
   noInventory: "Nta kicuruzwa kihari",
   totalUnpaid: "Ideni ritarishyurwa",
-  moneyInToday: "Amafaranga yinjiye uyu munsi",
-  moneyInWeek: "Amafaranga yinjiye iki cyumweru",
+  moneyInToday: "Yinjiye",
+  moneyInWeek: "Yinjiye",
   today: "Uyu munsi",
   week: "Icyumweru",
   salesValue: "Agaciro k'ibicuruzwa",
@@ -241,7 +241,7 @@ const labelSource = {
   installHint: "Ongeraho ku screen y'ibanze",
   importRow: "Kuzana abakiriya",
   importHint: "Kuva muri dosiye ya JSON",
-  importInventoryRow: "Kuzana ububiko (CSV/Excel)",
+  importInventoryRow: "Kuzana ububiko",
   importInventoryHint: "Ibicuruzwa byinshi icyarimwe",
   assistantRow: "Ask ChatSella",
   assistantHint: "Baza ChatSella mu Kinyarwanda ku bijyanye na shop yawe",
@@ -346,7 +346,7 @@ const LABELS_EN: Partial<Record<keyof typeof labelSource, unknown>> = {
   installHint: "Add to your home screen",
   importRow: "Import customers",
   importHint: "From a JSON file",
-  importInventoryRow: "Import stock (CSV/Excel)",
+  importInventoryRow: "Import stock",
   importInventoryHint: "Many products at once",
   signOut: "Sign out",
   madeForRwanda: "Sella · made for business in Rwanda",
@@ -467,3 +467,17 @@ export const formatDateTime = (date: Date | string): string => {
   const mm = String(d.getMinutes()).padStart(2, "0");
   return `${formatDate(d)}, ${hh}:${mm}`;
 };
+
+/** Name stored for sales with no named customer. A system record, never shown raw. */
+export const WALK_IN_CLIENT = "Walk-in";
+
+export const isWalkInClient = (name?: string | null): boolean =>
+  !name || name.trim().toLowerCase() === WALK_IN_CLIENT.toLowerCase();
+
+/** "Umukiriya wanyuze" / "Walk-in customer" for the system record, the real name otherwise. */
+export const clientDisplayName = (name?: string | null): string =>
+  isWalkInClient(name)
+    ? getAppLanguage() === "en"
+      ? "Walk-in customer"
+      : "Umukiriya wanyuze"
+    : String(name).trim();

@@ -40,34 +40,34 @@ export function ClosingShiftCard() {
   }, [pro, isCashierMode, load]);
 
   if (isCashierMode) return null;
-  if (!pro) return <ProLockCard feature={ui("Agasanduku k'amafaranga ya buri joro", "End-of-Day Cash Box")} />;
+  if (!pro) return <ProLockCard feature={ui("Gufunga umunsi", "End of day")} />;
 
   const cells = [
     {
       key: "cash",
       icon: Banknote,
-      label: ui("Cash mu gikurura", "Cash in Drawer"),
+      label: ui("Cash", "Cash"),
       value: shift?.cashInDrawer ?? 0,
       tone: "text-foreground",
     },
     {
       key: "momo",
       icon: Smartphone,
-      label: ui("MoMo yakiriwe", "MoMo Collected"),
+      label: ui("MoMo", "MoMo"),
       value: shift?.momoCollected ?? 0,
       tone: "text-foreground",
     },
     {
       key: "ideni",
       icon: HandCoins,
-      label: ui("Ideni rishya ryatanzwe", "New Ideni Given"),
+      label: ui("Ideni rishya", "New Ideni"),
       value: shift?.newIdeniGiven ?? 0,
       tone: "text-rose-700 dark:text-rose-300",
     },
     {
       key: "profit",
       icon: TrendingUp,
-      label: ui("Inyungu nyayo", "Net Profit"),
+      label: ui("Inyungu", "Profit"),
       value: shift?.netProfit ?? 0,
       // Money owed or lost is the only figure that gets a colour.
       tone: (shift?.netProfit ?? 0) < 0 ? "text-rose-700 dark:text-rose-300" : "text-primary",
@@ -75,10 +75,10 @@ export function ClosingShiftCard() {
   ];
 
   return (
-    <section className="glass-card relative rounded-2xl !p-0" aria-label={ui("Agasanduku k'amafaranga ya buri joro", "End-of-Day Cash Box")}>
+    <section className="glass-card relative rounded-2xl !p-0" aria-label={ui("Gufunga umunsi", "End of day")}>
       <div className="relative z-10 flex items-center justify-between gap-2 border-b border-border px-3.5 py-2.5">
         <h2 className="sella-card-title">
-          {ui("Agasanduku k'amafaranga ya buri joro", "End-of-Day Cash Box")}
+          {ui("Gufunga umunsi", "End of day")}
         </h2>
         <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-semibold text-primary">Pro</span>
       </div>
@@ -98,12 +98,6 @@ export function ClosingShiftCard() {
           </div>
         ))}
       </div>
-      <p className="relative z-10 border-t border-border px-3.5 py-2 text-[11px] leading-snug text-muted-foreground">
-        {ui(
-          "Inyungu = igurisha − igiciro cy'ibicuruzwa, nyuma yo kugabanya no gusubiza.",
-          "Profit = sales − cost of goods, after discounts and returns."
-        )}
-      </p>
     </section>
   );
 }

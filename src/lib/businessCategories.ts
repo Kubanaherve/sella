@@ -119,7 +119,7 @@ export const RWANDAN_BUSINESS_CATEGORIES: BusinessCategory[] = [
   {
     id: "supermarkets",
     code: "SUPER",
-    nameRw: "Supermarishe (Supermarkets)",
+    nameRw: "Supermarishe",
     nameEn: "Supermarkets",
     descriptionRw: "Amaduka manini acuruza ibicuruzwa by'ingeri zose ku giciro cy'icyiciro cyo hejuru.",
     descriptionEn: "Large retail stores offering a wide variety of food, beverages, and household products.",
@@ -132,7 +132,7 @@ export const RWANDAN_BUSINESS_CATEGORIES: BusinessCategory[] = [
   {
     id: "minimarkets",
     code: "MINI",
-    nameRw: "Minimarishe (Mini-Markets)",
+    nameRw: "Minimarishe",
     nameEn: "Mini-Markets",
     descriptionRw: "Amaduka yegereye abaturage acuruza ibiribwa n'ibikoresho by'ibanze byo mu rugo.",
     descriptionEn: "Neighborhood convenience stores providing quick access to essential food and home supplies.",
@@ -212,7 +212,7 @@ export const RWANDAN_BUSINESS_CATEGORIES: BusinessCategory[] = [
   {
     id: "beauty_cosmetics",
     code: "BEAUTY",
-    nameRw: "Ubwiza n'Amavuta (Beauty & Cosmetics)",
+    nameRw: "Ubwiza n'Amavuta",
     nameEn: "Beauty & Cosmetics Shops",
     descriptionRw: "Amavuta yo kwisiga, imibavu, ibirungo by'amaso, amavuta y'imisatsi, n'ibikoresho by'isuku.",
     descriptionEn: "Skincare lotions, perfumes, makeup, haircare creams, soaps, and beauty parlor products.",
@@ -236,7 +236,7 @@ export const RWANDAN_BUSINESS_CATEGORIES: BusinessCategory[] = [
   {
     id: "restaurant_food",
     code: "FOOD",
-    nameRw: "Amafunguro & Resitora (Food & Restaurants)",
+    nameRw: "Amafunguro & Resitora",
     nameEn: "Restaurants & Food Businesses",
     descriptionRw: "Amafunguro ateguye, amapaki y'ibiribwa, ibinyobwa bikonje, amasupu na keke.",
     descriptionEn: "Prepared meals, lunch packs, bakery items, snacks, fresh coffee, and takeaway dishes.",
@@ -296,7 +296,7 @@ export const RWANDAN_BUSINESS_CATEGORIES: BusinessCategory[] = [
   {
     id: "household_equipment",
     code: "HOUSE",
-    nameRw: "Ibikoresho byo mu Rugo (Household)",
+    nameRw: "Ibikoresho byo mu Rugo",
     nameEn: "Household Equipment Sellers",
     descriptionRw: "Amasafuriya, amasahani, utuyiko, frigo, gazi zo guteka, n'ibikoresho by'isuku yo mu rugo.",
     descriptionEn: "Cookware pots, dinner plates, gas cookers, blenders, kettles, and house cleaning items.",
@@ -314,7 +314,7 @@ export const RWANDAN_BUSINESS_CATEGORIES: BusinessCategory[] = [
   {
     id: "stationery_bookstore",
     code: "STAT",
-    nameRw: "Papeterie & Ibitabo (Stationery & Books)",
+    nameRw: "Papeterie & Ibitabo",
     nameEn: "Stationery & Bookstores",
     descriptionRw: "Amakaye, amakaramu, impapuro za A4, ibitabo by'amashuri, ibikoresho by'ibiro.",
     descriptionEn: "Notebooks, pens, printing paper (A4), school textbooks, staplers, and office supplies.",
@@ -332,7 +332,7 @@ export const RWANDAN_BUSINESS_CATEGORIES: BusinessCategory[] = [
   {
     id: "wholesale_trade",
     code: "WHOLE",
-    nameRw: "Kuranguza (Wholesale Businesses)",
+    nameRw: "Kuranguza",
     nameEn: "Wholesale Businesses",
     descriptionRw: "Ububiko n'amaduka aranguza ibicuruzwa ku bwinshi ku bacuruzi bato.",
     descriptionEn: "Wholesale warehouses selling bulk cartons, pallets, and sacks to retailers.",
@@ -350,7 +350,7 @@ export const RWANDAN_BUSINESS_CATEGORIES: BusinessCategory[] = [
   {
     id: "retail_general",
     code: "RETAIL",
-    nameRw: "Kudandaza Bisanzwe (Retail Businesses)",
+    nameRw: "Kudandaza Bisanzwe",
     nameEn: "Retail Businesses",
     descriptionRw: "Amaduka asanzwe adandaza ibicuruzwa bitandukanye ku muguzi w'umunsi.",
     descriptionEn: "Standard retail shops catering to walk-in neighborhood consumer demand.",
@@ -362,7 +362,7 @@ export const RWANDAN_BUSINESS_CATEGORIES: BusinessCategory[] = [
   {
     id: "general_merchandise",
     code: "GEN",
-    nameRw: "Ubucuruzi Rusange (General Merchandise)",
+    nameRw: "Ubucuruzi Rusange",
     nameEn: "General Merchandise Traders",
     descriptionRw: "Ubucuruzi buhuza ibintu byinshi bitandukanye: imyenda, ibikoresho, ibiribwa, n'ibindi.",
     descriptionEn: "Multi-category trade dealing in diverse consumer goods under one roof.",

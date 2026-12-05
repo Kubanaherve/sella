@@ -1073,6 +1073,11 @@ background: linear-gradient(
 }
 
 @layer utilities {
+  /* Sticky page headers outside the app shell: clear the notch / Dynamic Island in the native app. */
+  .sella-safe-top {
+    padding-top: max(env(safe-area-inset-top, 0px), var(--sella-safe-top-floor, 0px));
+  }
+
   .text-gradient-gold {
     background: linear-gradient(135deg, hsl(24 90% 48%), hsl(175 66% 28%));
     -webkit-background-clip: text;

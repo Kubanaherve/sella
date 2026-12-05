@@ -313,10 +313,10 @@ const InventoryPage: React.FC = () => {
                       notify.error(ui("PIN y'umuyobozi sibyo", "Wrong owner PIN"));
                       return;
                     }
-                    notify.success(ui("Muvuye muri Cashier Mode (Ububiko bwose buragaragara)", "Left Cashier Mode (all stock visible)"));
+                    notify.success(ui("Byose biragaragara", "Everything is visible"));
                   } else {
                     enterCashierMode();
-                    notify.info(ui("Mwinjiye muri Cashier Mode (Margin n'ibiciro byo kurangura bihishwe)", "Entered Cashier Mode (margins and cost prices hidden)"));
+                    notify.info(ui("Inyungu n'ibiciro byo kurangura byahishwe", "Profit and cost prices hidden"));
                   }
                 })();
               }}
@@ -335,17 +335,6 @@ const InventoryPage: React.FC = () => {
                 {isCashierMode ? "Cashier" : "Owner"}
               </span>
             </button>
-            {canWrite && !isCashierMode && (
-              <button
-                type="button"
-                onClick={() => navigate("/import-inventory")}
-                className="sella-btn-glass h-11 min-w-11 px-2.5 rounded-xl text-xs flex items-center justify-center gap-1.5"
-                aria-label={ui("Kuzana ibicuruzwa (CSV / Excel)", "Import items (CSV / Excel)")}
-              >
-                <Upload size={16} aria-hidden="true" />
-                <span className="hidden sm:inline">CSV</span>
-              </button>
-            )}
             <button
               type="button"
               onClick={() => setShowAddForm(true)}
@@ -442,7 +431,7 @@ const InventoryPage: React.FC = () => {
               />
               <input
                 type="search"
-                placeholder={ui("Shakisha izina, SKU, icyiciro…", "Search name, SKU, category…")}
+                placeholder={ui("Shakisha", "Search")}
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 className="sella-input-glass pl-10 pr-10"
@@ -465,7 +454,7 @@ const InventoryPage: React.FC = () => {
                   ["all", ui("Byose", "All")],
                   ["low", ui("Bike", "Low")],
                   ["ok", ui("Bihagije", "OK")],
-                  ["slow", ui("Bidagurishwa (iminsi 30+)", "Slow movers (30+ days)")],
+                  ["slow", ui("Bitagurwa", "Slow")],
                 ] as const
               ).map(([key, label]) => (
                 <button

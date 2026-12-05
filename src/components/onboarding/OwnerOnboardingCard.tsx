@@ -1,21 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import {
-  CheckCircle2,
-  Circle,
-  Copy,
-  Check,
-  Package,
-  ShoppingCart,
-  Users,
-  BookOpen,
-  X,
-  ArrowRight,
-  Sparkles,
-} from "lucide-react";
+import { Package, ShoppingCart, Users, X, ArrowRight, Sparkles } from "lucide-react";
 import { ui } from "@/lib/uiLang";
-import { toast } from "sonner";
-import { cn } from "@/lib/utils";
 
 interface OwnerOnboardingCardProps {
   shopKey: string;
@@ -54,7 +40,6 @@ export function OwnerOnboardingCard({
 }: OwnerOnboardingCardProps) {
   const navigate = useNavigate();
   const [dismissed, setDismissed] = useState(() => isOnboardingDismissed(shopKey));
-  const [copiedCode, setCopiedCode] = useState(false);
 
   const steps = [
     {
@@ -103,7 +88,7 @@ export function OwnerOnboardingCard({
     {
       id: "staff",
       done: hasStaff,
-      title: ui("Ongeraho abakozi (si ngombwa)", "Add cashiers (optional)"),
+      title: ui("Ongeraho abakozi", "Add cashiers"),
       doneTitle: ui("Abakozi", "Cashiers"),
       desc: ui(
         "Bacuruza gusa — ibindi bikomeza kuba ibyawe.",
@@ -127,121 +112,49 @@ export function OwnerOnboardingCard({
     setDismissed(true);
   };
 
-  const copyCode = async () => {
-    if (!shopCode) return;
-    try {
-      await navigator.clipboard.writeText(shopCode);
-      setCopiedCode(true);
-      toast.success(ui("Shop Code yakoporowe!", "Shop Code copied!"));
-      window.setTimeout(() => setCopiedCode(false), 2000);
-    } catch {
-      /* ignore */
-    }
-  };
+  // One thing at a time: only the next open step is shown.
+  const next = steps.find((step) => !step.done);
+  if (!next) return null;
+  const NextIcon = next.icon;
 
   return (
     <section
-      aria-label={ui("Intambwe zo gutangira", "Getting started checklist")}
+      aria-label={ui("Intambwe zo gutangira", "Getting started")}
       className="sella-group sella-card-enter !border-primary/20"
     >
-      <div className="space-y-2.5 px-3.5 pb-3 pt-3">
-        <div className="flex items-center justify-between gap-2">
-          <div className="min-w-0">
-            <p className="sella-overline !text-primary">
-              {ui(
-                `Gutangira · ${completedCount}/${steps.length}`,
-                `Quick setup · ${completedCount}/${steps.length}`
-              )}
-            </p>
-            <h2 className="sella-section-title mt-0.5">
-              {ui("Tangira mu minota 2", "Set up in 2 minutes")}
-            </h2>
-          </div>
-
-          <div className="flex items-center gap-1 shrink-0">
-            {shopCode && (
-              <button
-                type="button"
-                onClick={() => void copyCode()}
-                className="!min-h-8 h-8 px-2 rounded-lg bg-muted text-[11px] font-mono font-semibold text-primary hidden min-[360px]:inline-flex items-center gap-1"
-                title={ui("Koporora Shop Code", "Copy Shop Code")}
-              >
-                <span>{shopCode}</span>
-                {copiedCode ? <Check size={12} className="text-emerald-600" /> : <Copy size={12} />}
-              </button>
-            )}
-            <button
-              type="button"
-              onClick={handleDismiss}
-              className="!min-h-8 h-8 w-8 rounded-lg text-muted-foreground hover:text-foreground inline-flex items-center justify-center"
-              aria-label={ui("Hisha ubufasha bwo gutangira", "Hide setup guide")}
-              title={ui("Hisha", "Skip setup")}
-            >
-              <X size={16} />
-            </button>
-          </div>
+      <div className="flex items-center gap-3 px-3.5 py-3">
+        <span className="sella-row-icon">
+          <NextIcon size={17} />
+        </span>
+        <div className="min-w-0 flex-1">
+          <p className="sella-overline !text-primary">
+            {ui(`Gutangira · ${completedCount}/${steps.length}`, `Setup · ${completedCount}/${steps.length}`)}
+          </p>
+          <p className="sella-card-title truncate">{next.title}</p>
         </div>
-
-        {/* Progress bar */}
-        <div className="h-1 w-full rounded-full bg-muted overflow-hidden">
-          <div
-            className="h-full bg-primary transition-all duration-300"
-            style={{ width: `${Math.round((completedCount / steps.length) * 100)}%` }}
-          />
-        </div>
-
-        {/* Finished steps: one quiet line, so the open step stands out */}
-        {completedCount > 0 && (
-          <ul className="flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-muted-foreground">
-            {steps
-              .filter((step) => step.done)
-              .map((step) => (
-                <li key={step.id} className="inline-flex items-center gap-1">
-                  <CheckCircle2 size={13} className="shrink-0 text-emerald-600" />
-                  {step.doneTitle}
-                </li>
-              ))}
-          </ul>
-        )}
+        <button
+          type="button"
+          onClick={next.onAction}
+          className="!min-h-9 h-9 shrink-0 inline-flex items-center gap-1 rounded-xl bg-primary px-3 text-xs font-semibold text-primary-foreground active:scale-95"
+        >
+          <span className="max-w-[6.5rem] truncate">{next.actionLabel}</span>
+          <ArrowRight size={13} />
+        </button>
+        <button
+          type="button"
+          onClick={handleDismiss}
+          className="-mr-1.5 !min-h-9 h-9 w-8 shrink-0 rounded-lg text-muted-foreground inline-flex items-center justify-center"
+          aria-label={ui("Hisha", "Hide setup")}
+        >
+          <X size={16} />
+        </button>
       </div>
-
-      {steps
-        .filter((step) => !step.done)
-        .map((step) => (
-          <div key={step.id} className="flex items-start gap-2.5 px-3.5 py-3">
-            <Circle size={16} className="text-muted-foreground/70 shrink-0 mt-0.5" />
-            <div className="min-w-0 flex-1">
-              <p className="sella-card-title !text-[13px]">{step.title}</p>
-              <p className="sella-caption mt-0.5">{step.desc}</p>
-              {step.secondaryLabel && step.onSecondary && (
-                <button
-                  type="button"
-                  onClick={step.onSecondary}
-                  className="!min-h-7 mt-1 text-xs font-medium text-primary"
-                >
-                  {step.secondaryLabel}
-                </button>
-              )}
-            </div>
-            <button
-              type="button"
-              onClick={step.onAction}
-              className="!min-h-8 h-8 shrink-0 inline-flex items-center gap-1 rounded-lg bg-primary px-2.5 text-xs font-medium text-primary-foreground hover:bg-primary/90"
-            >
-              <span className="max-w-[7.5rem] truncate">{step.actionLabel}</span>
-              <ArrowRight size={12} />
-            </button>
-          </div>
-        ))}
-
-      <button
-        type="button"
-        onClick={() => navigate("/docs")}
-        className="flex w-full items-center gap-1.5 px-3.5 !min-h-10 text-xs font-medium text-primary"
-      >
-        <BookOpen size={13} />
-        <span>{ui("Ubufasha", "Help guide")}</span>
-      </button>
+      <div className="h-[3px] w-full bg-muted" aria-hidden>
+        <div
+          className="h-full bg-primary transition-all duration-300"
+          style={{ width: `${Math.round((completedCount / steps.length) * 100)}%` }}
+        />
+      </div>
     </section>
   );
 }

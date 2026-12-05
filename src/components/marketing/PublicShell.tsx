@@ -25,7 +25,7 @@ export function PublicShell({ children }: { children: ReactNode }) {
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-3 focus:top-3 focus:z-50 focus:bg-white focus:px-3 focus:py-2">
         {lang === "rw" ? "Simbuka ku birimo" : "Skip to content"}
       </a>
-      <header className="sticky top-0 z-30 border-b border-[#E6E6E6] bg-white">
+      <header className="sella-safe-top sticky top-0 z-30 border-b border-[#E6E6E6] bg-white">
         <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-2 px-4">
           <Link to="/" className="flex shrink-0 items-center gap-2" aria-label="Sella">
             <BrandMark variant="icon" size="sm" framed={false} />

@@ -17,7 +17,11 @@ import {
   BellRing,
   ChefHat,
   Languages,
+  UserCog,
+  LifeBuoy,
+  Lock,
 } from "lucide-react";
+import { version as appVersion } from "../../package.json";
 import { PageHeader } from "@/components/PageHeader";
 import { useAuth } from "@/contexts/AuthContext";
 import { isNativeApp, showWebOnlyTools } from "@/lib/platform";
@@ -83,31 +87,30 @@ const MorePage = () => {
     onClick?: () => void;
     danger?: boolean;
     hide?: boolean;
-    group?: "shop" | "account" | "admin" | "exit";
+    badge?: string;
+    group?: "shop" | "account" | "help" | "admin" | "exit";
   }> = [
     {
       icon: MessageCircle,
       label: labels.assistantRow,
-      hint: labels.assistantHint,
       path: "/assistant",
       group: "shop",
     },
     {
       icon: Users,
       label: labels.clientsRow,
-      hint: labels.clientsHint,
       path: "/clients",
       group: "shop",
     },
     {
       icon: ChefHat,
-      label: ui("Igikoni n'ibisobanuro (Pro)", "Kitchen & recipes (Pro)"),
-      hint: ui("Sitoki igabanuka yonyine iyo igiryo kigurishijwe", "Stock comes off by itself when a dish sells"),
+      label: ui("Igikoni n'ibisobanuro", "Kitchen & recipes"),
+      badge: "Pro",
       path: "/kitchen",
       group: "shop",
     },
     {
-      icon: Users,
+      icon: UserCog,
       label: t("STAF-001"),
       path: "/staff",
       group: "shop",
@@ -115,14 +118,12 @@ const MorePage = () => {
     {
       icon: AlertTriangle,
       label: ui("Igurisha ritegereje", "Pending sales"),
-      hint: ui("Ibitumvikana byo gusuzuma", "Conflicts to review"),
       path: "/sync-conflicts",
       group: "shop",
     },
     {
       icon: Bell,
       label: labels.inboxRow,
-      hint: labels.inboxHint,
       path: "/inbox",
       group: "account",
     },
@@ -137,14 +138,12 @@ const MorePage = () => {
     {
       icon: UserCircle,
       label: labels.accountRow,
-      hint: labels.accountHint,
       path: "/account",
       group: "account",
     },
     {
       icon: FileText,
       label: labels.receiptRow,
-      hint: labels.receiptHint,
       path: "/receipt-settings",
       group: "account",
     },
@@ -167,7 +166,6 @@ const MorePage = () => {
     {
       icon: Download,
       label: labels.importInventoryRow,
-      hint: labels.importInventoryHint,
       path: "/import-inventory",
       group: "shop",
       hide: !canWrite,
@@ -189,11 +187,22 @@ const MorePage = () => {
     {
       icon: BellRing,
       label: ui("Amatangazo ya konti", "Account notifications"),
-      hint: ui("Ifatabuguzi, kwishyura no kumenyeshwa kuri telefoni", "Billing, payments and phone alerts"),
       path: "/notifications",
       group: "account",
       // Billing notifications come from the cloud account only.
       hide: mode !== "cloud",
+    },
+    {
+      icon: LifeBuoy,
+      label: ui("Ubufasha", "Help & support"),
+      path: "/support",
+      group: "help",
+    },
+    {
+      icon: Lock,
+      label: ui("Ibanga n'amategeko", "Privacy & terms"),
+      path: "/privacy",
+      group: "help",
     },
     {
       icon: LogOut,
@@ -211,6 +220,7 @@ const MorePage = () => {
   const sections: Array<{ key: string; title?: string }> = [
     { key: "shop", title: ui("Iduka", "Shop") },
     { key: "account", title: ui("Konti", "Account") },
+    { key: "help" },
     { key: "admin", title: "Admin" },
     { key: "exit" },
   ];
@@ -241,6 +251,11 @@ const MorePage = () => {
           </span>
           {row.hint && <span className="sella-caption block truncate">{row.hint}</span>}
         </span>
+        {row.badge && (
+          <span className="shrink-0 rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-semibold text-primary">
+            {row.badge}
+          </span>
+        )}
         {!row.danger && <ChevronRight size={16} className="text-muted-foreground/70 shrink-0" />}
       </button>
     );
@@ -256,11 +271,9 @@ const MorePage = () => {
             <BrandMark variant="icon" size="sm" />
             <div className="min-w-0 flex-1">
               <p className="sella-card-title truncate">{shopName}</p>
-              <p className="sella-caption truncate">
-                {shopCode && <span className="font-mono font-medium text-primary">{shopCode}</span>}
-                {shopCode && mode === "cloud" ? " · " : ""}
-                {mode === "cloud" ? accessLabel(subscription) : ""}
-              </p>
+              {shopCode && (
+                <p className="sella-caption truncate font-mono font-medium !text-primary">{shopCode}</p>
+              )}
             </div>
           </div>
           <LanguageRow />
@@ -282,7 +295,7 @@ const MorePage = () => {
         })}
 
         <p className="text-center text-[11px] text-muted-foreground pb-2">
-          {labels.madeForRwanda}
+          {labels.madeForRwanda} · v{appVersion}
         </p>
       </div>
     </div>

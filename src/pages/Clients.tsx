@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { UserPlus, Phone, User, Trash2 } from "lucide-react";
+import { UserPlus, Phone, User, Trash2, Plus, X } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
 import { EmptyState } from "@/components/EmptyState";
 import { ListPageSkeleton } from "@/components/ListPageSkeleton";
@@ -17,6 +17,7 @@ import { WriteGate } from "@/components/WriteGate";
 import { toast } from "sonner";
 import { userErrorMessage } from "@/lib/userError";
 import { ui } from "@/lib/uiLang";
+import { isWalkInClient } from "@/lib/kinyarwanda";
 
 interface Client {
   id: string;
@@ -32,12 +33,14 @@ const ClientsPage = () => {
   const [isSaving, setIsSaving] = useState(false);
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
+  const [formOpen, setFormOpen] = useState(false);
 
   const fetchClients = async () => {
     try {
       const data = await listClients();
       setClients(
-        data.map((c) => ({
+        // "Walk-in" is the system record behind unnamed sales; not a customer to manage.
+        data.filter((c) => !isWalkInClient(c.name)).map((c) => ({
           id: c.id,
           name: c.name,
           phone: c.phone,
@@ -58,7 +61,7 @@ const ClientsPage = () => {
 
   const handleSave = async () => {
     if (!canWrite) {
-      toast.error(ui("Subscription yarangiye — jya kuri Billing wishyure", "Your plan has ended — open Billing to pay and edit customers"));
+      toast.error(ui("Ifatabuguzi ryarangiye. Ishyura kugira ngo uhindure abakiriya.", "Your plan has ended. Pay to edit customers."));
       return;
     }
     if (!name.trim()) {
@@ -86,6 +89,7 @@ const ClientsPage = () => {
 
       setName("");
       setPhone("");
+      setFormOpen(false);
       fetchClients();
     } catch (error) {
       console.error("Save error:", error);
@@ -95,11 +99,13 @@ const ClientsPage = () => {
     }
   };
 
-  const handleDelete = async (clientId: string) => {
+  const handleDelete = async (client: Client) => {
     if (!canWrite) {
-      toast.error("Subscription yarangiye — jya kuri Billing wishyure to delete");
+      toast.error(ui("Ifatabuguzi ryarangiye. Ishyura kugira ngo usibe.", "Your plan has ended. Pay to delete."));
       return;
     }
+    if (!window.confirm(ui(`Gusiba ${client.name}?`, `Delete ${client.name}?`))) return;
+    const clientId = client.id;
     try {
       await deleteClient(clientId);
       toast.success(ui("Umukiriya yasibwe", "Customer deleted"));
@@ -114,39 +120,53 @@ const ClientsPage = () => {
     <div className="sella-page">
       <PageHeader
         title={ui("Abakiriya", "Customers")}
-        subtitle={ui("Andika no kubika amakuru y'abakiriya", "Keep your customers' details")}
         backTo="/more"
+        right={
+          canWrite && !formOpen && clients.length > 0 ? (
+            <Button size="sm" className="h-10 rounded-xl px-3" onClick={() => setFormOpen(true)}>
+              <Plus size={16} className="mr-1" />
+              {ui("Ongeraho", "Add")}
+            </Button>
+          ) : undefined
+        }
       />
 
       <main className="sella-page-body sella-clients-layout">
         {!canWrite && <WriteGate actionLabel={ui("Kongeraho cyangwa guhindura abakiriya", "Add or edit customers")} />}
-        {/* Add Client Form */}
-        <div className="sella-list-card p-4 sm:p-5 animate-fade-in">
-          <h2 className="text-sm font-bold mb-4 flex items-center gap-2">
-            <UserPlus size={18} className="text-primary" />
-            {ui("Ongeraho Umukiriya", "Add customer")}
-          </h2>
+        {/* Add form: closed until asked for, so the list leads. */}
+        {formOpen && (
+        <div className="sella-list-card p-4 animate-fade-in">
+          <div className="mb-3 flex items-center justify-between gap-2">
+            <h2 className="sella-card-title">{ui("Umukiriya mushya", "New customer")}</h2>
+            <button
+              type="button"
+              onClick={() => setFormOpen(false)}
+              aria-label={ui("Funga", "Close")}
+              className="flex h-9 w-9 items-center justify-center rounded-xl text-muted-foreground active:bg-muted"
+            >
+              <X size={18} />
+            </button>
+          </div>
 
-          <div className="space-y-4">
+          <div className="space-y-3">
             <div>
-              <Label htmlFor="name" className="text-sm font-medium mb-1.5 block">
-                <User size={14} className="inline mr-1" />
-                {ui("Izina ry'umukiriya *", "Customer name *")}
+              <Label htmlFor="name" className="mb-1.5 block text-xs font-medium text-muted-foreground">
+                {ui("Izina", "Name")}
               </Label>
               <Input
                 id="name"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                placeholder={ui("Andika izina...", "Enter name...")}
+                placeholder={ui("Urugero: Mukamana", "e.g. Mukamana")}
+                autoFocus
                 className="bg-white/70 dark:bg-white/5 border-border dark:border-white/10 input-glow text-base h-11"
                 autoComplete="off"
               />
             </div>
 
             <div>
-              <Label htmlFor="phone" className="text-sm font-medium mb-1.5 block">
-                <Phone size={14} className="inline mr-1" />
-                {ui("Numero ya Telefone", "Phone number")}
+              <Label htmlFor="phone" className="mb-1.5 block text-xs font-medium text-muted-foreground">
+                {ui("Telefone (si ngombwa)", "Phone (optional)")}
               </Label>
               <Input
                 id="phone"
@@ -170,18 +190,21 @@ const ClientsPage = () => {
               ) : (
                 <>
                   <UserPlus size={18} className="mr-2" />
-                  {ui("Emeza", "Confirm")}
+                  {ui("Bika", "Save")}
                 </>
               )}
             </Button>
           </div>
         </div>
+        )}
 
         {/* Clients List */}
         <div className="space-y-3">
-          <h2 className="text-sm font-semibold text-muted-foreground">
-            {ui("Abakiriya bose", "All customers")} ({clients.length})
-          </h2>
+          {clients.length > 0 && (
+            <h2 className="sella-overline">
+              {ui("Abakiriya", "Customers")} · {clients.length}
+            </h2>
+          )}
 
           {isLoading ? (
             <ListPageSkeleton rows={4} />
@@ -189,7 +212,9 @@ const ClientsPage = () => {
             <EmptyState
               icon={User}
               title={ui("Nta mukiriya uhari", "No customers yet")}
-              description={ui("Ongeraho umukiriya wa mbere hejuru kugira ngo utangire.", "Add your first customer above to get started.")}
+              description={ui("Abakiriya bongerwaho iyo ugurishije ku izina ryabo.", "Customers are added when you sell under their name.")}
+              actionLabel={canWrite ? ui("Ongeraho umukiriya", "Add customer") : undefined}
+              onAction={canWrite ? () => setFormOpen(true) : undefined}
             />
           ) : (
             <div className="space-y-2">
@@ -216,7 +241,8 @@ const ClientsPage = () => {
                     </div>
                   </div>
                   <button
-                    onClick={() => handleDelete(client.id)}
+                    onClick={() => handleDelete(client)}
+                    aria-label={ui(`Siba ${client.name}`, `Delete ${client.name}`)}
                     className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive"
                     title={ui("Siba", "Delete")}
                   >

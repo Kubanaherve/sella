@@ -77,7 +77,7 @@ export default function SupportPage() {
   return (
     <div className="min-h-screen bg-[#FAFAFA] text-[#111827] font-sans antialiased selection:bg-[#0F172A] selection:text-white">
       {/* Top Header */}
-      <header className="sticky top-0 z-30 border-b border-[#E5E7EB] bg-white/95 backdrop-blur-md">
+      <header className="sella-safe-top sticky top-0 z-30 border-b border-[#E5E7EB] bg-white/95 backdrop-blur-md">
         <div className="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
           <Link
             to="/"

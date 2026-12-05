@@ -124,7 +124,7 @@ function Navbar({ copy, lang, native }: { copy: LandingCopy; lang: LandingLang; 
 
   return (
     <header
-      className={`sticky top-0 z-50 border-b backdrop-blur-xl transition-[background-color,border-color,box-shadow] duration-500 ${
+      className={`sella-safe-top sticky top-0 z-50 border-b backdrop-blur-xl transition-[background-color,border-color,box-shadow] duration-500 ${
         scrolled
           ? "border-white/10 bg-[#040816]/85 shadow-[0_10px_30px_-20px_rgba(0,0,0,0.9)]"
           : "border-transparent bg-[#040816]/40"

@@ -1,3 +1,4 @@
+import { isWalkInClient } from "@/lib/kinyarwanda";
 import { getSupabase } from "@/integrations/supabase/client";
 import { buildClosingShift, type ClosingShift } from "@/lib/closingShift";
 import { normalizePhoneE164 } from "@/lib/phone";
@@ -1122,7 +1123,7 @@ export async function getDashboardStats() {
   const [{ data: debts }, { data: clients }, { data: sales }, { data: inventory }, { data: payments }, refundsRes] =
     await Promise.all([
       sb().from("debts").select("*").eq("user_id", user_id),
-      sb().from("clients").select("id").eq("user_id", user_id),
+      sb().from("clients").select("id, name").eq("user_id", user_id),
       sb().from("sales").select("*").eq("user_id", user_id),
       sb().from("inventory_items").select("*").eq("user_id", user_id),
       sb().from("payments").select("*").eq("user_id", user_id),
@@ -1181,7 +1182,8 @@ export async function getDashboardStats() {
 
   return {
     totalUnpaid,
-    totalCustomers: (clients || []).length,
+    // The "Walk-in" record behind unnamed sales is not a customer.
+    totalCustomers: (clients || []).filter((c) => !isWalkInClient(c.name)).length,
     /** @deprecated alias of moneyCollected — goal progress uses money in hand */
     totalSales: moneyCollected,
     salesVolume,

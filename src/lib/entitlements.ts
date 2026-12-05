@@ -1,4 +1,5 @@
 import { getAppLanguage } from "@/lib/appLanguage";
+import { formatDate as formatAppDate } from "@/lib/kinyarwanda";
 import {
   PLAN_AMOUNT_RWF,
   PLAN_LIMITS,
@@ -157,11 +158,8 @@ export function accessLabel(sub: SubscriptionSnapshot | null, now = new Date()):
 
 function formatDate(iso: string | null): string {
   if (!iso) return "—";
-  return new Date(iso).toLocaleDateString("en-RW", {
-    year: "numeric",
-    month: "short",
-    day: "numeric",
-  });
+  // "6 Ukuboza 2027" in Kinyarwanda, "6 Dec 2027" in English.
+  return formatAppDate(iso) || "—";
 }
 
 export function computeNextPeriodEnd(params: {

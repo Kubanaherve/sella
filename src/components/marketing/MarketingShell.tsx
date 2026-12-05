@@ -40,7 +40,7 @@ export function MarketingShell({ children }: { children: ReactNode }) {
       <div className="liquid-orb liquid-orb--blue w-[500px] h-[500px] -top-32 -left-32" aria-hidden="true" />
       <div className="liquid-orb liquid-orb--cyan w-[420px] h-[420px] top-[28%] -right-40" aria-hidden="true" />
 
-      <header className="sticky top-0 z-50 border-b border-slate-200/80 dark:border-white/10 bg-white/80 dark:bg-slate-950/70 backdrop-blur-xl">
+      <header className="sella-safe-top sticky top-0 z-50 border-b border-slate-200/80 dark:border-white/10 bg-white/80 dark:bg-slate-950/70 backdrop-blur-xl">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
           <Link to="/" className="flex items-center gap-2 min-w-0" onClick={() => setOpen(false)}>
             <BrandMark variant="icon" size="sm" framed={false} />

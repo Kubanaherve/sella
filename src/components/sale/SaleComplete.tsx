@@ -108,7 +108,7 @@ export function SaleComplete({ data: saleData, onClose }: Props) {
       setPreviewBlob(blob);
       setPreviewUrl(URL.createObjectURL(blob));
     } catch {
-      notify.error(ui("Ntibashoboye gutegura preview", "Could not prepare the preview"));
+      notify.error(ui("Ntibyashobotse kuyitegura", "Could not prepare the preview"));
       setPdfPreviewOpen(false);
     } finally {
       setPreviewLoading(false);
@@ -439,7 +439,7 @@ export function SaleComplete({ data: saleData, onClose }: Props) {
       <GlassDocPreviewModal
         open={pdfPreviewOpen}
         onClose={closePreview}
-        title={ui("Preview ya resi", "Receipt preview")}
+        title={ui("Reba resi", "Receipt preview")}
         subtitle={ui("Uko PDF izagaragara ku telephone yawe", "How the PDF looks on your phone")}
         pdfUrl={previewUrl}
         loading={previewLoading}

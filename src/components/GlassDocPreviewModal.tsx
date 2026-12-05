@@ -175,7 +175,7 @@ export function GlassDocPreviewModal({
             {showLoader ? (
               <div className="flex flex-col items-center justify-center gap-2 py-10 text-primary">
                 <Loader2 className="animate-spin" size={22} />
-                <p className="text-xs font-medium">{ui("Gutegura preview…", "Preparing preview…")}</p>
+                <p className="text-xs font-medium">{ui("Gutegura…", "Preparing preview…")}</p>
               </div>
             ) : pages.length > 0 ? (
               <div
@@ -208,7 +208,7 @@ export function GlassDocPreviewModal({
               </div>
             ) : (
               <div className="p-4 text-center text-sm text-muted-foreground">
-                {ui("Nta preview iboneka", "No preview available")}
+                {ui("Nta kigaragara", "No preview available")}
               </div>
             )}
           </div>

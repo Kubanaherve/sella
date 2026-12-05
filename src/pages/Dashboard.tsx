@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import { labels, formatCurrency, formatDateRw } from "@/lib/kinyarwanda";
+import { labels, formatCurrency } from "@/lib/kinyarwanda";
 import {
   buildDebtAlerts,
   notifyDebtAlerts,
@@ -10,10 +10,6 @@ import {
 import { useAuth } from "@/contexts/AuthContext";
 import { getDashboardStats, listActiveDebts, listRecentSales } from "@/db/api";
 import {
-  Plus,
-  List,
-  TrendingUp,
-  Package,
   Bell,
   ChevronRight,
   ArrowUpRight,
@@ -301,56 +297,9 @@ const DashboardPage = () => {
   const periodDebt = period === "today" ? stats.todayDebt : stats.weekDebt;
   const moneyParts = formatMoneyParts(periodMoney);
 
-  const language = useAppLanguage();
-  const dateLabel = useMemo(() => {
-    const now = new Date();
-    if (period === "week") {
-      const start = new Date(now);
-      start.setDate(start.getDate() - 6);
-      const fmt = (date: Date) =>
-        language === "rw"
-          ? formatDateRw(date)
-          : date.toLocaleDateString("en-GB", { day: "numeric", month: "short" });
-      return `${fmt(start)} – ${fmt(now)}`;
-    }
-    if (language === "rw") return formatDateRw(now, { weekday: true });
-    const options =
-      { weekday: "short" as const, day: "numeric" as const, month: "short" as const };
-    return now.toLocaleDateString("en-GB", options);
-  }, [period, language]);
-
+  useAppLanguage();
   const greeting = greetingForHour(hourInKigali());
 
-  const shortcuts = [
-    {
-      icon: Plus,
-      label: labels.newSale,
-      path: "/new-sale",
-      tone: "bg-card border border-slate-200/80 dark:border-white/10 text-foreground",
-      iconTone: "bg-primary/10 text-primary",
-    },
-    {
-      icon: List,
-      label: labels.debtList,
-      path: "/debts",
-      tone: "bg-card border border-slate-200/80 dark:border-white/10 text-foreground",
-      iconTone: "bg-primary/10 text-primary",
-    },
-    {
-      icon: TrendingUp,
-      label: labels.salesTab,
-      path: "/sales",
-      tone: "bg-card border border-slate-200/80 dark:border-white/10 text-foreground",
-      iconTone: "bg-primary/10 text-primary",
-    },
-    {
-      icon: Package,
-      label: labels.stockShort,
-      path: "/inventory",
-      tone: "bg-card border border-slate-200/80 dark:border-white/10 text-foreground",
-      iconTone: "bg-primary/10 text-primary",
-    },
-  ];
 
   return (
     <div className="sella-page">
@@ -365,7 +314,6 @@ const DashboardPage = () => {
             </p>
             <p className="sella-caption truncate">
               {shopName || BRAND.name}
-              {shopCode ? ` · ${shopCode}` : ""}
             </p>
           </div>
         </div>
@@ -413,15 +361,6 @@ const DashboardPage = () => {
                   {hasProFeatures(subscription) ? ui("Pro irakora", "Pro Active") : accessLabel(subscription)}
                 </span>
               </div>
-              <p className="text-neutral-500 dark:text-neutral-400">
-                {hasProFeatures(subscription)
-                  ? isNativeApp()
-                    ? ui("Ibya Pro byose bifunguye · Kanda urebe konti", "All Pro tools unlocked · Tap to view your account")
-                    : ui("Ibya Pro byose bifunguye · Kanda ucunge Billing", "All Pro tools unlocked · Tap to manage Billing")
-                  : isNativeApp()
-                  ? ui("Kanda urebe uko konti ihagaze", "Tap to view account status")
-                  : ui("Zamura kuri Pro ukoresheje MTN Mobile Money", "Upgrade to Pro with MTN Mobile Money")}
-              </p>
             </div>
             <ChevronRight className="w-4 h-4 text-neutral-400 shrink-0" />
           </button>
@@ -454,10 +393,9 @@ const DashboardPage = () => {
               >
                 <div className="relative z-10">
                   <div className="flex items-center justify-between gap-3">
-                    <span className="inline-flex min-w-0 items-center gap-1.5">
-                      <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#5AC8FA] shadow-[0_0_8px_#5AC8FA]" />
-                      <span className="truncate text-xs font-medium text-white/85">{shopName || BRAND.name}</span>
-                    </span>
+                    <p id="dash-money-label" className="min-w-0 truncate text-xs font-medium text-white/80">
+                      {period === "today" ? labels.moneyInToday : labels.moneyInWeek}
+                    </p>
                     <div
                       className="inline-flex shrink-0 rounded-full border border-white/15 bg-white/10 p-0.5 backdrop-blur-md"
                       role="group"
@@ -483,16 +421,12 @@ const DashboardPage = () => {
                     </div>
                   </div>
 
-                  <p id="dash-money-label" className="mt-4 text-xs font-medium text-white/75">
-                    {period === "today" ? labels.moneyInToday : labels.moneyInWeek}
-                  </p>
-                  <p className="mt-1 flex items-baseline gap-2 leading-none">
+                  <p className="mt-3 flex items-baseline gap-2 leading-none">
                     <span className="sella-dash-figure text-[1.875rem] font-semibold tracking-tight text-white tabular-nums min-[360px]:text-[2rem] sm:text-[2.5rem]">
                       {moneyParts.main}
                     </span>
                     <span className="text-sm font-semibold text-white/70">{moneyParts.suffix}</span>
                   </p>
-                  <p className="mt-1.5 text-[11px] text-white/60">{dateLabel}</p>
 
                   {periodSales + periodDebt > 0 && (
                     <div className="mt-3 h-1 overflow-hidden rounded-full bg-white/15" aria-hidden>
@@ -521,38 +455,6 @@ const DashboardPage = () => {
                   </dl>
                 </div>
               </section>
-
-              {/* Shortcuts: phones only; the desktop sidebar already has them */}
-              <div className="sella-dash-shortcuts" style={{ order: 3 }}>
-                <div className="sella-section-head">
-                  <p className="sella-overline">{labels.quickActions}</p>
-                  <button
-                    type="button"
-                    className="sella-section-link"
-                    onClick={() => navigate("/more")}
-                  >
-                    {labels.more} <ChevronRight size={12} />
-                  </button>
-                </div>
-                <div className="grid grid-cols-4 gap-3">
-                  {shortcuts.map((item) => (
-                    <button
-                      key={item.path}
-                      type="button"
-                      onClick={() => {
-                        void hapticLight();
-                        navigate(item.path);
-                      }}
-                      className="flex min-w-0 flex-col items-center gap-1.5 transition-transform active:scale-[0.96]"
-                    >
-                      <div className={cn("flex h-[52px] w-full max-w-[64px] items-center justify-center rounded-2xl", item.tone, item.iconTone)}>
-                        <item.icon size={20} strokeWidth={2.1} />
-                      </div>
-                      <span className="w-full text-center text-[11px] font-medium leading-tight text-foreground line-clamp-2">{item.label}</span>
-                    </button>
-                  ))}
-                </div>
-              </div>
 
               {/* Recent sales: real rows from the sales book */}
               <section className="sella-stat !p-0" style={{ order: 5 }} aria-labelledby="dash-recent">
@@ -628,6 +530,7 @@ const DashboardPage = () => {
               </div>
 
               {/* Collect next: biggest open Ideni first */}
+              {collect.length > 0 && (
               <section className="sella-stat !p-0" style={{ order: 4 }} aria-labelledby="dash-collect">
                 <div className="flex items-center justify-between gap-2 border-b border-border px-3.5 py-1.5">
                   <h2 id="dash-collect" className="sella-card-title flex items-center gap-2">
@@ -642,11 +545,7 @@ const DashboardPage = () => {
                     {ui("Amadeni", "Debts")} <ChevronRight size={12} />
                   </button>
                 </div>
-                {collect.length === 0 ? (
-                  <p className="px-4 py-5 text-center text-xs text-muted-foreground">
-                    {ui("Nta deni rifunguye. Byiza cyane!", "No open Ideni. Nicely done!")}
-                  </p>
-                ) : (
+                {(
                   <ul className="divide-y divide-border">
                     {collect.map((row) => {
                       const days = daysSince(row.created_at);
@@ -676,6 +575,7 @@ const DashboardPage = () => {
                   </ul>
                 )}
               </section>
+              )}
 
               <div style={{ order: 6 }}>
                 <ClosingShiftCard />

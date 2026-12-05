@@ -1,3 +1,4 @@
+import { isWalkInClient } from "@/lib/kinyarwanda";
 import { db, newId, nowIso } from "./localDb";
 import { buildClosingShift, type ClosingShift } from "@/lib/closingShift";
 import type {
@@ -1148,7 +1149,8 @@ export async function getDashboardStats() {
 
   return {
     totalUnpaid: toRwf(totalUnpaid),
-    totalCustomers: clients.length,
+    // The "Walk-in" record behind unnamed sales is not a customer.
+    totalCustomers: clients.filter((c) => !isWalkInClient(c.name)).length,
     totalSales: moneyCollected,
     salesVolume,
     moneyCollected,

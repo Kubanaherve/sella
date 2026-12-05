@@ -1,35 +1,16 @@
 import { Link } from "react-router-dom";
-import { ArrowLeft, FileText, CheckCircle2 } from "lucide-react";
+import { CheckCircle2 } from "lucide-react";
 import { COMPANY } from "@/lib/company";
-import { BrandMark } from "@/components/BrandMark";
+import { LegalHeader } from "@/components/LegalHeader";
 
 export default function LegalTermsPage() {
   return (
     <div className="min-h-screen bg-[#FAFAFA] text-[#111827] font-sans antialiased selection:bg-[#0F172A] selection:text-white">
       {/* Top Header */}
-      <header className="sticky top-0 z-30 border-b border-[#E5E7EB] bg-white/95 backdrop-blur-md">
-        <div className="max-w-4xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
-          <Link
-            to="/"
-            className="inline-flex items-center gap-2 text-xs font-semibold text-[#6B7280] hover:text-[#111827] transition-colors"
-          >
-            <ArrowLeft size={16} />
-            <span>Back to Sella</span>
-          </Link>
+      <LegalHeader title="Terms of Service" />
 
-          <div className="flex items-center gap-2">
-            <BrandMark variant="icon" size="xs" framed={false} />
-            <span className="font-bold text-sm text-[#0F172A]">Terms of Service</span>
-          </div>
-        </div>
-      </header>
-
-      <main className="max-w-4xl mx-auto px-4 sm:px-6 py-12 space-y-8">
+      <main className="max-w-4xl mx-auto px-4 sm:px-6 py-8 space-y-6">
         <div className="space-y-3">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-[#E5E7EB] bg-white text-xs font-semibold text-[#0F172A]">
-            <FileText size={14} className="text-[#0F172A]" />
-            <span>Commercial SaaS Terms of Agreement</span>
-          </div>
           <h1 className="text-3xl sm:text-4xl font-bold tracking-tight text-[#0F172A]">
             Terms of Service
           </h1>

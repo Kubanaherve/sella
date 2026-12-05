@@ -97,7 +97,7 @@ export default function CustomerOrdersPage() {
       />
 
       {/* Top Bar */}
-      <header className="sticky top-0 z-40 border-b border-slate-200/80 dark:border-white/10 bg-white/80 dark:bg-slate-950/80 backdrop-blur-xl">
+      <header className="sella-safe-top sticky top-0 z-40 border-b border-slate-200/80 dark:border-white/10 bg-white/80 dark:bg-slate-950/80 backdrop-blur-xl">
         <div className="max-w-4xl mx-auto px-4 h-14 flex items-center justify-between">
           <Link
             to="/marketplace"

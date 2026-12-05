@@ -376,7 +376,7 @@ const DebtsPage = () => {
       setPreviewBlob(blob);
       setPreviewPdfUrl(URL.createObjectURL(blob));
     } catch {
-      notify.error(ui("Habaye ikosa mu gutegura preview", "Could not prepare preview"));
+      notify.error(ui("Habaye ikosa mu kuyitegura", "Could not prepare preview"));
       setPdfPreview(null);
     } finally {
       setPreviewLoading(false);
@@ -396,7 +396,7 @@ const DebtsPage = () => {
       setPreviewBlob(blob);
       setPreviewPdfUrl(URL.createObjectURL(blob));
     } catch {
-      notify.error(ui("Habaye ikosa mu gutegura preview", "Could not prepare preview"));
+      notify.error(ui("Habaye ikosa mu kuyitegura", "Could not prepare preview"));
       setClientInvoicePreview(false);
     } finally {
       setPreviewLoading(false);
@@ -564,7 +564,7 @@ const DebtsPage = () => {
         setReminderStatus("fallback");
         setReminderError(
           ui(
-            "PDF n'ubutumwa biri ready. Kanda « Ohereza PDF kuri WhatsApp ».",
+            "PDF n'ubutumwa byateguwe. Kanda « Ohereza PDF kuri WhatsApp ».",
             "The PDF and message are ready. Tap “Send PDF to Client”."
           )
         );
@@ -612,7 +612,7 @@ const DebtsPage = () => {
     } catch (e) {
       console.error(e);
       setReminderStatus("fallback");
-      setReminderError(ui("Gusangira byanze. Gerageza Share cyangwa Fungura PDF.", "Sharing failed. Try Share or Open PDF."));
+      setReminderError(ui("Gusangira byanze. Ongera ugerageze cyangwa fungura PDF.", "Sharing failed. Try Share or Open PDF."));
     }
   };
 
@@ -753,6 +753,9 @@ const DebtsPage = () => {
   // Full ledger total — not just the currently paginated slice
   const totalUnpaid = ledgerTotal;
 
+  // Nothing owed and no search typed: search and the PDF statement would be empty noise.
+  const noDebtsAtAll = !loading && customers.length === 0 && !searchQuery.trim();
+
   // ── Render ─────────────────────────────────────────────────────────────────
   return (
     <div className="sella-page">
@@ -761,6 +764,7 @@ const DebtsPage = () => {
         hideBack
         right={
           <div className="flex items-center gap-2">
+            {!noDebtsAtAll && (
             <Button
               onClick={() => void openPdfPreview()}
               disabled={isDownloading}
@@ -772,6 +776,7 @@ const DebtsPage = () => {
               <FileText size={14} />
               <span className="hidden min-[380px]:inline">PDF</span>
             </Button>
+            )}
             <Button
               onClick={() => navigate("/new-sale")}
               size="sm"
@@ -791,16 +796,7 @@ const DebtsPage = () => {
         onScroll={handleScroll}
       >
         {!canWrite && <WriteGate actionLabel={ui("Kwishyura cyangwa gusiba ideni", "Paying or deleting a debt")} />}
-        <div className="sella-debts-toolbar flex flex-col gap-4">
-        <Input
-          value={searchQuery}
-          onChange={e => setSearchQuery(e.target.value)}
-          placeholder={labels.search + "..."}
-          aria-label={labels.search}
-          type="search"
-          className="pl-3 h-11 rounded-xl bg-card border-slate-200/80 dark:border-white/10"
-        />
-
+        <div className="sella-debts-toolbar flex flex-col gap-3">
         <div className="glass-card-dark relative rounded-2xl !py-3 flex items-center justify-between">
           <div className="relative z-10">
             <p className="text-xs font-medium text-white/75">{labels.totalDebt}</p>
@@ -819,6 +815,17 @@ const DebtsPage = () => {
             </div>
           </div>
         </div>
+
+        {!noDebtsAtAll && (
+          <Input
+            value={searchQuery}
+            onChange={e => setSearchQuery(e.target.value)}
+            placeholder={labels.search + "..."}
+            aria-label={labels.search}
+            type="search"
+            className="pl-3 h-11 rounded-xl bg-card border-slate-200/80 dark:border-white/10"
+          />
+        )}
         </div>
 
         {loading && customers.length === 0 ? (
@@ -827,7 +834,7 @@ const DebtsPage = () => {
           <EmptyState
             icon={List}
             title={labels.noDebts}
-            description={ui("Kora igurisha rishya (credit) kugira ngo utangire gukurikirana ideni.", "Record a new credit sale to start tracking Ideni.")}
+            description={ui("Iyo ugurishije ku ideni, rigaragara hano.", "Sales on credit show up here.")}
             actionLabel={labels.newSale}
             onAction={() => navigate("/new-sale")}
           />
@@ -1154,7 +1161,7 @@ const DebtsPage = () => {
       <GlassDocPreviewModal
         open={!!selectedCustomer && clientInvoicePreview}
         onClose={closeInvoicePreview}
-        title={ui("Preview ya Invoice", "Invoice preview")}
+        title={ui("Reba fagitire", "Invoice preview")}
         subtitle={ui("Uko PDF izagaragara ku telephone yawe", "How the PDF looks on your phone")}
         pdfUrl={previewPdfUrl}
         loading={previewLoading}
@@ -1178,7 +1185,7 @@ const DebtsPage = () => {
       <GlassDocPreviewModal
         open={!!pdfPreview}
         onClose={closeStatementPreview}
-        title={ui("Preview ya PDF", "PDF preview")}
+        title={ui("Reba PDF", "PDF preview")}
         subtitle={
           pdfPreview
             ? `${ui("Inyandiko y'abadenyi", "Debtors statement")} · ${pdfPreview.list.length} · ${pdfPreview.today}`

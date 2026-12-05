@@ -400,20 +400,20 @@
     "lg": "Ku bakasitoma bonna abakyaliko"
   },
   "DASH-009": {
-    "en": "Money Collected Today",
-    "rw": "Amafaranga yinjiye uyu munsi",
-    "fr": "Argent encaissé aujourd’hui",
-    "sw": "Pesa zilizopokelewa leo",
-    "rn": "Amafaranga yinjiye uno musi",
-    "lg": "Ssente eziyingidde leero"
+    "en": "Money in",
+    "rw": "Yinjiye",
+    "fr": "Encaissé",
+    "sw": "Imepokelewa",
+    "rn": "Yinjiye",
+    "lg": "Eziyingidde"
   },
   "DASH-010": {
-    "en": "Money Collected This Week",
-    "rw": "Amafaranga yinjiye iki cyumweru",
-    "fr": "Argent encaissé cette semaine",
-    "sw": "Pesa zilizopokelewa wiki hii",
-    "rn": "Amafaranga yinjiye iyi ndwi",
-    "lg": "Ssente eziyingidde wiiki eno"
+    "en": "Money in",
+    "rw": "Yinjiye",
+    "fr": "Encaissé",
+    "sw": "Imepokelewa",
+    "rn": "Yinjiye",
+    "lg": "Eziyingidde"
   },
   "DASH-011": {
     "en": "Sales",

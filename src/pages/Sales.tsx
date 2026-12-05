@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { cn } from "@/lib/utils";
-import { formatCurrency, formatDateRw, formatDateTime } from "@/lib/kinyarwanda";
+import { clientDisplayName, formatCurrency, formatDateRw, formatDateTime } from "@/lib/kinyarwanda";
 import { getDateKeyFromIso, isDateInFilter } from "@/lib/reporting";
 import { getDailyReports, listRecentSales, resetSalesMoney, setAppSetting } from "@/db/api";
 import type { SalePaymentStatus } from "@/db/types";
@@ -355,7 +355,7 @@ const ReportsPage = () => {
                         {sale.item_name} ×{sale.quantity}
                       </p>
                       <p className="sella-caption truncate">
-                        {sale.client_name || ui("Umukiriya wanyuze", "Walk-in")} ·{" "}
+                        {clientDisplayName(sale.client_name)} ·{" "}
                         {sale.cashier_name ? `${ui("Yagurishijwe na", "Sold by")} ${sale.cashier_name} · ` : ""}
                         {formatDateTime(sale.created_at)}
                       </p>
