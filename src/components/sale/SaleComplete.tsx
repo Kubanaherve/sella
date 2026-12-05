@@ -10,7 +10,8 @@ import { getReceiptPrefs } from "@/lib/receiptPrefs";
 import { ThermalReceipt } from "@/components/sale/ThermalReceipt";
 import { phoneToWhatsAppDigits } from "@/lib/phone";
 import { printPdfBlob } from "@/lib/sharePdf";
-import { sendPdfToWhatsApp } from "@/lib/whatsappPdfShare";
+import { sendPdfToWhatsApp, whatsAppChatUrl } from "@/lib/whatsappPdfShare";
+import { ReceiptPrinter } from "@/components/sale/ReceiptPrinter";
 import { GlassDocPreviewModal } from "@/components/GlassDocPreviewModal";
 import { EbmCopyCard } from "@/components/receipt/EbmCopyCard";
 import { StampPreview } from "@/components/receipt/StampPreview";
@@ -38,6 +39,8 @@ export function SaleComplete({ data: saleData, onClose }: Props) {
     [branding, data.shopName, data.remaining]
   );
 
+  // The printed-receipt moment opens first; "More" drops to the full options panel.
+  const [printerStage, setPrinterStage] = useState(() => prefs.enabled && prefs.showAnimation);
   const [showPrinter, setShowPrinter] = useState(false);
   const [printerPlay, setPrinterPlay] = useState(false);
   const [pdfPreviewOpen, setPdfPreviewOpen] = useState(false);
@@ -180,6 +183,21 @@ export function SaleComplete({ data: saleData, onClose }: Props) {
     }
   };
 
+  /** One tap: opens WhatsApp straight on the client's chat with the receipt filled in. */
+  const shareToClient = (phone: string) => {
+    if (!prefs.allowWhatsApp) {
+      notify.message(ui("Kohereza kuri WhatsApp birahagaritswe", "WhatsApp sharing is turned off in settings"));
+      return;
+    }
+    const a = document.createElement("a");
+    a.href = whatsAppChatUrl(phone, buildWhatsAppReceiptMessage(data));
+    a.target = "_blank";
+    a.rel = "noopener noreferrer";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  };
+
   const shareSms = () => {
     if (!prefs.allowSms) {
       notify.message(ui("Kohereza kuri SMS birahagaritswe", "SMS sharing is turned off in settings"));
@@ -257,6 +275,16 @@ export function SaleComplete({ data: saleData, onClose }: Props) {
 
   return (
     <>
+      {printerStage ? (
+        <ReceiptPrinter
+          data={data}
+          brand={brandParts}
+          onShare={shareToClient}
+          onPrint={printReceipt}
+          onMore={() => setPrinterStage(false)}
+          onDone={onClose}
+        />
+      ) : null}
       <div
         className="fixed inset-0 z-[80] sella-overlay flex items-end sm:items-center justify-center p-0 sm:p-4"
         role="dialog"

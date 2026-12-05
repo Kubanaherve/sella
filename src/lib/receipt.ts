@@ -102,7 +102,7 @@ export function buildWhatsAppReceiptMessage(data: ReceiptData): string {
     .join("\n");
 }
 
-function labelMethod(m: PaymentMethod): string {
+export function labelMethod(m: PaymentMethod): string {
   switch (m) {
     case "momo":
       return "MTN MoMo";
