@@ -11,7 +11,7 @@ const ResetPasswordPage = () => {
 
   return (
     <div className="min-h-screen sella-hero-bg flex items-center justify-center p-6">
-      <div className="w-full max-w-sm glass-card p-6 space-y-4 text-center">
+      <div className="w-full max-w-sm glass-card p-4 space-y-4 text-center">
         <BrandMark variant="icon" size="md" />
         <h1 className="text-lg font-bold">{rw ? "Koresha PIN yawe" : "Use your PIN"}</h1>
         <p className="text-sm text-muted-foreground">

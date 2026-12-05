@@ -118,7 +118,7 @@ export default function SettingsPage() {
       await refreshProfile();
       notify.success(ui("Umwirondoro w'iduka wahinduwe", "Shop profile updated"));
     } catch (err: unknown) {
-      notify.error(err instanceof Error ? err.message : ui("Guhindura umwirondoro byanze", "Failed to update profile"));
+      notify.fromError(err, ui("Guhindura umwirondoro byanze", "Failed to update profile"));
     } finally {
       setSaving(false);
     }
@@ -186,13 +186,6 @@ export default function SettingsPage() {
       />
 
       <main className="max-w-4xl mx-auto px-4 sm:px-6 py-4 sm:py-6 space-y-3 pb-[max(2rem,env(safe-area-inset-bottom))]">
-        <div>
-          <h1 className="text-lg sm:text-xl font-bold tracking-tight text-foreground">{ui("Konti n'Igenamiterere", "Account & Settings")}</h1>
-          <p className="text-sm text-muted-foreground mt-0.5">
-            {ui("Hindura umwirondoro w'iduka, amakuru yawe, n'ubuzima bw'amakuru.", "Manage your shop identity, profile credentials, and data privacy options.")}
-          </p>
-        </div>
-
         {!user && !profile && (
           <div className="rounded-xl border border-blue-200 dark:border-blue-900 bg-blue-50 dark:bg-blue-950/40 p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs text-blue-950 dark:text-blue-200">
             <div>
@@ -213,13 +206,10 @@ export default function SettingsPage() {
         {(user || profile) && (
           <>
         {/* Profile Card */}
-        <div className="sella-list-card p-3.5 sm:p-4 space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-border">
+        <div className="sella-list-card p-3.5 sm:p-4 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-border">
             <div>
-              <h2 className="text-sm font-semibold text-foreground">{ui("Amakuru y'iduka", "Shop information")}</h2>
-              <p className="text-sm text-muted-foreground">
-                {ui("Izina n'amakuru abakiriya n'abakozi babona.", "The name and details customers and staff see.")}
-              </p>
+              <h2 className="sella-card-title">{ui("Amakuru y'iduka", "Shop information")}</h2>
             </div>
 
             {shopCode && (
@@ -240,10 +230,10 @@ export default function SettingsPage() {
             )}
           </div>
 
-          <form onSubmit={handleSaveProfile} className="space-y-4">
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <form onSubmit={handleSaveProfile} className="space-y-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div className="space-y-1.5">
-                <label className="block text-sm font-medium text-foreground">
+                <label className="block text-xs font-medium text-muted-foreground">
                   {ui("Izina ry'iduka", "Shop / Business Name")}
                 </label>
                 <div className="relative">
@@ -263,7 +253,7 @@ export default function SettingsPage() {
               </div>
 
               <div className="space-y-1.5">
-                <label className="block text-sm font-medium text-foreground">
+                <label className="block text-xs font-medium text-muted-foreground">
                   {ui("Amazina ya nyir'iduka", "Owner / Manager Name")}
                 </label>
                 <div className="relative">
@@ -283,9 +273,9 @@ export default function SettingsPage() {
               </div>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div className="space-y-1.5">
-                <label className="block text-sm font-medium text-foreground">
+                <label className="block text-xs font-medium text-muted-foreground">
                   {ui("Telefoni yanditse", "Registered Phone Number")}
                 </label>
                 <div className="relative">
@@ -300,7 +290,7 @@ export default function SettingsPage() {
               </div>
 
               <div className="space-y-1.5">
-                <label className="block text-sm font-medium text-foreground">
+                <label className="block text-xs font-medium text-muted-foreground">
                   {ui("Imeyili yanditse", "Registered Email Address")}
                 </label>
                 <div className="relative">
@@ -316,7 +306,7 @@ export default function SettingsPage() {
             </div>
 
             <div className="space-y-1.5">
-              <label className="block text-sm font-medium text-foreground">
+              <label className="block text-xs font-medium text-muted-foreground">
                 {ui("Icyiciro cy'ubucuruzi", "Commercial Sector / Category")}
               </label>
               <div className="p-3 rounded-xl bg-background border border-border text-xs font-medium text-foreground">
@@ -446,7 +436,7 @@ export default function SettingsPage() {
 
           <form onSubmit={handlePermanentAccountDeletion} className="space-y-4">
             <div className="space-y-1.5">
-              <label htmlFor="delete-confirm" className="block text-sm font-medium text-foreground">
+              <label htmlFor="delete-confirm" className="block text-xs font-medium text-muted-foreground">
                 {ui("Andika", "Type")} <span className="font-mono text-red-600 font-bold">DELETE</span>{" "}
                 {ui("kugira ngo wemeze", "to confirm")}
               </label>

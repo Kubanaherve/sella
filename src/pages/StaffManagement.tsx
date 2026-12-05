@@ -37,6 +37,7 @@ import {
 } from "@/lib/staff";
 import type { ShopStaff, StaffRole } from "@/db/types";
 import { toast } from "sonner";
+import { userErrorMessage } from "@/lib/userError";
 
 export const StaffManagementPage: React.FC = () => {
   useAppLanguage();
@@ -138,7 +139,7 @@ export const StaffManagementPage: React.FC = () => {
       setAddModalOpen(false);
       await loadStaff();
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : ui("Ntibyashobotse kongera umukozi", "Could not add the cashier"));
+      toast.error(userErrorMessage(err, ui("Ntibyashobotse kongera umukozi", "Could not add the cashier")));
     } finally {
       setSubmitting(false);
     }
@@ -164,7 +165,7 @@ export const StaffManagementPage: React.FC = () => {
       );
       await loadStaff();
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : ui("Habaye ikosa mu guhindura status", "Could not change the status"));
+      toast.error(userErrorMessage(e, ui("Habaye ikosa mu guhindura status", "Could not change the status")));
     }
   };
 
@@ -183,7 +184,7 @@ export const StaffManagementPage: React.FC = () => {
       setResetPinValue("");
       await loadStaff();
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : ui("Habaye ikosa mu guhindura PIN", "Could not change the PIN"));
+      toast.error(userErrorMessage(err, ui("Habaye ikosa mu guhindura PIN", "Could not change the PIN")));
     } finally {
       setSubmitting(false);
     }
@@ -205,7 +206,7 @@ export const StaffManagementPage: React.FC = () => {
       toast.success(ui(`Session ya ${staff.name} yasheshwe ako kanya!`, `${staff.name} was signed out!`));
       await loadStaff();
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : ui("Habaye ikosa mu gusesa session", "Could not end the session"));
+      toast.error(userErrorMessage(e, ui("Habaye ikosa mu gusesa session", "Could not end the session")));
     }
   };
 
@@ -287,68 +288,58 @@ export const StaffManagementPage: React.FC = () => {
         }
       />
 
-      <div className="space-y-4 max-w-4xl mx-auto pb-12">
-        {/* Shop Code Instruction Banner for Cashier Onboarding */}
-        <div className="glass-card rounded-2xl p-4 border border-primary/20 bg-primary/5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-          <div className="space-y-1">
-            <div className="flex items-center gap-2">
-              <Store size={18} className="text-primary" />
-              <p className="font-semibold text-sm">{ui("Shop Code yo guha abakozi:", "Shop Code to give your staff:")}</p>
+      <div className="sella-page-body space-y-3 max-w-4xl mx-auto pb-12">
+        {/* Shop code for cashier onboarding + what a staff PIN can do */}
+        <div className="sella-group">
+          <div className="flex items-center gap-3 px-3.5 py-3">
+            <span className="sella-row-icon">
+              <Store size={17} />
+            </span>
+            <div className="min-w-0 flex-1">
+              <p className="sella-caption">{ui("Shop Code yo guha abakozi", "Shop code for staff")}</p>
+              <code className="text-[15px] font-semibold tracking-wider text-primary">
+                {shopCode || "SEL-••••"}
+              </code>
             </div>
-            <p className="text-xs text-muted-foreground">
-              {ui(
-                "Umukozi iyo amanuye Sella kuri telephone ye, yandikamo iyi Code agashyiraho PIN ye y'akazi.",
-                "When staff install Sella on their phone, they enter this code and set their own work PIN."
-              )}
-            </p>
-          </div>
-          <div className="flex items-center gap-2 bg-background/80 border border-border/80 px-3 py-1.5 rounded-xl">
-            <code className="text-sm font-bold tracking-wider text-primary">
-              {shopCode || "SEL-••••"}
-            </code>
             <button
               type="button"
               onClick={copyShopCode}
-              className="flex h-11 w-11 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:text-primary"
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-muted text-muted-foreground transition-colors hover:text-primary"
               title={ui("Kopi Shop Code", "Copy Shop Code")}
               aria-label={ui("Kopi Shop Code", "Copy Shop Code")}
             >
               {copiedCode ? <Check size={16} className="text-emerald-500" /> : <Copy size={16} />}
             </button>
           </div>
+          <p className="px-3.5 py-2.5 text-[11px] leading-relaxed text-muted-foreground">
+            {ui(
+              "Umukozi ashyira iyi code muri Sella kuri telefoni ye, agashyiraho PIN ye. PIN y'umukozi ikora kugurisha, resi no kwakira ubwishyu gusa; ibiciro, ububiko n'igenamiterere bisaba PIN ya nyir'iduka.",
+              "Staff enter this code in Sella on their phone and set a PIN. A staff PIN only opens selling, receipts and debt payments; prices, stock and settings need the owner PIN."
+            )}
+          </p>
         </div>
 
-        <div className="rounded-2xl border border-border/70 bg-card/80 px-4 py-3 text-xs text-muted-foreground leading-relaxed">
-          <strong className="text-foreground">
-            {ui("Ububasha bwa PIN:", "PIN Security Boundary:")}
-          </strong>{" "}
-          {ui(
-            "PIN z'abakozi zikoreshwa mu kugurisha (POS), gutanga resi, no kwakira ubwishyu bw'amadeni gusa. Guhindura ububiko, ibiciro, no gusiba amadeni birarinzwe bisaba PIN ya nyir'iduka.",
-            "Staff PINs only unlock Counter POS, receipts, and debt repayments. Stock prices, catalog edits, and staff/shop settings stay locked to the shop owner."
-          )}
-        </div>
-
-        {/* Overview Stats */}
-        <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-          <div className="glass-card rounded-2xl p-3 border border-border/60">
-            <p className="text-xs text-muted-foreground flex items-center gap-1">
-              <Users size={14} /> {ui("Abakozi bose", "All staff")}
+        {/* Overview: one strip, three figures */}
+        <div className="sella-group grid grid-cols-3 !divide-x divide-border [&>*+*]:!border-t-0">
+          <div className="min-w-0 px-3 py-2.5">
+            <p className="flex items-center gap-1 truncate text-[11px] text-muted-foreground">
+              <Users size={12} /> {ui("Bose", "Staff")}
             </p>
-            <p className="text-xl font-bold mt-1 tabular-nums">{staffList.length}</p>
+            <p className="mt-0.5 text-[17px] font-semibold tabular-nums">{staffList.length}</p>
           </div>
-          <div className="glass-card rounded-2xl p-3 border border-border/60">
-            <p className="text-xs text-muted-foreground flex items-center gap-1">
-              <Clock size={14} /> {ui("Abari ku kazi", "Active")}
+          <div className="min-w-0 px-3 py-2.5">
+            <p className="flex items-center gap-1 truncate text-[11px] text-muted-foreground">
+              <Clock size={12} /> {ui("Ku kazi", "Active")}
             </p>
-            <p className="text-xl font-bold mt-1 text-emerald-600 dark:text-emerald-400 tabular-nums">
+            <p className="mt-0.5 text-[17px] font-semibold text-emerald-600 dark:text-emerald-400 tabular-nums">
               {activeStaffCount}
             </p>
           </div>
-          <div className="glass-card rounded-2xl p-3 border border-border/60 col-span-2 sm:col-span-1">
-            <p className="text-xs text-muted-foreground flex items-center gap-1">
-              <TrendingUp size={14} /> {ui("Amafaranga baciye", "Sales by staff")}
+          <div className="min-w-0 px-3 py-2.5">
+            <p className="flex items-center gap-1 truncate text-[11px] text-muted-foreground">
+              <TrendingUp size={12} /> {ui("Baciye", "Sold")}
             </p>
-            <p className="text-xl font-bold mt-1 text-primary tabular-nums">
+            <p className="mt-0.5 truncate text-[15px] font-semibold text-primary tabular-nums">
               {formatCurrency(totalSalesRecorded)}
             </p>
           </div>
@@ -361,11 +352,11 @@ export const StaffManagementPage: React.FC = () => {
             <span>{ui("Turi gushaka urutonde rw'abakozi…", "Loading staff…")}</span>
           </div>
         ) : staffList.length === 0 ? (
-          <div className="glass-card rounded-2xl p-8 text-center space-y-3 border border-dashed border-border/80">
+          <div className="glass-card rounded-2xl !py-8 text-center space-y-2.5">
             <div className="w-12 h-12 rounded-full bg-primary/10 text-primary flex items-center justify-center mx-auto">
               <Users size={24} />
             </div>
-            <h3 className="font-semibold text-base">{ui("Nta bakozi barongerwamo", "No staff added yet")}</h3>
+            <h3 className="sella-card-title">{ui("Nta bakozi barongerwamo", "No staff added yet")}</h3>
             <p className="text-xs text-muted-foreground max-w-sm mx-auto">
               {ui(
                 "Kanda kuri « Ongera Umukozi » kugira ngo wandike umukozi wemerewe gucuruza mu iduka ryawe.",
@@ -387,7 +378,7 @@ export const StaffManagementPage: React.FC = () => {
               return (
                 <div
                   key={staff.id}
-                  className={`glass-card rounded-2xl p-4 border transition-all ${
+                  className={`glass-card rounded-2xl border transition-all ${
                     isActive
                       ? "border-border/60 hover:border-primary/40"
                       : "border-rose-300/40 bg-rose-50/20 opacity-80"
@@ -397,7 +388,7 @@ export const StaffManagementPage: React.FC = () => {
                     {/* Left: Avatar + Details */}
                     <div className="flex items-start gap-3">
                       <div
-                        className={`w-11 h-11 rounded-2xl flex items-center justify-center font-bold text-base shrink-0 ${
+                        className={`w-10 h-10 rounded-full flex items-center justify-center font-semibold text-sm shrink-0 ${
                           isActive
                             ? "bg-primary/10 text-primary"
                             : "bg-rose-100 text-rose-600"
@@ -407,9 +398,9 @@ export const StaffManagementPage: React.FC = () => {
                       </div>
                       <div className="space-y-0.5">
                         <div className="flex items-center gap-2 flex-wrap">
-                          <p className="font-bold text-sm text-foreground">{staff.name}</p>
+                          <p className="sella-card-title">{staff.name}</p>
                           <span
-                            className={`text-xs font-bold px-2 py-0.5 rounded-full uppercase tracking-wider ${
+                            className={`text-[10px] font-semibold px-1.5 py-0.5 rounded-full uppercase tracking-wide ${
                               isActive
                                 ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/20"
                                 : "bg-rose-500/15 text-rose-700 dark:text-rose-300 border border-rose-500/20"
@@ -505,7 +496,7 @@ export const StaffManagementPage: React.FC = () => {
       {/* Modal: Add New Staff Member */}
       {addModalOpen && (
         <div className="fixed inset-0 z-50 sella-overlay flex items-center justify-center p-4">
-          <div className="sella-modal-panel glass-card rounded-3xl w-full max-w-md p-5 sm:p-6 bg-card border border-border shadow-2xl space-y-4">
+          <div className="sella-modal-panel glass-card rounded-3xl w-full max-w-md p-5 bg-card border border-border shadow-2xl space-y-4">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <div className="w-10 h-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center">
@@ -597,7 +588,7 @@ export const StaffManagementPage: React.FC = () => {
       {/* Modal: Reset Staff PIN */}
       {resetModalStaff && (
         <div className="fixed inset-0 z-50 sella-overlay flex items-center justify-center p-4">
-          <div className="sella-modal-panel glass-card rounded-3xl w-full max-w-sm p-5 sm:p-6 bg-card border border-border shadow-2xl space-y-4">
+          <div className="sella-modal-panel glass-card rounded-3xl w-full max-w-sm p-5 bg-card border border-border shadow-2xl space-y-4">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <div className="w-10 h-10 rounded-xl bg-amber-500/10 text-amber-600 flex items-center justify-center">

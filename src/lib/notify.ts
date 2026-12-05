@@ -4,6 +4,7 @@
  */
 import { toast } from "sonner";
 import { prefersReducedMotion } from "@/lib/motion";
+import { rawErrorText, userErrorMessage } from "@/lib/userError";
 
 export type NotifyOptions = {
   description?: string;
@@ -21,7 +22,7 @@ const DUR = {
   success: 3200,
   info: 4000,
   warning: 5200,
-  error: 6500,
+  error: 8000,
 } as const;
 
 function durationFor(
@@ -52,6 +53,16 @@ export const notify = {
     const o = base(opts);
     o.duration = durationFor("error", opts);
     return toast.error(message, o);
+  },
+  /** Show a clear toast from any thrown value (Postgrest, Auth, network, …). */
+  fromError(err: unknown, fallback?: string, opts?: NotifyOptions) {
+    const message = userErrorMessage(err, fallback);
+    const raw = rawErrorText(err);
+    const description =
+      opts?.description ||
+      (raw && raw !== message && raw.length <= 180 ? raw : undefined);
+    console.error("[sella]", message, err);
+    return notify.error(message, { ...opts, description });
   },
   info(message: string, opts?: NotifyOptions) {
     const o = base(opts);

@@ -313,6 +313,6 @@ describe("QA matrix: billing & offline oversell safety", () => {
       queuedOffline: true,
     });
     expect(msg).toContain("Test Shop");
-    expect(msg).toContain("5.000 FRW");
+    expect(msg).toContain("5,000 FRW");
   });
 });

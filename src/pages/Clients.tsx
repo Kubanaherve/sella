@@ -15,6 +15,7 @@ import {
 import { useAuth } from "@/contexts/AuthContext";
 import { WriteGate } from "@/components/WriteGate";
 import { toast } from "sonner";
+import { userErrorMessage } from "@/lib/userError";
 import { ui } from "@/lib/uiLang";
 
 interface Client {
@@ -45,7 +46,7 @@ const ClientsPage = () => {
       );
     } catch (error) {
       console.error("Fetch clients error:", error);
-      toast.error("Habaye ikosa");
+      toast.error(userErrorMessage(error, ui("Habaye ikosa", "Something went wrong")));
     } finally {
       setIsLoading(false);
     }
@@ -88,7 +89,7 @@ const ClientsPage = () => {
       fetchClients();
     } catch (error) {
       console.error("Save error:", error);
-      toast.error("Habaye ikosa");
+      toast.error(userErrorMessage(error, ui("Habaye ikosa", "Something went wrong")));
     } finally {
       setIsSaving(false);
     }
@@ -105,9 +106,7 @@ const ClientsPage = () => {
       fetchClients();
     } catch (error) {
       console.error("Delete error:", error);
-      toast.error(
-        error instanceof Error ? error.message : "Habaye ikosa"
-      );
+      toast.error(userErrorMessage(error, ui("Habaye ikosa", "Something went wrong")));
     }
   };
 

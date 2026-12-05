@@ -3,6 +3,7 @@ import { Delete } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { hapticError, hapticLight } from "@/lib/haptics";
 import { personName } from "@/lib/rememberedAccounts";
+import { ui } from "@/lib/uiLang";
 
 interface PinDialPadProps {
   onComplete: (pin: string) => void;
@@ -58,11 +59,11 @@ export function PinDialPad({
     <div className="flex flex-col items-center w-full">
       {greeted && (
         <p className="text-[#0B3FCC] dark:text-[#9EC4FF] text-base font-medium mb-1 tracking-tight">
-          Muraho, {greeted}
+          {ui(`Muraho, ${greeted}`, `Hi, ${greeted}`)}
         </p>
       )}
       <p className="text-slate-500 dark:text-slate-400 text-xs mb-6">
-        Injiza PIN yawe · imibare {maxLength}
+        {ui(`Injiza PIN yawe · imibare ${maxLength}`, `Enter your ${maxLength}-digit PIN`)}
       </p>
 
       <div className={cn("flex gap-3.5 mb-3", shake && "animate-[shake_0.4s_ease-in-out]")}>

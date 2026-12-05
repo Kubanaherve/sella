@@ -23,6 +23,7 @@ import {
 import { getAppLanguage } from "@/lib/appLanguage";
 import { formatCurrency } from "@/lib/kinyarwanda";
 import { toast } from "sonner";
+import { userErrorMessage } from "@/lib/userError";
 import {
   CheckCircle2,
   Download,
@@ -93,7 +94,7 @@ export default function ImportInventoryPage() {
           : `${parsed.rows.length} imirongo · ${parsed.headers.length} inyuguti`
       );
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Parse failed");
+      toast.error(userErrorMessage(err, "Parse failed"));
     } finally {
       setBusy(false);
     }
@@ -117,7 +118,7 @@ export default function ImportInventoryPage() {
       setValidated(rows);
       setStep("preview");
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Validation failed");
+      toast.error(userErrorMessage(err, "Validation failed"));
     } finally {
       setBusy(false);
     }
@@ -167,7 +168,7 @@ export default function ImportInventoryPage() {
           : `Byinjijwe: ${result.created} bishya, ${result.updated} byahinduwe`
       );
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Import failed");
+      toast.error(userErrorMessage(err, "Import failed"));
       setStep("confirm");
     }
   };
@@ -192,7 +193,7 @@ export default function ImportInventoryPage() {
     <div className="sella-page">
       <PageHeader
         title={en ? "Import inventory" : "Kuzana ububiko"}
-        subtitle={en ? "CSV or Excel · map columns · preview · import" : "CSV cyangwa Excel"}
+        subtitle={en ? "CSV or Excel" : "CSV cyangwa Excel"}
         backTo="/inventory"
       />
 
@@ -215,7 +216,7 @@ export default function ImportInventoryPage() {
         </div>
 
         {step === "upload" && (
-          <div className="glass-card p-5 space-y-4">
+          <div className="glass-card p-4 space-y-4">
             <div className="flex items-start gap-3">
               <div className="w-11 h-11 rounded-2xl bg-primary/10 text-primary flex items-center justify-center">
                 <FileSpreadsheet size={22} />
@@ -416,7 +417,7 @@ export default function ImportInventoryPage() {
         )}
 
         {step === "confirm" && (
-          <div className="glass-card p-5 space-y-4">
+          <div className="glass-card p-4 space-y-4">
             <p className="font-bold text-base">
               {en ? "Confirm import" : "Emeza kuzana"}
             </p>
@@ -451,7 +452,7 @@ export default function ImportInventoryPage() {
         )}
 
         {step === "importing" && (
-          <div className="glass-card p-6 text-center space-y-3">
+          <div className="glass-card p-4 text-center space-y-3">
             <Loader2 className="mx-auto animate-spin text-primary" size={28} />
             <p className="font-semibold">
               {en ? "Importing…" : "Birimo kwinjira…"} {progress.done}/{progress.total}
@@ -463,7 +464,7 @@ export default function ImportInventoryPage() {
         )}
 
         {step === "done" && summary && (
-          <div className="glass-card p-6 space-y-4 text-center">
+          <div className="glass-card p-4 space-y-4 text-center">
             <CheckCircle2 className="mx-auto text-emerald-600" size={36} />
             <p className="font-bold text-lg">{en ? "Import complete" : "Byarangiye"}</p>
             <div className="grid grid-cols-2 gap-2 text-sm">

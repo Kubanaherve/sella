@@ -248,7 +248,7 @@ const DebtsPage = () => {
       setHasMore(pageSlice.length < visible.length);
     } catch (err) {
       console.error("Fetch error:", err);
-      notify.error(ui("Habaye ikosa mu gufata amakuru", "Could not load data"));
+      notify.fromError(err, ui("Habaye ikosa mu gufata amakuru", "Could not load data"));
     } finally {
       setLoading(false);
     }
@@ -708,7 +708,7 @@ const DebtsPage = () => {
       );
     } catch (err) {
       console.error("Payment error:", err);
-      notify.error(err instanceof Error ? err.message : ui("Habaye ikosa mu kwishyura", "Payment failed"));
+      notify.fromError(err, ui("Habaye ikosa mu kwishyura", "Payment failed"));
       throw err;
     } finally {
       setPaymentBusy(false);
@@ -746,7 +746,7 @@ const DebtsPage = () => {
       window.dispatchEvent(new CustomEvent("inventoryUpdated"));
     } catch (err) {
       console.error("Delete error:", err);
-      notify.error(err instanceof Error ? err.message : ui("Habaye ikosa", "Something went wrong"));
+      notify.fromError(err, ui("Habaye ikosa", "Something went wrong"));
     }
   };
 
@@ -801,10 +801,10 @@ const DebtsPage = () => {
           className="pl-3 h-11 rounded-xl bg-card border-slate-200/80 dark:border-white/10"
         />
 
-        <div className="glass-card-dark relative rounded-2xl p-3.5 sm:p-4 flex items-center justify-between">
+        <div className="glass-card-dark relative rounded-2xl !py-3 flex items-center justify-between">
           <div className="relative z-10">
-            <p className="text-xs text-white/75">{labels.totalDebt}</p>
-            <p className="text-xl sm:text-2xl font-bold tracking-tight tabular-nums text-white">
+            <p className="text-xs font-medium text-white/75">{labels.totalDebt}</p>
+            <p className="mt-0.5 text-[1.375rem] font-semibold leading-tight tracking-tight tabular-nums text-white">
               {formatCurrency(totalUnpaid)}
             </p>
           </div>
@@ -904,7 +904,7 @@ const DebtsPage = () => {
                   setSelectedCustomer(null);
                   closeInvoicePreview();
                 }}
-                className="sella-modal-close absolute right-2 top-2 z-10 !border-white/30 !bg-white/20 text-white backdrop-blur-md"
+                className="sella-modal-close absolute right-2 top-2 z-20 !border-white/30 !bg-white/20 text-white backdrop-blur-md"
                 aria-label={ui("Funga", "Close")}
               >
                 <X size={18} strokeWidth={2.5} />

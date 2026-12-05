@@ -384,8 +384,8 @@
     "lg": "Wiiki eno"
   },
   "DASH-007": {
-    "en": "Total Unpaid Debt",
-    "rw": "Amadeni yose atarishyurwa",
+    "en": "Unpaid Ideni",
+    "rw": "Ideni ritishyuwe",
     "fr": "Total des dettes impayées",
     "sw": "Jumla ya madeni ambayo hayajalipwa",
     "rn": "Amadeni yose atarishurwa",
@@ -416,16 +416,16 @@
     "lg": "Ssente eziyingidde wiiki eno"
   },
   "DASH-011": {
-    "en": "Sales Volume / Value",
-    "rw": "Ibyagurishijwe n’agaciro kabyo",
+    "en": "Sales",
+    "rw": "Ibyagurishijwe",
     "fr": "Quantité et valeur des ventes",
     "sw": "Kiasi na thamani ya mauzo",
     "rn": "Ivyagurishijwe n’agaciro kavyo",
     "lg": "Ebyatundiddwa n’omuwendo gwabyo"
   },
   "DASH-012": {
-    "en": "Credit Given Today",
-    "rw": "Ideni ryatanzwe uyu munsi",
+    "en": "Credit today",
+    "rw": "Ideni uyu munsi",
     "fr": "Crédit accordé aujourd’hui",
     "sw": "Mkopo uliotolewa leo",
     "rn": "Ideni ryatanzwe uno musi",
@@ -456,16 +456,16 @@
     "lg": "Laba ebyatundiddwa ne lipoota"
   },
   "DASH-016": {
-    "en": "Debts / Customer Ledger",
-    "rw": "Amadeni y’abakiliya",
+    "en": "Debts",
+    "rw": "Amadeni",
     "fr": "Registre des dettes clients",
     "sw": "Daftari la madeni ya wateja",
     "rn": "Amadeni y’abakiriya",
     "lg": "Ekitabo ky’amabanja ga bakasitoma"
   },
   "DASH-017": {
-    "en": "Inventory & Stock",
-    "rw": "Ibicuruzwa na sitoki",
+    "en": "Stock",
+    "rw": "Ububiko",
     "fr": "Produits et stock",
     "sw": "Bidhaa na stoo",
     "rn": "Ibidandazwa na stock",
@@ -504,8 +504,8 @@
     "lg": "Tandika okutunda ku kaunta"
   },
   "SALE-002": {
-    "en": "Search products by name or barcode...",
-    "rw": "Shaka igicuruzwa ukoresheje izina cyangwa barikode…",
+    "en": "Search name or barcode",
+    "rw": "Shaka izina cyangwa barikode",
     "fr": "Rechercher par nom ou code-barres…",
     "sw": "Tafuta kwa jina au msimbo pau…",
     "rn": "Rondera ukoresheje izina canke barcode…",
@@ -584,8 +584,8 @@
     "lg": "Ensalako ku muwendo"
   },
   "SALE-012": {
-    "en": "Total Amount Due",
-    "rw": "Yose yo kwishyura",
+    "en": "Total",
+    "rw": "Yose hamwe",
     "fr": "Total à payer",
     "sw": "Jumla ya kulipa",
     "rn": "Yose yo kuriha",
@@ -632,8 +632,8 @@
     "lg": "Okuweereza ku bbanka"
   },
   "SALE-018": {
-    "en": "Paying Now",
-    "rw": "Ayo yishyura ubu",
+    "en": "Paid now",
+    "rw": "Yishyuwe ubu",
     "fr": "Montant payé maintenant",
     "sw": "Kiasi anacholipa sasa",
     "rn": "Ayo ariha ubu",
@@ -648,16 +648,16 @@
     "lg": "Ebbanja erisigadde"
   },
   "SALE-020": {
-    "en": "Change to Return",
-    "rw": "Amafaranga yo kugarurira umukiliya",
+    "en": "Change",
+    "rw": "Garura",
     "fr": "Monnaie à rendre",
     "sw": "Chenji ya kurudisha",
     "rn": "Amafaranga yo gusubiza umukiriya",
     "lg": "Ssente ez’okuddiza kasitoma"
   },
   "SALE-021": {
-    "en": "Customer Name (Required if credit)",
-    "rw": "Izina ry’umukiliya (ni ngombwa iyo afashe ideni)",
+    "en": "Customer name",
+    "rw": "Izina ry’umukiliya",
     "fr": "Nom du client (obligatoire pour le crédit)",
     "sw": "Jina la mteja (lazima kwa mkopo)",
     "rn": "Izina ry’umukiriya (rikenewe ku ideni)",
@@ -712,8 +712,8 @@
     "lg": "Tandika okutunda"
   },
   "INV-001": {
-    "en": "Inventory & Stock",
-    "rw": "Ibicuruzwa na sitoki",
+    "en": "Inventory",
+    "rw": "Ububiko",
     "fr": "Produits et stock",
     "sw": "Bidhaa na stoo",
     "rn": "Ibidandazwa na stock",
@@ -1328,15 +1328,15 @@
     "lg": "Yimiriza akawunti y’omukozi wa kaunta"
   },
   "SETT-001": {
-    "en": "Settings & Tools",
-    "rw": "Igenamiterere n’ibikoresho",
+    "en": "More",
+    "rw": "Ibindi",
     "fr": "Réglages et outils",
     "sw": "Mipangilio na zana",
     "rn": "Ivyo uhindura n’ibikoresho",
     "lg": "Enteekateeka n’ebikozesebwa"
   },
   "SETT-002": {
-    "en": "Account & Security PIN",
+    "en": "Account & PIN",
     "rw": "Konti na PIN",
     "fr": "Compte et PIN",
     "sw": "Akaunti na PIN",
@@ -1344,31 +1344,31 @@
     "lg": "Akawunti ne PIN"
   },
   "SETT-003": {
-    "en": "Profile, change PIN, delete account",
-    "rw": "Amakuru yawe, guhindura PIN no gusiba konti",
+    "en": "Profile and PIN",
+    "rw": "Amakuru yawe na PIN",
     "fr": "Profil, modification du PIN, suppression du compte",
     "sw": "Wasifu, kubadili PIN, kufuta akaunti",
     "rn": "Amakuru yawe, guhindura PIN no gufuta konti",
     "lg": "Ebikukwatako, okukyusa PIN n’okusangula akawunti"
   },
   "SETT-004": {
-    "en": "Receipt & Printing Settings",
-    "rw": "Resi no gu printinga",
+    "en": "Receipts & printing",
+    "rw": "Resi n'icapiro",
     "fr": "Réglages des reçus et de l’impression",
     "sw": "Mipangilio ya risiti na uchapishaji",
     "rn": "Resi no kuzisohora kuri printer",
     "lg": "Enteekateeka za lisiiti n’okupulintinga"
   },
   "SETT-005": {
-    "en": "Thermal printer (80mm/58mm), PDF, WhatsApp",
-    "rw": "Printer ya resi (80 mm/58 mm), PDF, WhatsApp",
+    "en": "Printer, PDF and WhatsApp",
+    "rw": "Printer, PDF na WhatsApp",
     "fr": "Imprimante thermique (80 mm/58 mm), PDF, WhatsApp",
     "sw": "Printa ya joto (80 mm/58 mm), PDF, WhatsApp",
     "rn": "Printer ya resi (80 mm/58 mm), PDF, WhatsApp",
     "lg": "Pulinta ya lisiiti ey’ebbugumu (80 mm/58 mm), PDF, WhatsApp"
   },
   "SETT-006": {
-    "en": "Language / Ururimi",
+    "en": "Language",
     "rw": "Ururimi",
     "fr": "Langue",
     "sw": "Lugha",
@@ -1384,8 +1384,8 @@
     "lg": "Teeka app ku ssimu"
   },
   "SETT-008": {
-    "en": "Billing & Subscription",
-    "rw": "Kwishyura Sella n’ifatabuguzi",
+    "en": "Subscription",
+    "rw": "Ifatabuguzi",
     "fr": "Facturation et abonnement",
     "sw": "Bili na usajili",
     "rn": "Kuriha Sella n’ifatabuguzi",
@@ -1776,8 +1776,8 @@
     "lg": "Buuza ChatSella"
   },
   "MISC-007": {
-    "en": "Ask ChatSella... e.g. How much did we collect today?",
-    "rw": "Baza ChatSella… Urugero: Uyu munsi hinjiye angahe?",
+    "en": "e.g. How much came in today?",
+    "rw": "Urugero: Uyu munsi hinjiye angahe?",
     "fr": "Demandez à ChatSella… Par exemple, combien avons-nous encaissé aujourd’hui ?",
     "sw": "Uliza ChatSella… Kwa mfano, tumepokea kiasi gani leo?",
     "rn": "Baza ChatSella… Nk’akarorero, uno musi hinjiye angahe?",

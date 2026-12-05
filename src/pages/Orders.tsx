@@ -7,6 +7,8 @@ import { formatCurrency } from "@/lib/kinyarwanda";
 import { PageHeader } from "@/components/PageHeader";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
+import { userErrorMessage } from "@/lib/userError";
+import { ui } from "@/lib/uiLang";
 import {
   ShoppingBag,
   Clock,
@@ -37,7 +39,7 @@ export default function OrdersPage() {
       setOrders(data);
     } catch (e) {
       console.error("Orders list error:", e);
-      toast.error("Habaye ikosa mu gufata komande");
+      toast.error(userErrorMessage(e, ui("Habaye ikosa mu gufata komande", "Could not load orders")));
     } finally {
       setIsLoading(false);
     }
@@ -62,7 +64,7 @@ export default function OrdersPage() {
       setOrders((prev) => prev.map((o) => (o.id === orderId ? updated : o)));
       toast.success(`Status ya komande yahinduwe: ${newStatus}`);
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Ikosa mu guhindura status");
+      toast.error(userErrorMessage(err, ui("Habaye ikosa mu guhindura status", "Could not update status")));
     } finally {
       setUpdatingId(null);
     }
@@ -199,7 +201,7 @@ export default function OrdersPage() {
                     </div>
 
                     <div className="text-right">
-                      <p className="font-black text-sm tabular-nums text-foreground">
+                      <p className="font-bold text-sm tabular-nums text-foreground">
                         {formatCurrency(order.total_amount)}
                       </p>
                       <span className="text-[11px] font-semibold text-muted-foreground capitalize">

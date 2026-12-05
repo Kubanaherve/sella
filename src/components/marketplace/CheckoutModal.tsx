@@ -7,6 +7,8 @@ import type { MarketplaceDeliveryType, MarketplaceOrder, PaymentMethod } from "@
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { toast } from "sonner";
+import { userErrorMessage } from "@/lib/userError";
+import { ui } from "@/lib/uiLang";
 import {
   X,
   CheckCircle2,
@@ -101,7 +103,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({ isOpen, onClose })
       clearCart();
       toast.success("Komande yoherejwe neza mu iduka!");
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Habaye ikosa mu kohereza komande");
+      toast.error(userErrorMessage(err, ui("Habaye ikosa mu kohereza komande", "Could not submit the order")));
     } finally {
       setIsSubmitting(false);
     }

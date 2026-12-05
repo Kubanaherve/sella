@@ -37,8 +37,14 @@ import {
 } from "@/lib/paymentRef";
 import { buildLedgerDailyReports, netSalesVolume } from "@/lib/reporting";
 import { normalizeBusinessCategory } from "@/lib/businessCategories";
+import { throwAppError } from "@/lib/userError";
 
 export type { CreateSaleOrderInput, CreateSaleOrderResult };
+
+/** Always surface Postgrest/Auth failures as real Errors with clear copy. */
+function fail(error: unknown): never {
+  throwAppError(error);
+}
 
 function escapeIlike(value: string): string {
   return value.replace(/[\\%_]/g, (ch) => `\\${ch}`);
@@ -112,14 +118,14 @@ export async function setAppSetting(key: string, value: string) {
       .from("app_settings")
       .update({ setting_value: value })
       .eq("id", existing.id);
-    if (error) throw error;
+    if (error) fail(error);
   } else {
     const { error } = await sb().from("app_settings").insert({
       user_id,
       setting_key: key,
       setting_value: value,
     });
-    if (error) throw error;
+    if (error) fail(error);
   }
 }
 
@@ -138,7 +144,7 @@ export async function updateClientContact(
     .update(updates)
     .eq("id", clientId)
     .eq("user_id", await uid());
-  if (error) throw error;
+  if (error) fail(error);
 }
 
 export async function findOrCreateClient(name: string, phone?: string | null): Promise<Client> {
@@ -171,7 +177,7 @@ export async function findOrCreateClient(name: string, phone?: string | null): P
     })
     .select("*")
     .single();
-  if (error) throw error;
+  if (error) fail(error);
   return mapClient(data);
 }
 
@@ -183,7 +189,7 @@ export async function listClients(): Promise<Client[]> {
       .select("*")
       .eq("user_id", owner)
       .order("created_at", { ascending: false });
-    if (error) throw error;
+    if (error) fail(error);
     return (data || []).map(mapClient);
   });
 }
@@ -202,7 +208,7 @@ export async function deleteClient(clientId: string) {
     .delete()
     .eq("id", clientId)
     .eq("user_id", await uid());
-  if (error) throw error;
+  if (error) fail(error);
 }
 
 export type ActiveDebtRow = Debt & {
@@ -227,7 +233,7 @@ export async function listActiveDebts(): Promise<ActiveDebtRow[]> {
       .eq("status", "active")
       .gt("remaining_balance", 0)
       .order("created_at", { ascending: false });
-    if (error) throw error;
+    if (error) fail(error);
     const rows = debts || [];
     if (!rows.length) return [];
 
@@ -241,8 +247,8 @@ export async function listActiveDebts(): Promise<ActiveDebtRow[]> {
           .select("debt_id, item_name, quantity, unit_price, created_at")
           .in("debt_id", debtIds),
       ]);
-    if (clientError) throw clientError;
-    if (itemError) throw itemError;
+    if (clientError) fail(clientError);
+    if (itemError) fail(itemError);
 
     const clientById = new Map<string, { name?: string | null; phone?: string | null }>(
     (clients || []).map((c) => [String(c.id), c] as const)
@@ -292,7 +298,7 @@ export async function listDebtsForReport(): Promise<
     .select("*")
     .eq("user_id", owner)
     .order("created_at", { ascending: true });
-  if (error) throw error;
+  if (error) fail(error);
   const rows = debts || [];
   if (!rows.length) return [];
   const debtIds = rows.map((d) => d.id as string);
@@ -308,9 +314,9 @@ export async function listDebtsForReport(): Promise<
       sb().from("debt_items").select("debt_id, item_name, quantity, unit_price, created_at").in("debt_id", debtIds),
       sb().from("payments").select("debt_id, amount").eq("user_id", owner).in("debt_id", debtIds),
     ]);
-  if (clientError) throw clientError;
-  if (itemError) throw itemError;
-  if (payError) throw payError;
+  if (clientError) fail(clientError);
+  if (itemError) fail(itemError);
+  if (payError) fail(payError);
   const clientById = new Map<string, { name?: string | null; phone?: string | null }>(
     (clients || []).map((c) => [String(c.id), c] as const)
   );
@@ -733,7 +739,7 @@ export async function listRecentSales(limit = 40): Promise<
     .eq("user_id", user_id)
     .order("created_at", { ascending: false })
     .limit(limit);
-  if (error) throw error;
+  if (error) fail(error);
   return (data || []).map((row) => {
     const clients = row.clients as { name?: string } | null;
     return {
@@ -756,7 +762,7 @@ export async function listItemIdsSoldSince(sinceIso: string): Promise<string[]> 
       .gte("created_at", sinceIso)
       .not("inventory_item_id", "is", null)
       .range(from, from + pageSize - 1);
-    if (error) throw error;
+    if (error) fail(error);
     for (const row of data || []) {
       if (row.inventory_item_id) ids.add(String(row.inventory_item_id));
     }
@@ -821,7 +827,7 @@ export async function listInventory(): Promise<InventoryItem[]> {
       .select("*")
       .eq("user_id", owner)
       .order("created_at", { ascending: false });
-    if (error) throw error;
+    if (error) fail(error);
     return (data || []).map((row) => mapInventoryRow(row as Record<string, unknown>));
   });
 }
@@ -837,9 +843,52 @@ function cleanMinOrder(value: number | null | undefined): number | null {
   return n > 0 ? n : null;
 }
 
-function isMissingCatalogColumn(error: { message?: string; code?: string }): boolean {
-  const msg = `${error.code || ""} ${error.message || ""}`;
-  return /variant_label|min_order_qty|schema cache|PGRST204/i.test(msg);
+/** Column PostgREST says is not in the table (PGRST204), or null. */
+export function missingColumnName(error: { message?: string; code?: string } | null): string | null {
+  if (!error) return null;
+  const m = /could not find the '([a-z_]+)' column/i.exec(error.message || "");
+  if (m) return m[1];
+  const pg = /column "?([a-z_]+)"? of relation .* does not exist/i.exec(error.message || "");
+  return pg ? pg[1] : null;
+}
+
+/** Columns the app may send that are optional for the shop's database. */
+const OPTIONAL_INVENTORY_COLUMNS = new Set([
+  "notes",
+  "date_bought",
+  "variant_label",
+  "min_order_qty",
+  "description",
+  "brand",
+  "supplier",
+  "min_quantity",
+  "image_url",
+]);
+
+/**
+ * Run an inventory write; when the database lacks an optional column, drop it
+ * and try again, so an older schema never blocks adding or editing stock.
+ * Null optional fields are omitted up front (PostgREST still validates them).
+ */
+async function writeWithOptionalColumns<T>(
+  payload: Record<string, unknown>,
+  run: (body: Record<string, unknown>) => PromiseLike<{ data: T | null; error: { message?: string; code?: string } | null }>
+): Promise<{ data: T | null; error: { message?: string; code?: string } | null }> {
+  let body = Object.fromEntries(
+    Object.entries(payload).filter(([key, value]) => {
+      if (value === undefined) return false;
+      if (value === null && OPTIONAL_INVENTORY_COLUMNS.has(key)) return false;
+      return true;
+    })
+  );
+  for (let attempt = 0; attempt < 8; attempt++) {
+    const res = await run(body);
+    const col = missingColumnName(res.error);
+    if (!res.error || !col || !OPTIONAL_INVENTORY_COLUMNS.has(col) || !(col in body)) return res;
+    const { [col]: _dropped, ...rest } = body;
+    body = rest;
+  }
+  return run(body);
 }
 
 function inventoryMoney(value: number, label: string): number {
@@ -875,57 +924,31 @@ export async function addInventoryItem(
   if (!itemName) throw new Error("Izina ry'ikintu rirakenewe");
   const quantity = stockQuantity(input.quantity, 0);
   await assertCloudUniqueCodes(input);
-  const { data, error } = await sb()
-    .from("inventory_items")
-    .insert({
+  const { data, error } = await writeWithOptionalColumns<Record<string, unknown>>(
+    {
       user_id: await uid(),
       item_name: itemName,
       quantity,
       selling_price: inventoryMoney(input.selling_price, "Igiciro cyo kugurisha"),
       cost_price: inventoryMoney(input.cost_price, "Igiciro cyo kugura"),
-      notes: input.notes ?? null,
-      category: input.category ?? null,
-      image_url: input.image_url ?? null,
+      // Optional columns: omit when empty so older DBs (missing notes, etc.) still accept inserts.
+      notes: input.notes?.trim() || null,
+      category: input.category?.trim() || null,
+      image_url: input.image_url || null,
       sku: input.sku?.trim() || null,
       barcode: input.barcode?.trim() || null,
       unit: input.unit ?? "pcs",
-      brand: input.brand ?? null,
-      supplier: input.supplier ?? null,
+      brand: input.brand || null,
+      supplier: input.supplier || null,
       min_quantity: input.min_quantity ?? null,
       variant_label: cleanVariant(input.variant_label),
       min_order_qty: cleanMinOrder(input.min_order_qty),
-      description: input.description ?? null,
-      date_bought: input.date_bought || undefined,
-    })
-    .select("*")
-    .single();
-  if (error && isMissingCatalogColumn(error)) {
-    const { data: retry, error: retryError } = await sb()
-      .from("inventory_items")
-      .insert({
-        user_id: await uid(),
-        item_name: itemName,
-        quantity,
-        selling_price: inventoryMoney(input.selling_price, "Igiciro cyo kugurisha"),
-        cost_price: inventoryMoney(input.cost_price, "Igiciro cyo kugura"),
-        notes: input.notes ?? null,
-        category: input.category ?? null,
-        image_url: input.image_url ?? null,
-        sku: input.sku?.trim() || null,
-        barcode: input.barcode?.trim() || null,
-        unit: input.unit ?? "pcs",
-        brand: input.brand ?? null,
-        supplier: input.supplier ?? null,
-        min_quantity: input.min_quantity ?? null,
-        description: input.description ?? null,
-        date_bought: input.date_bought || undefined,
-      })
-      .select("*")
-      .single();
-    if (retryError) throw retryError;
-    return mapInventoryRow(retry as Record<string, unknown>);
-  }
-  if (error) throw error;
+      description: input.description || null,
+      date_bought: input.date_bought || null,
+    },
+    (body) => sb().from("inventory_items").insert(body).select("*").single()
+  );
+  if (error) fail(error);
   return mapInventoryRow(data as Record<string, unknown>);
 }
 
@@ -957,22 +980,11 @@ export async function updateInventoryItem(
     );
   }
   const owner = await uid();
-  const { error } = await sb()
-    .from("inventory_items")
-    .update({ ...next, updated_at: new Date().toISOString() })
-    .eq("id", id)
-    .eq("user_id", owner);
-  if (error && isMissingCatalogColumn(error)) {
-    const { variant_label: _variant, min_order_qty: _min, ...rest } = next;
-    const { error: retryError } = await sb()
-      .from("inventory_items")
-      .update({ ...rest, updated_at: new Date().toISOString() })
-      .eq("id", id)
-      .eq("user_id", owner);
-    if (retryError) throw retryError;
-    return;
-  }
-  if (error) throw error;
+  const { error } = await writeWithOptionalColumns<null>(
+    { ...next, updated_at: new Date().toISOString() },
+    (body) => sb().from("inventory_items").update(body).eq("id", id).eq("user_id", owner)
+  );
+  if (error) fail(error);
 }
 
 export async function findInventoryMatch(opts: {
@@ -991,7 +1003,7 @@ export async function findInventoryMatch(opts: {
       .select("*")
       .eq("user_id", userId)
       .ilike(column, escapeIlike(raw.trim()));
-    if (error) throw error;
+    if (error) fail(error);
     const hit = (data || []).find(
       (row) => String(row[column] || "").trim().toLowerCase() === wanted
     );
@@ -1028,7 +1040,7 @@ export async function deleteInventoryItem(id: string) {
     .delete()
     .eq("id", id)
     .eq("user_id", userId);
-  if (error) throw error;
+  if (error) fail(error);
 }
 
 export async function recordCashSale(input: {
@@ -1088,7 +1100,7 @@ export async function recordCashSale(input: {
     })
     .select("*")
     .single();
-  if (error) throw error;
+  if (error) fail(error);
   const { error: payErr } = await sb().from("payments").insert({
     user_id,
     debt_id: null,
@@ -1319,7 +1331,7 @@ export async function updateStoreProfile(
     .select("*")
     .single();
 
-  if (error) throw error;
+  if (error) fail(error);
   return data as unknown as import("./types").Profile;
 }
 
@@ -1396,7 +1408,7 @@ export async function listMarketplaceOrders(
   }
 
   const { data, error } = await query.order("created_at", { ascending: false });
-  if (error) throw error;
+  if (error) fail(error);
 
   return (data || []) as import("./types").MarketplaceOrder[];
 }
@@ -1407,7 +1419,7 @@ export async function getMarketplaceOrder(
   const key = orderNumberOrId.trim();
   const { data, error } = await sb().rpc("get_marketplace_order_public", { p_key: key });
 
-  if (error) throw error;
+  if (error) fail(error);
   if (!data) return null;
 
   return data as import("./types").MarketplaceOrder;
@@ -1431,7 +1443,7 @@ export async function updateMarketplaceOrderStatus(
     .select("*, items:marketplace_order_items(*)")
     .single();
 
-  if (error) throw error;
+  if (error) fail(error);
 
   return data as import("./types").MarketplaceOrder;
 }
@@ -1459,7 +1471,7 @@ export async function listMarketplaceProducts(filter?: {
         "Marketplace catalog is unavailable until tenant-isolation migrations are applied."
       );
     }
-    throw error;
+    fail(error);
   }
   if (!items) return [];
 
@@ -1516,7 +1528,7 @@ export async function listMarketplaceStores(
         "Marketplace storefronts are unavailable until tenant-isolation migrations are applied."
       );
     }
-    throw error;
+    fail(error);
   }
   if (!profiles) return [];
 

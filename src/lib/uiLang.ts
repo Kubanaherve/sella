@@ -1,6 +1,10 @@
-import { getAppLanguage } from "@/lib/appLanguage";
+import { translatePair } from "@/i18n";
 
-/** Bilingual shop UI copy (EN + RW) for screens not yet on catalogue ids. */
+/**
+ * Bilingual shop UI copy (RW + EN) for screens not yet on catalogue ids.
+ * Other languages use the catalogue translation of the English text when there is one,
+ * otherwise English (Ikirundi falls back to Kinyarwanda).
+ */
 export function ui(rw: string, en: string): string {
-  return getAppLanguage() === "en" ? en : rw;
+  return translatePair(rw, en);
 }

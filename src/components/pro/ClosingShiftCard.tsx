@@ -75,30 +75,30 @@ export function ClosingShiftCard() {
   ];
 
   return (
-    <section className="glass-card relative rounded-2xl p-3.5 sm:p-4" aria-label={ui("Agasanduku k'amafaranga ya buri joro", "End-of-Day Cash Box")}>
-      <div className="relative z-10 mb-3 flex items-center justify-between gap-2">
-        <h2 className="text-sm font-semibold text-foreground">
+    <section className="glass-card relative rounded-2xl !p-0" aria-label={ui("Agasanduku k'amafaranga ya buri joro", "End-of-Day Cash Box")}>
+      <div className="relative z-10 flex items-center justify-between gap-2 border-b border-border px-3.5 py-2.5">
+        <h2 className="sella-card-title">
           {ui("Agasanduku k'amafaranga ya buri joro", "End-of-Day Cash Box")}
         </h2>
-        <span className="rounded-full bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary">Pro</span>
+        <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-semibold text-primary">Pro</span>
       </div>
-      <div className="relative z-10 grid grid-cols-1 gap-2.5 min-[360px]:grid-cols-2 sm:gap-3">
+      <div className="relative z-10 grid grid-cols-2 gap-px bg-border">
         {cells.map(({ key, icon: Icon, label, value, tone }) => (
           <div
             key={key}
-            className="rounded-xl border border-slate-200/80 bg-card/60 p-3 dark:border-white/10"
+            className="min-w-0 bg-card px-3.5 py-2.5"
           >
-            <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
+            <p className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
               <Icon size={13} aria-hidden="true" />
-              <span className="leading-tight">{label}</span>
+              <span className="truncate leading-tight">{label}</span>
             </p>
-            <p className={cn("mt-1 whitespace-nowrap text-lg font-bold tabular-nums min-[400px]:text-xl sm:text-2xl", tone)}>
+            <p className={cn("mt-0.5 truncate whitespace-nowrap text-[15px] font-semibold tabular-nums sm:text-lg", tone)}>
               {formatCurrency(value)}
             </p>
           </div>
         ))}
       </div>
-      <p className="relative z-10 mt-2.5 text-xs text-muted-foreground">
+      <p className="relative z-10 border-t border-border px-3.5 py-2 text-[11px] leading-snug text-muted-foreground">
         {ui(
           "Inyungu = igurisha − igiciro cy'ibicuruzwa, nyuma yo kugabanya no gusubiza.",
           "Profit = sales − cost of goods, after discounts and returns."

@@ -1,4 +1,4 @@
-import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
+import { NavLink, Outlet, useLocation, useNavigate, useNavigationType } from "react-router-dom";
 import {
   Home,
   List,
@@ -39,11 +39,18 @@ function MobileAppShell() {
   ];
   const location = useLocation();
   const navigate = useNavigate();
+  const navigationType = useNavigationType();
   const [fabOpen, setFabOpen] = useState(false);
 
   useEffect(() => {
     startOutboxSyncListener();
   }, []);
+
+  // A new screen opens at its top; Back (POP) keeps the browser's own position.
+  useEffect(() => {
+    if (navigationType === "POP") return;
+    window.scrollTo({ top: 0, left: 0, behavior: "auto" });
+  }, [location.pathname, navigationType]);
 
   const immersive =
     location.pathname.startsWith("/add-debt") ||

@@ -118,7 +118,7 @@ export default function CustomerOrdersPage() {
 
       <main className="max-w-2xl mx-auto px-4 py-8 space-y-6">
         <div className="text-center space-y-1">
-          <h1 className="text-2xl font-black tracking-tight text-slate-900 dark:text-white">
+          <h1 className="text-xl font-semibold tracking-tight text-slate-900 dark:text-white">
             Gukurikirana Komande yawe
           </h1>
           <p className="text-xs text-muted-foreground">
@@ -155,7 +155,7 @@ export default function CustomerOrdersPage() {
                 <span className="text-[11px] uppercase font-bold text-muted-foreground tracking-wider">
                   Komande
                 </span>
-                <h2 className="text-lg font-black font-mono text-primary">{order.order_number}</h2>
+                <h2 className="text-lg font-bold font-mono text-primary">{order.order_number}</h2>
                 <p className="text-xs text-muted-foreground mt-0.5">
                   Iduka: <span className="font-semibold text-foreground">{order.shop_name}</span> (
                   {order.shop_code})
@@ -166,7 +166,7 @@ export default function CustomerOrdersPage() {
                 <span className="text-[11px] uppercase font-bold text-muted-foreground tracking-wider">
                   Yose hamwe
                 </span>
-                <p className="text-lg font-black text-slate-900 dark:text-white tabular-nums">
+                <p className="text-lg font-bold text-slate-900 dark:text-white tabular-nums">
                   {formatCurrency(order.total_amount)}
                 </p>
                 <span

@@ -53,7 +53,7 @@ export default function KitchenPage() {
       setItems(await listInventory());
     } catch (error) {
       console.error(error);
-      notify.error(ui("Ntibyashobotse gufata ububiko", "Could not load stock"));
+      notify.fromError(error, ui("Ntibyashobotse gufata ububiko", "Could not load stock"));
     } finally {
       setLoading(false);
     }
@@ -141,7 +141,7 @@ export default function KitchenPage() {
       );
     } catch (error) {
       console.error(error);
-      notify.error(ui("Ntibyashobotse guhuza stock", "Could not sync stock"));
+      notify.fromError(error, ui("Ntibyashobotse guhuza stock", "Could not sync stock"));
     } finally {
       setSyncing(false);
     }
@@ -277,7 +277,7 @@ export default function KitchenPage() {
         <div className="fixed inset-0 z-[90] sella-overlay flex items-end justify-center p-0 sm:items-center sm:p-4">
           <div className="sella-sheet-glass flex max-h-[90dvh] w-full flex-col rounded-t-3xl sm:max-w-md sm:rounded-3xl">
             <div className="flex items-center justify-between gap-2 border-b border-primary/10 px-4 py-3">
-              <h2 className="text-base font-semibold text-primary">{ui("Igiryo gishya", "New dish")}</h2>
+              <h2 className="sella-section-title">{ui("Igiryo gishya", "New dish")}</h2>
               <button type="button" onClick={resetForm} className="sella-modal-close sella-btn-glass" aria-label={ui("Funga", "Close")}>
                 <X size={18} />
               </button>

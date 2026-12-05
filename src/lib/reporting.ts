@@ -34,6 +34,7 @@ export type VolumeSale = {
 };
 
 export type VolumeDebt = {
+  id?: string | null;
   discount_amount?: number | null;
   total_amount?: number | null;
   remaining_balance?: number | null;
@@ -69,6 +70,33 @@ export function netSalesVolume(
   return Math.max(0, gross - discounts - returned);
 }
 
+export type LedgerPayment = {
+  amount: number;
+  created_at: string;
+  debt_id?: string | null;
+  notes?: string | null;
+};
+
+/** Checkout payments are stamped in the same transaction as their ledger row. */
+const AT_SALE_WINDOW_MS = 2 * 60 * 1000;
+
+/**
+ * True when the money was taken at checkout, not paid later against an open Ideni.
+ * Every checkout writes a payment row (cash sales with no debt_id, ledger sales
+ * with "… at sale" notes), so counting all payments as repayments was wrong.
+ */
+export function isPaymentAtSale(
+  payment: LedgerPayment,
+  debtCreatedAt: Map<string, string>
+): boolean {
+  if (!payment.debt_id) return true;
+  if (/\bat sale$/i.test((payment.notes || "").trim())) return true;
+  const debtAt = debtCreatedAt.get(payment.debt_id);
+  if (!debtAt) return false;
+  const gap = Math.abs(Date.parse(payment.created_at) - Date.parse(debtAt));
+  return Number.isFinite(gap) && gap <= AT_SALE_WINDOW_MS;
+}
+
 export type LedgerDailyReport = {
   date: string;
   cashSales: number;
@@ -82,14 +110,19 @@ export type LedgerDailyReport = {
 /**
  * Daily ledger in Africa/Kigali.
  * cashSales / accrualNewBusiness are the amount customers were charged (after discount).
- * receivedTotal is money actually collected.
+ * receivedTotal is money actually collected; debtsCollected is only the part
+ * paid later against an open Ideni (not money taken at checkout).
  */
 export function buildLedgerDailyReports(input: {
   sales: VolumeSale[];
-  payments: Array<{ amount: number; created_at: string }>;
+  payments: LedgerPayment[];
   debts: VolumeDebt[];
   refunds?: VolumeRefund[];
 }): LedgerDailyReport[] {
+  const debtCreatedAt = new Map<string, string>();
+  for (const debt of input.debts) {
+    if (debt.id) debtCreatedAt.set(debt.id, debt.created_at);
+  }
   const map: Record<string, LedgerDailyReport> = {};
   const ensure = (date: string) => {
     if (!map[date]) {
@@ -133,7 +166,7 @@ export function buildLedgerDailyReports(input: {
     if (!key) continue;
     const row = ensure(key);
     const amt = toRwf(payment.amount);
-    row.debtsCollected += amt;
+    if (!isPaymentAtSale(payment, debtCreatedAt)) row.debtsCollected += amt;
     row.receivedTotal += amt;
   }
 

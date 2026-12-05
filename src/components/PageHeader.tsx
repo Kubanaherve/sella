@@ -23,7 +23,7 @@ export function PageHeader({
 
   return (
     <header className="sella-app-header">
-      <div className="flex items-center gap-3 min-w-0">
+      <div className="flex items-center gap-2 min-w-0">
         {!hideBack && (
           <button
             type="button"
@@ -32,15 +32,15 @@ export function PageHeader({
               if (typeof backTo === "number") navigate(backTo);
               else navigate(backTo);
             }}
-            className="w-11 h-11 rounded-2xl bg-primary/10 dark:bg-white/10 flex items-center justify-center shrink-0 active:scale-95 transition-transform border border-primary/10 dark:border-white/10"
+            className="-ml-1 w-10 h-10 rounded-xl flex items-center justify-center shrink-0 active:scale-95 active:bg-muted transition-transform"
           >
-            <ArrowLeft size={18} className="text-primary" />
+            <ArrowLeft size={20} className="text-foreground" />
           </button>
         )}
         <div className="min-w-0">
-          <h1 className="line-clamp-2 text-lg font-bold leading-tight tracking-tight sm:text-xl">{title}</h1>
+          <h1 className="sella-title truncate">{title}</h1>
           {subtitle && (
-            <p className="mt-0.5 line-clamp-2 text-xs leading-snug text-muted-foreground">{subtitle}</p>
+            <p className="sella-caption truncate">{subtitle}</p>
           )}
         </div>
       </div>

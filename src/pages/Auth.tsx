@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { labels } from "@/lib/kinyarwanda";
 import { notify } from "@/lib/notify";
-import { Phone, Lock, Plus, X, Mail, Copy, CheckCircle2, Store, List, Package, TrendingUp } from "lucide-react";
+import { Phone, Lock, Plus, X, Mail, Copy, CheckCircle2, Store, List, Package, TrendingUp, MessageCircle } from "lucide-react";
 import { PinDialPad } from "@/components/PinDialPad";
 import { BrandMark } from "@/components/BrandMark";
 import { getSessionProfile, loginLocal, signupLocal, isShopNameAvailableLocal } from "@/db/api";
@@ -12,7 +12,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { BRAND } from "@/lib/brand";
 import { normalizePhoneE164 } from "@/lib/phone";
 import { getSupabase, hasSupabaseConfig, isCloudMode } from "@/integrations/supabase/client";
-import { isValidEmail, normalizeEmail } from "@/lib/shopIdentity";
+import { isValidEmail, normalizeEmail, visibleEmail } from "@/lib/shopIdentity";
 import { parseEdgeError } from "@/lib/edgeError";
 import { BUSINESS_CATEGORIES } from "@/lib/businessCategories";
 import {
@@ -104,6 +104,8 @@ const AuthPage = () => {
   const [emailOtp, setEmailOtp] = useState("");
   const [emailOtpSent, setEmailOtpSent] = useState(false);
   const [emailOtpCooldown, setEmailOtpCooldown] = useState(0);
+  // Sign-up codes go to WhatsApp first; email is the fallback.
+  const [otpChannel, setOtpChannel] = useState<"whatsapp" | "email">("whatsapp");
   const [cashierShopCode, setCashierShopCode] = useState("");
   const [cashierName, setCashierName] = useState("");
   const [cashierPhone, setCashierPhone] = useState("");
@@ -233,6 +235,52 @@ const AuthPage = () => {
     }
   };
 
+  /** Send the sign-up code by WhatsApp, falling back to email when WhatsApp is unavailable. */
+  const sendSignupCode = async (via: "whatsapp" | "email"): Promise<void> => {
+    const sb = getSupabase();
+    const cleanEmail = normalizeEmail(email);
+    const { data, error } =
+      via === "whatsapp"
+        ? await sb.functions.invoke("send-whatsapp-otp", { body: { phone: e164, purpose: "signup" } })
+        : await sb.functions.invoke("send-email-otp", {
+            body: { email: cleanEmail, business_name: businessName.trim(), purpose: "signup" },
+          });
+    if (error) {
+      const parsed = await parseEdgeError(
+        error,
+        via === "whatsapp"
+          ? t("Kohereza kode kuri WhatsApp byanze", "Could not send the WhatsApp code")
+          : t("Kohereza code byanze", "Could not send verification code")
+      );
+      const unavailable =
+        via === "whatsapp" &&
+        (parsed.code === "WHATSAPP_UNAVAILABLE" || [404, 500, 502, 503].includes(parsed.status ?? 0));
+      if (unavailable && cleanEmail) {
+        setOtpChannel("email");
+        return sendSignupCode("email");
+      }
+      if (unavailable) {
+        setOtpChannel("email");
+        throw new Error(
+          t(
+            "WhatsApp ntiraboneka ubu. Andika email yawe hejuru maze wongere ugerageze.",
+            "WhatsApp codes aren't available right now. Add your email above and try again."
+          )
+        );
+      }
+      if (parsed.retryAfterSeconds) setEmailOtpCooldown(parsed.retryAfterSeconds);
+      throw new Error(parsed.message);
+    }
+    if (data?.error) throw new Error(String(data.error));
+    setOtpChannel(via);
+    setEmailOtpCooldown(Number(data?.cooldownSeconds) || 60);
+    notify.success(
+      via === "whatsapp"
+        ? t("Twakoherereje code kuri WhatsApp", "We sent a 6-digit code to your WhatsApp")
+        : t("Twakoherereje code kuri email yawe", "We sent a 6-digit code to your email")
+    );
+  };
+
   const registerShop = async () => {
     if (!businessName.trim()) {
       notify.error(t("Andika izina ry'ubucuruzi", "Enter shop name"));
@@ -251,8 +299,8 @@ const AuthPage = () => {
       notify.error(t("Andika izina ryawe", "Enter your name"));
       return;
     }
-    if (!isValidEmail(email)) {
-      notify.error(t("Andika email neza", "Enter a valid email"));
+    if (email.trim() && !isValidEmail(email)) {
+      notify.error(t("Andika email neza (cyangwa uyireke)", "Enter a valid email (or leave it empty)"));
       return;
     }
     if (!e164 || e164.length < 12) {
@@ -277,7 +325,7 @@ const AuthPage = () => {
           pin,
           businessName: businessName.trim(),
           businessCategory,
-          email: normalizeEmail(email),
+          email: normalizeEmail(email) || undefined,
         });
         if ("error" in result) {
           notify.error(result.error);
@@ -306,33 +354,13 @@ const AuthPage = () => {
         return;
       }
 
-      // Cloud: send email OTP first — register-shop refuses unverified email
-      const sb = getSupabase();
-      const { data, error } = await sb.functions.invoke("send-email-otp", {
-        body: {
-          email: normalizeEmail(email),
-          business_name: businessName.trim(),
-          purpose: "signup",
-        },
-      });
-      if (error) {
-        const parsed = await parseEdgeError(
-          error,
-          t("Kohereza code byanze", "Could not send verification code")
-        );
-        if (parsed.retryAfterSeconds) setEmailOtpCooldown(parsed.retryAfterSeconds);
-        throw new Error(parsed.message);
-      }
-      if (data?.error) throw new Error(data.error);
+      // Cloud: verify the phone by WhatsApp (or the email when WhatsApp is unavailable).
+      await sendSignupCode(otpChannel);
       setEmailOtp("");
       setEmailOtpSent(true);
-      setEmailOtpCooldown(Number(data?.cooldownSeconds) || 60);
       setStep("email_otp");
-      notify.success(
-        t("Twakoherereje code kuri email yawe", "We sent a 6-digit code to your email")
-      );
     } catch (e) {
-      notify.error(e instanceof Error ? e.message : "Registration failed");
+      notify.fromError(e, t("Kwiyandikisha ntibyakunze", "Registration failed"));
     } finally {
       setIsLoading(false);
     }
@@ -347,10 +375,14 @@ const AuthPage = () => {
     try {
       const sb = getSupabase();
       const emailNorm = normalizeEmail(email);
-      const { data: verifyData, error: verifyErr } = await sb.functions.invoke(
-        "verify-email-otp",
-        { body: { email: emailNorm, otp_code: emailOtp.trim() } }
-      );
+      const { data: verifyData, error: verifyErr } =
+        otpChannel === "whatsapp"
+          ? await sb.functions.invoke("verify-whatsapp-otp", {
+              body: { phone: e164, otp_code: emailOtp.trim() },
+            })
+          : await sb.functions.invoke("verify-email-otp", {
+              body: { email: emailNorm, otp_code: emailOtp.trim() },
+            });
       if (verifyErr) {
         const parsed = await parseEdgeError(
           verifyErr,
@@ -358,14 +390,16 @@ const AuthPage = () => {
         );
         throw new Error(parsed.message);
       }
-      if (verifyData?.error) throw new Error(verifyData.error);
+      if (verifyData?.error || verifyData?.verified === false) {
+        throw new Error(String(verifyData?.error || t("Kode ntiyemewe", "Invalid verification code")));
+      }
 
       const { data, error } = await sb.functions.invoke("register-shop", {
         body: {
           business_name: businessName.trim(),
           business_category: businessCategory,
           owner_name: ownerName.trim(),
-          email: emailNorm,
+          email: emailNorm || "",
           phone: e164,
           pin,
         },
@@ -396,7 +430,7 @@ const AuthPage = () => {
         pinLength: PIN_LENGTH,
         shopCode,
         shopName: businessName.trim(),
-        email: emailNorm,
+        email: emailNorm || undefined,
       });
       setConfirmData({
         businessName: data.business_name || businessName.trim(),
@@ -409,7 +443,7 @@ const AuthPage = () => {
       setStep("confirm");
       notify.success(t("Shop yaremwe!", "Shop created!"));
     } catch (e) {
-      notify.error(e instanceof Error ? e.message : "Registration failed");
+      notify.fromError(e, t("Kwiyandikisha ntibyakunze", "Registration failed"));
     } finally {
       setIsLoading(false);
     }
@@ -619,7 +653,7 @@ const AuthPage = () => {
         t(`Iduka ribonetse: ${shop.businessName}`, `Shop found: ${shop.businessName}`)
       );
     } catch (err) {
-      notify.error(err instanceof Error ? err.message : "Shop Code ntibonetse");
+      notify.fromError(err, t("Shop Code ntibonetse", "Shop code not found"));
     } finally {
       setIsLoading(false);
     }
@@ -689,8 +723,9 @@ const AuthPage = () => {
       );
       navigate("/new-sale");
     } catch (err) {
-      notify.error(
-        err instanceof Error ? err.message : "Ntibyashobotse gushyiraho PIN"
+      notify.fromError(
+        err,
+        t("Ntibyashobotse gushyiraho PIN", "Could not set the PIN")
       );
       setPinResetToken((n) => n + 1);
       setStep("cashier_set_pin");
@@ -718,10 +753,12 @@ const AuthPage = () => {
             <p className="text-[11px] text-muted-foreground uppercase tracking-wide">Shop</p>
             <p className="font-semibold">{confirmData.businessName}</p>
           </div>
-          <div>
-            <p className="text-[11px] text-muted-foreground uppercase tracking-wide">Email</p>
-            <p className="font-semibold break-all">{confirmData.email}</p>
-          </div>
+          {visibleEmail(confirmData.email) && (
+            <div>
+              <p className="text-[11px] text-muted-foreground uppercase tracking-wide">Email</p>
+              <p className="font-semibold break-all">{visibleEmail(confirmData.email)}</p>
+            </div>
+          )}
           <div>
             <p className="text-[11px] text-muted-foreground uppercase tracking-wide">
               {t("Telefone", "Phone")}
@@ -751,8 +788,8 @@ const AuthPage = () => {
                   "We sent these details to your email."
                 )
               : t(
-                  "Bika shop code yawe. Email izoherezwa iyo serivisi yabonetse.",
-                  "Save your shop code. Email sends when mail service is configured."
+                  "Andika cyangwa ufotore shop code yawe — abacuruzi bawe bayikenera kwinjira.",
+                  "Write down or screenshot your shop code — your cashiers need it to sign in."
                 )}
           </p>
         </div>
@@ -1117,15 +1154,22 @@ const AuthPage = () => {
       <div className="min-h-screen sella-hero-bg flex flex-col items-center justify-center p-6">
         <BrandMark variant="icon" size="lg" float />
         <h1 className="text-[#0B3FCC] text-lg font-bold mt-3">
-          {t("Emeza email yawe", "Confirm your email")}
+          {otpChannel === "whatsapp"
+            ? t("Emeza numero yawe", "Confirm your phone")
+            : t("Emeza email yawe", "Confirm your email")}
         </h1>
         <p className="text-sm text-muted-foreground mt-2 text-center max-w-xs">
-          {emailOtpSent
-            ? t(
-                `Twakoherereje code kuri ${normalizeEmail(email)}`,
-                `We sent a code to ${normalizeEmail(email)}`
-              )
-            : t("Andika code y'imibare 6", "Enter the 6-digit code")}
+          {!emailOtpSent
+            ? t("Andika code y'imibare 6", "Enter the 6-digit code")
+            : otpChannel === "whatsapp"
+              ? t(
+                  `Twakoherereje code kuri WhatsApp ya ${e164}`,
+                  `We sent a code to WhatsApp on ${e164}`
+                )
+              : t(
+                  `Twakoherereje code kuri ${normalizeEmail(email)}`,
+                  `We sent a code to ${normalizeEmail(email)}`
+                )}
         </p>
         <div className="w-full max-w-sm glass-card mt-5 space-y-3">
           <Input
@@ -1134,6 +1178,8 @@ const AuthPage = () => {
             placeholder="••••••"
             className="input-glow h-12 text-center text-xl tracking-widest font-mono"
             inputMode="numeric"
+            autoComplete="one-time-code"
+            autoFocus
           />
           <Button
             className="w-full btn-gold h-12"
@@ -1146,16 +1192,47 @@ const AuthPage = () => {
             variant="outline"
             className="w-full"
             disabled={isLoading || emailOtpCooldown > 0}
-            onClick={() => void registerShop()}
+            onClick={() => {
+              setIsLoading(true);
+              void sendSignupCode(otpChannel)
+                .catch((e) => notify.fromError(e, t("Kohereza code byanze", "Could not send code")))
+                .finally(() => setIsLoading(false));
+            }}
           >
             {emailOtpCooldown > 0
               ? t(`Tegereza ${emailOtpCooldown}s`, `Resend in ${emailOtpCooldown}s`)
               : t("Ongera wohereze code", "Resend code")}
           </Button>
+          {otpChannel === "whatsapp" && normalizeEmail(email) && (
+            <Button
+              variant="ghost"
+              className="w-full text-sm"
+              disabled={isLoading}
+              onClick={() => {
+                setIsLoading(true);
+                void sendSignupCode("email")
+                  .catch((e) => notify.fromError(e, t("Kohereza code byanze", "Could not send code")))
+                  .finally(() => setIsLoading(false));
+              }}
+            >
+              <Mail size={14} className="mr-1" />
+              {t("Yohereze kuri email aho", "Send it to my email instead")}
+            </Button>
+          )}
           <p className="text-[11px] text-muted-foreground text-center">
-            {t(
-              "Reba no muri Spam/Junk. Kode irangira mu minota 15.",
-              "Check Spam/Junk too. Codes expire after 15 minutes."
+            {otpChannel === "whatsapp" ? (
+              <>
+                <MessageCircle size={12} className="inline mr-1 text-[#25D366]" />
+                {t(
+                  "Fungura WhatsApp urebe ubutumwa bwa Sella. Kode irangira mu minota 15.",
+                  "Open WhatsApp and look for the Sella message. Codes expire after 15 minutes."
+                )}
+              </>
+            ) : (
+              t(
+                "Reba no muri Spam/Junk. Kode irangira mu minota 15.",
+                "Check Spam/Junk too. Codes expire after 15 minutes."
+              )
             )}
           </p>
         </div>
@@ -1237,6 +1314,8 @@ const AuthPage = () => {
             <Input id="auth-field-6"
               value={ownerName}
               onChange={(e) => setOwnerName(e.target.value)}
+              placeholder={t("urugero: Uwase Marie", "e.g. Uwase Marie")}
+              autoComplete="name"
               className="input-glow h-11"
             />
           </div>
@@ -1244,10 +1323,14 @@ const AuthPage = () => {
           <div>
             <label htmlFor="auth-field-7" className="text-xs text-muted-foreground mb-1 block">
               <Mail size={12} className="inline mr-1" />
-              Email *
+              {t("Email (si ngombwa)", "Email (optional)")}
             </label>
             <Input id="auth-field-7"
               type="email"
+              inputMode="email"
+              autoCapitalize="none"
+              autoCorrect="off"
+              autoComplete="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="you@email.com"
@@ -1255,8 +1338,8 @@ const AuthPage = () => {
             />
             <p className="text-[11px] text-muted-foreground mt-1">
               {t(
-                "Tuzakohereza shop code n'amakuru kuri iyi email",
-                "We'll email your shop code & details here"
+                "Code izaza kuri WhatsApp. Email ni iyo kubika shop code gusa.",
+                "Your code comes by WhatsApp. Email is only a backup for your shop code."
               )}
             </p>
           </div>
@@ -1274,6 +1357,7 @@ const AuthPage = () => {
                 placeholder="78xxxxxxx"
                 className="input-glow h-11"
                 inputMode="tel"
+                autoComplete="tel-national"
               />
             </div>
           </div>
@@ -1334,7 +1418,10 @@ const AuthPage = () => {
   }
 
   return (
-    <div className="sella-auth-home min-h-screen sella-hero-bg flex flex-col items-center justify-center p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-[max(1.5rem,calc(var(--sella-safe-top-floor)+0.75rem),env(safe-area-inset-top))]">
+    <div className="sella-auth-home relative min-h-screen sella-hero-bg flex flex-col items-center justify-center p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-[max(1.5rem,calc(var(--sella-safe-top-floor)+0.75rem),env(safe-area-inset-top))]">
+      <div className="absolute right-4 z-10 top-[max(1rem,calc(max(var(--sella-safe-top-floor),env(safe-area-inset-top,0px))+0.35rem))]">
+        <LanguagePicker compact />
+      </div>
       <aside className="sella-auth-brand">
         <div>
           <p className="text-sm font-semibold tracking-[0.18em] uppercase text-slate-500">Sella</p>
@@ -1366,9 +1453,6 @@ const AuthPage = () => {
         <p className="text-xs text-slate-500">{labels.madeForRwanda}</p>
       </aside>
       <div className="sella-auth-home-main relative flex w-full flex-1 flex-col items-center justify-center p-6">
-      <div className="absolute right-4 top-[max(1rem,calc(max(var(--sella-safe-top-floor),env(safe-area-inset-top,0px))+0.35rem))]">
-        <LanguagePicker compact />
-      </div>
 
       <BrandMark variant="logo" size="hero" float />
       <p className="text-[#0B3FCC]/80 text-sm mt-3 mb-8 text-center max-w-xs">

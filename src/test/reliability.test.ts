@@ -45,7 +45,31 @@ describe("reported sales after a discount", () => {
     });
     expect(reports[0].accrualNewBusiness).toBe(14000);
     expect(reports[0].receivedTotal).toBe(6000);
-    expect(reports[0].debtsCollected).toBe(10000);
+    // Taken at checkout (no debt_id): money received, not a repaid Ideni.
+    expect(reports[0].debtsCollected).toBe(0);
+  });
+
+  it("counts only later payments against an open Ideni as debt repaid", () => {
+    const saleAt = "2026-05-02T08:00:00.000Z";
+    const later = "2026-05-02T15:00:00.000Z";
+    const reports = buildLedgerDailyReports({
+      sales: [{ sale_price: 10000, quantity: 1, created_at: saleAt }],
+      debts: [
+        { id: "d1", total_amount: 10000, remaining_balance: 0, status: "paid", created_at: saleAt },
+      ],
+      payments: [
+        // Cash sale with no ledger row.
+        { amount: 1500, created_at: saleAt, debt_id: null, notes: "Cash sale" },
+        // Part paid at checkout: same transaction as the ledger row.
+        { amount: 4000, created_at: saleAt, debt_id: "d1", notes: "Partial payment at sale" },
+        // Offline replay: notes differ, timestamp still matches the sale.
+        { amount: 1000, created_at: saleAt, debt_id: "d1", notes: "queued offline · R-1" },
+        // The customer comes back that afternoon to pay the rest.
+        { amount: 5000, created_at: later, debt_id: "d1", notes: null },
+      ],
+    });
+    expect(reports[0].receivedTotal).toBe(11500);
+    expect(reports[0].debtsCollected).toBe(5000);
   });
 
   it("attributes a late-evening UTC sale to the Kigali business day", () => {

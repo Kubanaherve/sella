@@ -4,6 +4,8 @@ import { getSupabase, isCloudMode } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Laptop, ShieldCheck, Smartphone, LogOut } from "lucide-react";
 import { toast } from "sonner";
+import { userErrorMessage } from "@/lib/userError";
+import { ui } from "@/lib/uiLang";
 
 export function DeviceManager() {
   const [revoking, setRevoking] = useState(false);
@@ -44,7 +46,7 @@ export function DeviceManager() {
       toast.success("Other device sessions have been revoked.");
     } catch (err) {
       console.error(err);
-      toast.error(err instanceof Error ? err.message : "Failed to revoke other devices");
+      toast.error(userErrorMessage(err, ui("Gukuraho ibindi bikoresho byanze", "Failed to revoke other devices")));
     } finally {
       setRevoking(false);
     }

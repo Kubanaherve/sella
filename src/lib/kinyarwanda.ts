@@ -70,6 +70,7 @@ const LABEL_IDS = {
   quickActions: "DASH-013",
   viewSales: "DASH-015",
   debtList: "DASH-016",
+  stockShort: "DASH-017",
   goodMorning: "UI-001",
   goodAfternoon: "UI-002",
   goodEvening: "UI-003",
@@ -113,6 +114,7 @@ const labelSource = {
   dashboard: "Ahabanza",
   addDebt: "Igurisha rishya",
   debtList: "Ideni",
+  stockShort: "Ububiko",
   salesTracking: "Raporo y'amafaranga",
   inventoryTitle: "Ububiko",
   inventorySubtitle: "Ibicuruzwa biri mu bubiko",
@@ -234,13 +236,13 @@ const labelSource = {
   accountRow: "Konti & PIN",
   accountHint: "Umwirondoro, guhindura PIN, gusiba",
   receiptRow: "Igenamiterere ya resi",
-  receiptHint: "PDF, printinga, WhatsApp — byose ni optional",
+  receiptHint: "Printer, PDF na WhatsApp",
   installRow: "Shyira app kuri téléphone",
   installHint: "Ongeraho ku screen y'ibanze",
   importRow: "Kuzana abakiriya",
-  importHint: "Import ya JSON",
+  importHint: "Kuva muri dosiye ya JSON",
   importInventoryRow: "Kuzana ububiko (CSV/Excel)",
-  importInventoryHint: "Amashami menshi · map columns · preview",
+  importInventoryHint: "Ibicuruzwa byinshi icyarimwe",
   assistantRow: "Ask ChatSella",
   assistantHint: "Baza ChatSella mu Kinyarwanda ku bijyanye na shop yawe",
   chooseProducts: "Hitamo ibicuruzwa",
@@ -343,9 +345,9 @@ const LABELS_EN: Partial<Record<keyof typeof labelSource, unknown>> = {
   inboxHint: "Remind customers who owe you",
   installHint: "Add to your home screen",
   importRow: "Import customers",
-  importHint: "JSON import",
+  importHint: "From a JSON file",
   importInventoryRow: "Import stock (CSV/Excel)",
-  importInventoryHint: "Many items at once · map columns · preview",
+  importInventoryHint: "Many products at once",
   signOut: "Sign out",
   madeForRwanda: "Sella · made for business in Rwanda",
   received: "Received",
@@ -398,15 +400,11 @@ export const smsTemplates = {
   ) => paymentReceiptMessage(receiptId, amount, method, clientName, remaining),
 };
 
-export const formatCurrency = (amount: number): string => {
-  return (
-    new Intl.NumberFormat("rw-RW", {
-      style: "decimal",
-      minimumFractionDigits: 0,
-      maximumFractionDigits: 0,
-    }).format(amount) + " FRW"
-  );
-};
+// Comma grouping everywhere ("12,000 FRW"). The rw-RW locale formats differently per
+// engine (iOS WebKit prints "12.000"), which made the same amount look different between screens.
+const CURRENCY_FORMAT = new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 });
+
+export const formatCurrency = (amount: number): string => `${CURRENCY_FORMAT.format(amount)} FRW`;
 
 const WEEKDAY_LABELS_RW = [
   "Ku Cyumweru",

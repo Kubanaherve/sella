@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "sonner";
+import { userErrorMessage } from "@/lib/userError";
 import { Store, MapPin, FileText, Sparkles, ExternalLink, Copy, Check } from "lucide-react";
 import {
   BUSINESS_CATEGORIES,
@@ -74,14 +75,14 @@ export const StoreProfileCard: React.FC = () => {
       await refreshProfile();
       toast.success(ui("Amakuru y'iduka yabitswe neza!", "Shop details saved"));
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : ui("Habaye ikosa mu kubika", "Could not save"));
+      toast.error(userErrorMessage(err, ui("Habaye ikosa mu kubika", "Could not save")));
     } finally {
       setIsSaving(false);
     }
   };
 
   return (
-    <div className="glass-card rounded-2xl border border-border/60 p-5 space-y-4">
+    <div className="glass-card rounded-2xl space-y-3">
       <div className="flex items-center justify-between border-b border-border/40 pb-3">
         <div className="flex items-center gap-2">
           <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center text-primary">

@@ -12,6 +12,7 @@ import {
 } from "@/components/ui/dialog";
 import { changePin, verifyProfilePin } from "@/db/api";
 import { toast } from "sonner";
+import { userErrorMessage } from "@/lib/userError";
 import { useAuth } from "@/contexts/AuthContext";
 import { getSupabase } from "@/integrations/supabase/client";
 
@@ -97,7 +98,7 @@ export function ChangePinCard() {
       toast.success(ui("PIN yahinduwe neza", "PIN changed"));
       handleClose();
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : ui("Habaye ikosa", "Something went wrong"));
+      toast.error(userErrorMessage(error, ui("Habaye ikosa", "Something went wrong")));
       setIsLoading(false);
     }
   };

@@ -16,6 +16,7 @@ import {
   ExternalLink,
   BellRing,
   ChefHat,
+  Languages,
 } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
 import { useAuth } from "@/contexts/AuthContext";
@@ -26,9 +27,37 @@ import { accessLabel } from "@/lib/entitlements";
 import { BrandMark } from "@/components/BrandMark";
 import { ui } from "@/lib/uiLang";
 import { labels } from "@/lib/kinyarwanda";
-import { LanguagePicker } from "@/components/LanguagePicker";
-import { t } from "@/i18n";
+import { t, APP_LANGUAGES } from "@/i18n";
+import { setAppLanguage, type AppLanguage } from "@/lib/appLanguage";
 import { useAppLanguage } from "@/i18n/useAppLanguage";
+
+/** One row, native picker: ten languages no longer fill half the screen. */
+function LanguageRow() {
+  const lang = useAppLanguage();
+  const current = APP_LANGUAGES.find((l) => l.id === lang)?.label ?? lang;
+  return (
+    <label className="sella-row relative cursor-pointer">
+      <span className="sella-row-icon">
+        <Languages size={17} />
+      </span>
+      <span className="flex-1 min-w-0 text-sm font-medium text-foreground">{t("SETT-006")}</span>
+      <span className="truncate text-sm text-muted-foreground">{current}</span>
+      <ChevronRight size={16} className="text-muted-foreground/70 shrink-0" />
+      <select
+        aria-label={t("SETT-006")}
+        value={lang}
+        onChange={(e) => setAppLanguage(e.target.value as AppLanguage)}
+        className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
+      >
+        {APP_LANGUAGES.map((item) => (
+          <option key={item.id} value={item.id}>
+            {item.label}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+}
 
 const MorePage = () => {
   useAppLanguage();
@@ -54,47 +83,55 @@ const MorePage = () => {
     onClick?: () => void;
     danger?: boolean;
     hide?: boolean;
+    group?: "shop" | "account" | "admin" | "exit";
   }> = [
     {
       icon: MessageCircle,
       label: labels.assistantRow,
       hint: labels.assistantHint,
       path: "/assistant",
+      group: "shop",
     },
     {
       icon: Users,
       label: labels.clientsRow,
       hint: labels.clientsHint,
       path: "/clients",
+      group: "shop",
     },
     {
       icon: ChefHat,
       label: ui("Igikoni n'ibisobanuro (Pro)", "Kitchen & recipes (Pro)"),
-      hint: ui("Stock ikurwaho yonyine iyo igiryo kigurishijwe", "Stock comes off by itself when a dish sells"),
+      hint: ui("Sitoki igabanuka yonyine iyo igiryo kigurishijwe", "Stock comes off by itself when a dish sells"),
       path: "/kitchen",
+      group: "shop",
     },
     {
       icon: Users,
       label: t("STAF-001"),
       path: "/staff",
+      group: "shop",
     },
     {
       icon: AlertTriangle,
       label: ui("Igurisha ritegereje", "Pending sales"),
       hint: ui("Ibitumvikana byo gusuzuma", "Conflicts to review"),
       path: "/sync-conflicts",
+      group: "shop",
     },
     {
       icon: Bell,
       label: labels.inboxRow,
       hint: labels.inboxHint,
       path: "/inbox",
+      group: "account",
     },
     {
       icon: CreditCard,
       label: labels.billingRow,
       hint: accessLabel(subscription),
       path: native ? undefined : "/subscribe",
+      group: "account",
       onClick: native ? () => openAccountStatusModal("Billing") : undefined,
     },
     {
@@ -102,18 +139,21 @@ const MorePage = () => {
       label: labels.accountRow,
       hint: labels.accountHint,
       path: "/account",
+      group: "account",
     },
     {
       icon: FileText,
       label: labels.receiptRow,
       hint: labels.receiptHint,
       path: "/receipt-settings",
+      group: "account",
     },
     {
       icon: Download,
       label: labels.installRow,
       hint: labels.installHint,
       path: "/install",
+      group: "account",
       hide: !showWebOnlyTools(),
     },
     {
@@ -121,6 +161,7 @@ const MorePage = () => {
       label: labels.importRow,
       hint: labels.importHint,
       path: "/import-customers",
+      group: "shop",
       hide: !showWebOnlyTools() || !canWrite,
     },
     {
@@ -128,18 +169,21 @@ const MorePage = () => {
       label: labels.importInventoryRow,
       hint: labels.importInventoryHint,
       path: "/import-inventory",
+      group: "shop",
       hide: !canWrite,
     },
     {
       icon: Shield,
       label: ui("Ikibaho cy'ubuyobozi", "Admin dashboard"),
       path: "/admin",
+      group: "admin",
       hide: !isSuperAdmin,
     },
     {
       icon: Shield,
       label: ui("Ubwishyu bw'ubuyobozi", "Admin payments"),
       path: "/admin/payments",
+      group: "admin",
       hide: !isSuperAdmin,
     },
     {
@@ -147,6 +191,7 @@ const MorePage = () => {
       label: ui("Amatangazo ya konti", "Account notifications"),
       hint: ui("Ifatabuguzi, kwishyura no kumenyeshwa kuri telefoni", "Billing, payments and phone alerts"),
       path: "/notifications",
+      group: "account",
       // Billing notifications come from the cloud account only.
       hide: mode !== "cloud",
     },
@@ -154,6 +199,7 @@ const MorePage = () => {
       icon: LogOut,
       label: labels.signOut,
       danger: true,
+      group: "exit",
       onClick: async () => {
         await logout();
         navigate("/");
@@ -161,76 +207,81 @@ const MorePage = () => {
     },
   ];
 
+  const visible = rows.filter((r) => !r.hide);
+  const sections: Array<{ key: string; title?: string }> = [
+    { key: "shop", title: ui("Iduka", "Shop") },
+    { key: "account", title: ui("Konti", "Account") },
+    { key: "admin", title: "Admin" },
+    { key: "exit" },
+  ];
+
+  const renderRow = (row: (typeof rows)[number]) => {
+    const Icon = row.icon;
+    return (
+      <button
+        key={row.label}
+        type="button"
+        className="sella-row"
+        onClick={() => {
+          void hapticLight();
+          if (row.onClick) void row.onClick();
+          else if (row.path) navigate(row.path);
+        }}
+      >
+        <span className={row.danger ? "sella-row-icon !bg-destructive/10 !text-destructive" : "sella-row-icon"}>
+          <Icon size={17} />
+        </span>
+        <span className="flex-1 min-w-0">
+          <span
+            className={`block truncate text-sm font-medium leading-snug ${
+              row.danger ? "text-rose-600 dark:text-rose-400" : "text-foreground"
+            }`}
+          >
+            {row.label}
+          </span>
+          {row.hint && <span className="sella-caption block truncate">{row.hint}</span>}
+        </span>
+        {!row.danger && <ChevronRight size={16} className="text-muted-foreground/70 shrink-0" />}
+      </button>
+    );
+  };
+
   return (
     <div className="sella-page">
-      <PageHeader title={labels.moreTitle} subtitle={labels.moreSubtitle} hideBack />
+      <PageHeader title={labels.moreTitle} hideBack />
 
-      <div className="sella-page-body space-y-4">
-        <LanguagePicker />
-        <div className="sella-more-top">
-        <div className="sella-list-card p-4 flex items-center gap-3">
-          <BrandMark variant="icon" size="md" />
-          <div className="min-w-0">
-            <p className="font-bold truncate">{shopName}</p>
-            {shopCode && (
-              <p className="text-xs text-primary font-semibold tracking-wider">
-                {shopCode}
+      <div className="sella-page-body space-y-5">
+        <div className="sella-group">
+          <div className="sella-row">
+            <BrandMark variant="icon" size="sm" />
+            <div className="min-w-0 flex-1">
+              <p className="sella-card-title truncate">{shopName}</p>
+              <p className="sella-caption truncate">
+                {shopCode && <span className="font-mono font-medium text-primary">{shopCode}</span>}
+                {shopCode && mode === "cloud" ? " · " : ""}
+                {mode === "cloud" ? accessLabel(subscription) : ""}
               </p>
-            )}
-            {mode === "cloud" && (
-              <p className="text-xs text-muted-foreground mt-0.5">
-                {accessLabel(subscription)}
-              </p>
-            )}
+            </div>
           </div>
+          <LanguageRow />
         </div>
 
-        </div>
+        {sections.map((section) => {
+          const items = visible.filter((r) => r.group === section.key);
+          if (items.length === 0) return null;
+          return (
+            <section key={section.key}>
+              {section.title && (
+                <div className="sella-section-head">
+                  <h2 className="sella-overline">{section.title}</h2>
+                </div>
+              )}
+              <div className="sella-group sella-settings-list">{items.map(renderRow)}</div>
+            </section>
+          );
+        })}
 
-        <div className="sella-list-card sella-settings-list p-0 divide-y divide-border/60">
-          {rows
-            .filter((r) => !r.hide)
-            .map((row) => {
-              const Icon = row.icon;
-              return (
-                <button
-                  key={row.label}
-                  type="button"
-                  className="w-full flex items-center gap-3 px-4 py-3.5 text-left active:bg-muted/50 transition-colors"
-                  onClick={() => {
-                    void hapticLight();
-                    if (row.onClick) void row.onClick();
-                    else if (row.path) navigate(row.path);
-                  }}
-                >
-                  <div
-                    className={`w-10 h-10 rounded-xl flex items-center justify-center ${
-                      row.danger
-                        ? "bg-destructive/10 text-destructive"
-                        : "bg-primary/10 text-primary"
-                    }`}
-                  >
-                    <Icon size={18} />
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <p
-                      className={`text-sm font-semibold leading-snug ${
-                        row.danger ? "text-rose-600 dark:text-rose-400" : "text-foreground"
-                      }`}
-                    >
-                      {row.label}
-                    </p>
-                    {row.hint && (
-                      <p className="line-clamp-2 text-xs leading-snug text-muted-foreground">{row.hint}</p>
-                    )}
-                  </div>
-                  <ChevronRight size={16} className="text-muted-foreground shrink-0" />
-                </button>
-              );
-            })}
-        </div>
-
-        <p className="text-center text-xs text-muted-foreground pb-2">
+        <p className="text-center text-[11px] text-muted-foreground pb-2">
           {labels.madeForRwanda}
         </p>
       </div>

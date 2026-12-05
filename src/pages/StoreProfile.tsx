@@ -138,7 +138,7 @@ export default function StoreProfilePage() {
       <div className="relative bg-white border-b border-[#E5E7EB] py-10">
         <div className="max-w-6xl mx-auto px-4 sm:px-6">
           <div className="flex flex-col sm:flex-row items-start sm:items-center gap-5">
-            <div className="w-20 h-20 rounded-2xl bg-white dark:bg-slate-800 shadow-md border border-slate-200 dark:border-white/10 flex items-center justify-center text-primary text-2xl font-black shrink-0 overflow-hidden">
+            <div className="w-20 h-20 rounded-2xl bg-white dark:bg-slate-800 shadow-md border border-slate-200 dark:border-white/10 flex items-center justify-center text-primary text-2xl font-bold shrink-0 overflow-hidden">
               {shop?.store_logo_url ? (
                 <img
                   src={shop.store_logo_url}
@@ -152,7 +152,7 @@ export default function StoreProfilePage() {
 
             <div className="space-y-1.5 flex-1">
               <div className="flex flex-wrap items-center gap-2">
-                <h1 className="text-2xl font-black text-slate-900 dark:text-white tracking-tight">
+                <h1 className="text-xl font-semibold text-slate-900 dark:text-white tracking-tight">
                   {shop?.businessName || "Iduka"}
                 </h1>
                 {shop?.shopCode && (
@@ -309,7 +309,7 @@ export default function StoreProfilePage() {
                   </div>
 
                   <div className="pt-2 border-t border-border/40 flex items-center justify-between">
-                    <span className="font-black text-xs tabular-nums">
+                    <span className="font-bold text-xs tabular-nums">
                       {formatCurrency(p.selling_price)}
                     </span>
                     <Button

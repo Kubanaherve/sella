@@ -580,7 +580,7 @@ export const WebMomoCheckout: React.FC<WebMomoCheckoutProps> = ({
                 <div className="relative flex items-center justify-between">
                   <div className="flex items-center gap-2">
                     <span
-                      className={`rounded-full px-2.5 py-0.5 text-xs font-extrabold tracking-tight ${
+                      className={`rounded-full px-2.5 py-0.5 text-xs font-bold tracking-tight ${
                         airtel ? "bg-white text-[#ED1C24]" : "bg-slate-950 text-[#FFCC00]"
                       }`}
                     >
@@ -608,7 +608,7 @@ export const WebMomoCheckout: React.FC<WebMomoCheckoutProps> = ({
                     <p className="text-[10px] font-bold uppercase tracking-widest opacity-70">
                       {text("Mobile Number", "Nimero ya Telefoni")}
                     </p>
-                    <p className="text-lg sm:text-xl font-extrabold tracking-wide tabular-nums">
+                    <p className="text-lg sm:text-xl font-bold tracking-wide tabular-nums">
                       {displayPhone}
                     </p>
                   </div>
@@ -619,7 +619,7 @@ export const WebMomoCheckout: React.FC<WebMomoCheckoutProps> = ({
                     Sella · {plan === "pro" ? "Pro" : "Normal"} ·{" "}
                     {interval === "yearly" ? text("Annual", "Ku mwaka") : text("Monthly", "Buri kwezi")}
                   </span>
-                  <span className="text-base font-extrabold tabular-nums">
+                  <span className="text-base font-bold tabular-nums">
                     {formatRwf(amount)}
                   </span>
                 </div>
@@ -660,7 +660,7 @@ export const WebMomoCheckout: React.FC<WebMomoCheckoutProps> = ({
                     <p className="text-[11px] text-slate-400">
                       {operator ? operator.pushPrompt : "*182*7*1#"}
                     </p>
-                    <p className="text-lg font-extrabold tabular-nums text-white">
+                    <p className="text-lg font-bold tabular-nums text-white">
                       {formatRwf(amount)}
                     </p>
                   </div>

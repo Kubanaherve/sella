@@ -119,7 +119,7 @@ const ReportsPage = () => {
       });
     } catch (error) {
       console.error("Fetch reports error:", error);
-      notify.error(ui("Habaye ikosa mu gufata raporo", "Could not load the report"));
+      notify.fromError(error, ui("Habaye ikosa mu gufata raporo", "Could not load the report"));
     } finally {
       setLoading(false);
     }
@@ -229,7 +229,7 @@ const ReportsPage = () => {
       window.dispatchEvent(new CustomEvent("paymentMade"));
     } catch (error) {
       console.error("Clear report history error:", error);
-      notify.error(ui("Habaye ikosa mu gusiba amateka ya raporo", "Could not clear the report history"));
+      notify.fromError(error, ui("Habaye ikosa mu gusiba amateka ya raporo", "Could not clear the report history"));
     } finally {
       setIsClearingHistory(false);
     }
@@ -253,11 +253,12 @@ const ReportsPage = () => {
               <Button
                 onClick={() => setShowClearHistoryModal(true)}
                 size="sm"
-                variant="outline"
-                className="h-11 min-w-11 px-3 text-sm gap-1 rounded-xl border-red-300 text-red-700 hover:bg-red-50 dark:border-red-500/40 dark:text-red-300 dark:hover:bg-red-500/10"
+                variant="ghost"
+                className="h-11 w-11 rounded-xl p-0 text-muted-foreground hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-500/10"
                 title={ui("Siba amateka", "Clear history")}
+                aria-label={ui("Siba amateka", "Clear history")}
               >
-                <Trash2 size={13} />
+                <Trash2 size={18} />
               </Button>
             )}
             <Button
@@ -272,67 +273,58 @@ const ReportsPage = () => {
         }
       />
 
-      <main className="sella-page-body space-y-4">
+      <main className="sella-page-body space-y-3">
         {!canWrite && <WriteGate actionLabel={ui("Gusiba amateka y'amafaranga", "Clearing report history")} />}
-        <div className="space-y-1">
-          <h2 className="text-sm font-semibold text-foreground">{filterTitle}</h2>
-          <p className="text-xs text-muted-foreground">
-            {ui("Reba amafaranga y'ubucuruzi, ideni ryishyuwe, n'ayo ugitegereje kwakira.", "See sales, Ideni paid, and what you still expect to receive.")}
-          </p>
-        </div>
-
-        <div className="sella-chip-row flex gap-2 overflow-x-auto pb-1">
+        <div
+          className="sella-chip-row grid grid-cols-4 gap-0.5 rounded-xl bg-muted p-0.5"
+          role="group"
+          aria-label={filterTitle}
+        >
           {FILTER_VALUES.map((option) => (
-            <Button
+            <button
               key={option}
-              size="sm"
-              variant={filter === option ? "default" : "outline"}
+              type="button"
+              aria-pressed={filter === option}
               onClick={() => setFilter(option)}
-              className="min-w-[44px] text-xs whitespace-nowrap"
+              className={cn(
+                "!min-h-9 h-9 truncate rounded-[10px] px-1 text-xs font-medium transition-colors",
+                filter === option ? "bg-card text-foreground shadow-sm" : "text-muted-foreground"
+              )}
             >
               {filterOptionLabel(option)}
-            </Button>
+            </button>
           ))}
         </div>
 
         <div className="sella-sales-kpis">
-        <div className="rounded-2xl border border-primary bg-primary p-3.5 sm:p-4 text-primary-foreground">
-          <div className="flex items-center gap-2 mb-1">
-            <TrendingUp size={16} className="text-white/80" />
-            <span className="text-xs text-white/75 font-semibold">
-              {ui("Igiteranyo Gitegerejwe", "Total expected")}
-            </span>
-          </div>
-          <p className="text-xl sm:text-2xl font-bold tabular-nums tracking-tight">
-            {formatCurrency(summary.expectedTotal)}
-          </p>
-          <p className="text-xs text-white/60 mt-1">
-            {ui(`${reports.length} iminsi yanditswe`, `${reports.length} ${reports.length === 1 ? "day" : "days"} recorded`)}
-          </p>
-        </div>
-
-        <div className="grid grid-cols-3 gap-2.5">
-          <div className="sella-stat p-3">
-            <p className="sella-stat-label">{ui("Yinjiye", "Received")}</p>
-            <p className="text-sm font-bold text-emerald-700 dark:text-emerald-300 tabular-nums mt-1">
-              {formatCurrency(summary.receivedTotal)}
+        <section className="glass-card-dark">
+          <div className="relative z-10">
+            <p className="flex items-center gap-1.5 text-xs font-medium text-white/75">
+              <TrendingUp size={14} aria-hidden />
+              {ui("Igiteranyo cy'igurisha", "Total sales")}
             </p>
-          </div>
-
-          <div className="sella-stat p-3">
-            <p className="sella-stat-label">{ui("Asigaye", "Unpaid")}</p>
-            <p className="text-sm font-bold text-rose-700 dark:text-rose-300 tabular-nums mt-1">
-              {formatCurrency(summary.unpaidDebt)}
-            </p>
-          </div>
-
-          <div className="sella-stat p-3">
-            <p className="sella-stat-label">{ui("Byose", "Total")}</p>
-            <p className="text-sm font-bold text-primary tabular-nums mt-1">
+            <p className="mt-1 text-[1.625rem] font-semibold leading-tight tabular-nums tracking-tight text-white">
               {formatCurrency(summary.expectedTotal)}
             </p>
+            <p className="mt-0.5 text-[11px] text-white/60">
+              {ui(`Iminsi ${reports.length} yanditswe`, `${reports.length} ${reports.length === 1 ? "day" : "days"} recorded`)}
+            </p>
+            <dl className="mt-3 grid grid-cols-2 divide-x divide-white/15 rounded-xl bg-white/10 py-2">
+              <div className="min-w-0 px-3">
+                <dt className="truncate text-[11px] text-white/70">{ui("Yinjiye", "Received")}</dt>
+                <dd className="truncate text-[15px] font-semibold tabular-nums text-white">
+                  {formatCurrency(summary.receivedTotal)}
+                </dd>
+              </div>
+              <div className="min-w-0 px-3">
+                <dt className="truncate text-[11px] text-white/70">{ui("Ideni risigaye", "Unpaid")}</dt>
+                <dd className="truncate text-[15px] font-semibold tabular-nums text-white">
+                  {formatCurrency(summary.unpaidDebt)}
+                </dd>
+              </div>
+            </dl>
           </div>
-        </div>
+        </section>
         </div>
 
         {loading ? (
@@ -348,18 +340,21 @@ const ReportsPage = () => {
         ) : (
           <div className="sella-sales-board space-y-3">
             {recentSales.length > 0 && (
-              <div className="space-y-2">
-                <h3 className="text-sm font-semibold text-foreground">{ui("Igurisha rya vuba", "Recent sales")}</h3>
+              <section>
+                <div className="sella-section-head">
+                  <h3 className="sella-overline">{ui("Igurisha rya vuba", "Recent sales")}</h3>
+                </div>
+                <div className="sella-group">
                 {recentSales.slice(0, 12).map((sale) => (
                   <div
                     key={sale.id}
-                    className="sella-list-card p-3 flex items-center justify-between gap-2"
+                    className="flex items-center justify-between gap-2 px-3.5 py-2.5"
                   >
                     <div className="min-w-0">
                       <p className="text-sm font-medium truncate">
                         {sale.item_name} ×{sale.quantity}
                       </p>
-                      <p className="line-clamp-2 text-xs leading-snug text-muted-foreground">
+                      <p className="sella-caption truncate">
                         {sale.client_name || ui("Umukiriya wanyuze", "Walk-in")} ·{" "}
                         {sale.cashier_name ? `${ui("Yagurishijwe na", "Sold by")} ${sale.cashier_name} · ` : ""}
                         {formatDateTime(sale.created_at)}
@@ -370,7 +365,7 @@ const ReportsPage = () => {
                         {formatCurrency(sale.sale_price * sale.quantity)}
                       </p>
                       <span
-                        className={`inline-block mt-1 text-xs font-semibold px-1.5 py-0.5 rounded-full ${statusBadge(
+                        className={`inline-block mt-0.5 text-[10.5px] font-semibold px-1.5 py-0.5 rounded-full ${statusBadge(
                           sale.payment_status || "paid"
                         )}`}
                       >
@@ -382,63 +377,60 @@ const ReportsPage = () => {
                     </div>
                   </div>
                 ))}
-              </div>
+                </div>
+              </section>
             )}
-            <div className="space-y-3">
+            <div className="space-y-2.5">
             {reports.map((report) => (
               <div
                 key={report.date}
                 className={cn(
-                  "sella-list-card p-3.5 sm:p-4 space-y-3",
-                  isToday(report.date) && "ring-2 ring-emerald-500/40"
+                  "sella-list-card",
+                  isToday(report.date) && "!border-emerald-500/40"
                 )}
               >
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <Calendar size={14} className="text-muted-foreground" />
-                    <span className="text-xs font-semibold text-foreground">
+                <div className="flex items-center justify-between gap-2 px-3.5 pt-3">
+                  <div className="flex min-w-0 items-center gap-2">
+                    <Calendar size={14} className="shrink-0 text-muted-foreground" />
+                    <span className="truncate text-[13px] font-semibold text-foreground">
                       {formatDateLabel(report.date)}
-                      {isToday(report.date) && (
-                        <span className="ml-2 text-xs bg-green-700 text-white px-1.5 py-0.5 rounded-full font-bold">
-                          {ui("Uyu munsi", "Today")}
-                        </span>
-                      )}
                     </span>
+                    {isToday(report.date) && (
+                      <span className="shrink-0 rounded-full bg-emerald-500/12 px-1.5 py-0.5 text-[10.5px] font-semibold text-emerald-700 dark:text-emerald-300">
+                        {ui("Uyu munsi", "Today")}
+                      </span>
+                    )}
                   </div>
-
-                  <span className="text-sm font-bold text-primary">
+                  <span className="shrink-0 text-sm font-semibold tabular-nums text-foreground">
                     {formatCurrency(report.expectedTotal)}
                   </span>
                 </div>
 
-                <div className="grid grid-cols-3 gap-2">
-                  <div className="rounded-xl bg-emerald-50/80 dark:bg-emerald-500/15 border border-emerald-200/50 dark:border-emerald-500/25 p-2 backdrop-blur-sm">
-                    <p className="text-xs text-emerald-600 dark:text-emerald-400 font-medium">{ui("Amafaranga yinjijwe", "Received")}</p>
-                    <p className="text-sm font-bold text-emerald-700 dark:text-emerald-300">
+                <dl className="mx-3.5 mb-3 mt-2.5 grid grid-cols-2 divide-x divide-border rounded-lg bg-muted/50 py-1.5">
+                  <div className="min-w-0 px-2.5">
+                    <dt className="truncate text-[10.5px] text-muted-foreground">{ui("Yinjiye", "Received")}</dt>
+                    <dd className="truncate text-[13px] font-semibold tabular-nums text-emerald-700 dark:text-emerald-300">
                       {formatCurrency(report.receivedTotal)}
-                    </p>
+                    </dd>
                   </div>
-
-                  <div className="rounded-xl bg-rose-50/80 dark:bg-rose-500/15 border border-rose-200/50 dark:border-rose-500/25 p-2 backdrop-blur-sm">
-                    <p className="text-xs text-rose-600 dark:text-rose-400 font-medium">{ui("Ideni ritarishyurwa", "Unpaid Ideni")}</p>
-                    <p className="text-sm font-bold text-rose-700 dark:text-rose-300">
+                  <div className="min-w-0 px-2.5">
+                    <dt className="truncate text-[10.5px] text-muted-foreground">{ui("Ideni risigaye", "Unpaid")}</dt>
+                    <dd
+                      className={cn(
+                        "truncate text-[13px] font-semibold tabular-nums",
+                        report.unpaidDebt > 0 ? "text-rose-700 dark:text-rose-300" : "text-muted-foreground"
+                      )}
+                    >
                       {formatCurrency(report.unpaidDebt)}
-                    </p>
+                    </dd>
                   </div>
+                </dl>
 
-                  <div className="rounded-xl bg-blue-50/80 dark:bg-blue-500/15 border border-blue-200/50 dark:border-blue-500/25 p-2 backdrop-blur-sm">
-                    <p className="text-xs text-primary dark:text-sky-400 font-medium">{ui("Igiteranyo cyose", "Total")}</p>
-                    <p className="text-sm font-bold text-primary dark:text-sky-300">
-                      {formatCurrency(report.expectedTotal)}
-                    </p>
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-3 gap-2 text-xs text-muted-foreground">
-                  <div>{ui("Ubucuruzi", "Sales")}: {formatCurrency(report.salesTotal)}</div>
-                  <div>{ui("Ideni ryishyuwe", "Ideni paid")}: {formatCurrency(report.debtsPaid)}</div>
-                  <div>{ui("Ideni ryo kuri uwo munsi", "Ideni that day")}: {formatCurrency(report.unpaidDebt)}</div>
-                </div>
+                {report.debtsPaid > 0 && (
+                  <p className="border-t border-border px-3.5 py-2 text-[11px] text-muted-foreground">
+                    {ui("Harimo ideni ryishyuwe", "Includes Ideni repaid")}: {formatCurrency(report.debtsPaid)}
+                  </p>
+                )}
               </div>
             ))}
             </div>

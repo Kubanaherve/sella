@@ -167,7 +167,7 @@ export default function BillingPage() {
         )}
 
         {/* Account Status Card */}
-        <section className="bg-card rounded-2xl border border-border p-6 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-6">
+        <section className="bg-card rounded-2xl border border-border p-4 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-6">
           <div className="space-y-2">
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
               <h1 className="text-xl font-bold tracking-tight text-foreground min-w-0 break-words">{shopName}</h1>

@@ -85,8 +85,7 @@ const InventoryPage: React.FC = () => {
       setItems(list);
       setSoldRecently(new Set(soldIds));
     } catch (err) {
-      console.error(err);
-      notify.error(ui("Habaye ikosa mu gufata ibintu", "Could not load items"));
+      notify.fromError(err, ui("Habaye ikosa mu gufata ibintu", "Could not load items"));
     } finally {
       setIsLoading(false);
     }
@@ -204,9 +203,9 @@ const InventoryPage: React.FC = () => {
       notify.success(ui("Byahinduwe neza", "Updated"));
       setEditingId(null);
       void hapticLight();
-    } catch {
+    } catch (err) {
       setItems(previous);
-      notify.error(ui("Habaye ikosa mu guhindura", "Could not update"));
+      notify.fromError(err, ui("Habaye ikosa mu guhindura", "Could not update"));
     }
   };
 
@@ -221,9 +220,9 @@ const InventoryPage: React.FC = () => {
     try {
       await deleteInventoryItem(id);
       notify.success(ui("Byasibwe", "Deleted"));
-    } catch {
+    } catch (err) {
       setItems(previous);
-      notify.error(ui("Habaye ikosa", "Something went wrong"));
+      notify.fromError(err, ui("Habaye ikosa mu gusiba", "Could not delete"));
     }
   };
 
@@ -280,11 +279,9 @@ const InventoryPage: React.FC = () => {
       setShowAddForm(false);
       void hapticLight();
     } catch (err) {
-      console.error(err);
-      notify.error(
-        err instanceof Error && err.message
-          ? err.message
-          : ui("Habaye ikosa mu kongera ikintu", "Could not add the item")
+      notify.fromError(
+        err,
+        ui("Habaye ikosa mu kongera ikintu", "Could not add the item")
       );
     } finally {
       setIsAdding(false);
@@ -362,29 +359,32 @@ const InventoryPage: React.FC = () => {
         }
       />
 
-      <div className="sella-page-body space-y-4">
+      <div className="sella-page-body space-y-3">
         {!canWrite && <WriteGate actionLabel="Guhindura ububiko" />}
 
         <div className="sella-inv-overview">
         {/* Glass hero value card */}
         <section className="glass-card-dark relative p-4">
           <div className="relative z-10">
-            <p className="text-xs font-semibold uppercase tracking-wide text-white/75">
+            <p className="text-[11px] font-medium uppercase tracking-wide text-white/70">
               {ui("Agaciro k'ububiko", "Stock value")}
             </p>
-            <p className="mt-1.5 text-[1.65rem] font-bold tabular-nums tracking-tight text-white">
+            <p className="mt-1 text-[1.625rem] font-semibold tabular-nums tracking-tight text-white leading-tight">
               {formatCurrency(stats.totalSell)}
             </p>
             {!isCashierMode && (
-              <div className="mt-3 flex flex-wrap gap-2">
-                <span className="inline-flex items-center rounded-full bg-white/15 px-2.5 py-1 text-xs font-bold text-white/95 backdrop-blur-md border border-white/20">
-                  {ui("Igiciro cyo kugura", "Cost")} {formatCurrency(stats.totalCost)}
+              <div className="mt-3 grid grid-cols-3 divide-x divide-white/15 rounded-xl bg-white/10 py-2">
+                <span className="min-w-0 px-2.5">
+                  <span className="block truncate text-[10.5px] text-white/65">{ui("Kurangura", "Cost")}</span>
+                  <span className="block truncate text-[13px] font-semibold tabular-nums text-white">{formatCurrency(stats.totalCost)}</span>
                 </span>
-                <span className="inline-flex items-center rounded-full bg-white/15 px-2.5 py-1 text-xs font-bold text-white/95 backdrop-blur-md border border-white/20">
-                  {ui("Inyungu ku bubiko", "Stock margin")} {formatCurrency(stats.profit)}
+                <span className="min-w-0 px-2.5">
+                  <span className="block truncate text-[10.5px] text-white/65">{ui("Inyungu", "Profit")}</span>
+                  <span className="block truncate text-[13px] font-semibold tabular-nums text-white">{formatCurrency(stats.profit)}</span>
                 </span>
-                <span className="inline-flex items-center rounded-full bg-white/15 px-2.5 py-1 text-xs font-bold text-white/95 backdrop-blur-md border border-white/20">
-                  {ui("Inyungu", "Margin")} {stats.margin.toFixed(1)}%
+                <span className="min-w-0 px-2.5">
+                  <span className="block truncate text-[10.5px] text-white/65">{ui("Ijanisha", "Margin")}</span>
+                  <span className="block truncate text-[13px] font-semibold tabular-nums text-white">{stats.margin.toFixed(1)}%</span>
                 </span>
               </div>
             )}
@@ -394,14 +394,14 @@ const InventoryPage: React.FC = () => {
         {/* KPI strip */}
         <section className="sella-inv-kpis grid grid-cols-2 gap-2.5">
           <div className="sella-stat flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center border border-white/60 backdrop-blur-sm">
+            <div className="w-9 h-9 shrink-0 rounded-xl bg-primary/10 text-primary flex items-center justify-center">
               <Boxes size={18} />
             </div>
             <div>
-              <p className="text-xl sm:text-2xl font-bold tabular-nums leading-none text-primary">
+              <p className="text-[17px] sm:text-xl font-semibold tabular-nums leading-none text-primary">
                 {stats.units}
               </p>
-              <p className="text-xs text-muted-foreground mt-1">
+              <p className="text-[11px] text-muted-foreground mt-1">
                 {ui("Ibintu byose", "Total units")}
               </p>
             </div>
@@ -415,14 +415,14 @@ const InventoryPage: React.FC = () => {
             )}
           >
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-amber-400/15 text-amber-700 dark:text-amber-400 flex items-center justify-center border border-white/50 dark:border-white/10 backdrop-blur-sm">
+              <div className="w-9 h-9 shrink-0 rounded-xl bg-amber-400/15 text-amber-700 dark:text-amber-400 flex items-center justify-center">
                 <AlertTriangle size={18} />
               </div>
               <div>
-                <p className="text-xl sm:text-2xl font-bold tabular-nums leading-none text-amber-800 dark:text-amber-300">
+                <p className="text-[17px] sm:text-xl font-semibold tabular-nums leading-none text-amber-800 dark:text-amber-300">
                   {stats.low}
                 </p>
-                <p className="text-xs text-muted-foreground mt-1">
+                <p className="text-[11px] text-muted-foreground mt-1">
                   {ui("Ububiko buke", "Low stock")}
                 </p>
               </div>
@@ -537,9 +537,9 @@ const InventoryPage: React.FC = () => {
               const low = isLowStock(item.quantity, item.min_quantity);
               return (
                 <article key={item.id} className="sella-list-card">
-                  <div className="p-3.5 flex gap-3">
+                  <div className="p-3 flex gap-3">
                     <div
-                      className="w-12 h-12 rounded-2xl font-bold flex items-center justify-center shrink-0 text-base border border-white/70 shadow-sm backdrop-blur-sm"
+                      className="w-10 h-10 rounded-xl font-semibold flex items-center justify-center shrink-0 text-sm"
                       style={{ background: pastel.bg, color: pastel.fg }}
                     >
                       {item.item_name.slice(0, 1).toUpperCase()}
@@ -547,47 +547,47 @@ const InventoryPage: React.FC = () => {
                     <div className="min-w-0 flex-1">
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0">
-                          <h3 className="font-bold text-sm text-foreground truncate">
+                          <h3 className="sella-card-title truncate">
                             {item.item_name}
                           </h3>
-                          <p className="mt-0.5 line-clamp-2 text-xs leading-snug text-muted-foreground">
+                          <p className="sella-caption truncate">
                             {[item.category, item.variant_label, item.unit || "pcs", item.sku]
                               .filter(Boolean)
                               .join(" · ") || ui("Igicuruzwa", "Item")}
                           </p>
                         </div>
                         <span
-                          className="shrink-0 text-xs font-bold px-2 py-0.5 rounded-full border border-white/50 backdrop-blur-sm"
+                          className="shrink-0 text-[11px] font-semibold px-2 py-0.5 rounded-full"
                           style={{ background: stock.bg, color: stock.color }}
                         >
                           {stock.label}
                         </span>
                       </div>
 
-                      <div className="mt-2.5 grid grid-cols-[1.2fr_0.8fr_1.2fr] gap-1.5">
-                        <div className="glass-sub-card min-w-0 px-1.5 py-1.5">
-                          <p className="text-xs text-muted-foreground font-medium">
+                      <div className="mt-2 grid grid-cols-[1.2fr_0.8fr_1.2fr] divide-x divide-border rounded-lg bg-muted/50 py-1.5">
+                        <div className="min-w-0 px-2">
+                          <p className="text-[10.5px] text-muted-foreground">
                             {ui("Gurisha", "Sell")}
                           </p>
-                          <p className="whitespace-nowrap text-xs font-bold tabular-nums text-primary">
+                          <p className="truncate whitespace-nowrap text-[13px] font-semibold tabular-nums text-primary">
                             {formatCurrency(item.selling_price)}
                           </p>
                         </div>
-                        <div className="glass-sub-card min-w-0 px-1.5 py-1.5">
-                          <p className="text-xs text-muted-foreground font-medium">
+                        <div className="min-w-0 px-2">
+                          <p className="text-[10.5px] text-muted-foreground">
                             {ui("Umubare", "Stock")}
                           </p>
                           <p
                             className={cn(
-                              "text-xs font-bold tabular-nums",
+                              "text-[13px] font-semibold tabular-nums",
                               low ? "text-amber-700 dark:text-amber-400" : "text-foreground"
                             )}
                           >
                             {item.quantity}
                           </p>
                         </div>
-                        <div className="glass-sub-card min-w-0 px-1.5 py-1.5">
-                          <p className="text-xs text-muted-foreground font-medium">
+                        <div className="min-w-0 px-2">
+                          <p className="text-[10.5px] text-muted-foreground">
                             {isCashierMode ? ui("Igipimo", "Unit") : ui("Inyungu", "Margin")}
                           </p>
                           {isCashierMode ? (
@@ -597,7 +597,7 @@ const InventoryPage: React.FC = () => {
                           ) : (
                             <p
                               className={cn(
-                                "whitespace-nowrap text-xs font-bold tabular-nums",
+                                "truncate whitespace-nowrap text-[13px] font-semibold tabular-nums",
                                 profit >= 0
                                   ? "text-emerald-700 dark:text-emerald-400"
                                   : "text-rose-600 dark:text-rose-400"
@@ -609,7 +609,7 @@ const InventoryPage: React.FC = () => {
                         </div>
                       </div>
 
-                      <div className="mt-2.5 flex items-center gap-2">
+                      <div className="mt-2 flex items-center gap-2">
                         <button
                           type="button"
                           onClick={() => {
@@ -619,7 +619,7 @@ const InventoryPage: React.FC = () => {
                             setEditingQuantity(String(item.quantity));
                             setEditingBarcode(item.barcode || "");
                           }}
-                          className="sella-btn-glass flex-1 h-9 rounded-xl text-xs"
+                          className="sella-btn-glass flex-1 !min-h-9 h-9 rounded-lg text-xs"
                         >
                           <Pencil size={13} />
                           {ui("Hindura", "Edit")}
@@ -628,7 +628,7 @@ const InventoryPage: React.FC = () => {
                           <button
                             type="button"
                             onClick={() => void handleDelete(item.id)}
-                            className="w-11 h-11 rounded-xl bg-rose-500/10 text-rose-600 border border-rose-200/60 flex items-center justify-center active:scale-95 backdrop-blur-sm"
+                            className="!min-h-9 w-9 h-9 rounded-lg bg-rose-500/10 text-rose-600 flex items-center justify-center active:scale-95"
                             aria-label={ui("Siba", "Delete")}
                           >
                             <Trash2 size={14} />
@@ -638,13 +638,13 @@ const InventoryPage: React.FC = () => {
                     </div>
                   </div>
                   {!low && isSlowMover(item, soldRecently) && (
-                    <div className="px-3.5 py-1.5 bg-slate-400/10 border-t border-slate-300/40 dark:border-white/10 text-xs font-medium text-muted-foreground flex items-center gap-1.5">
+                    <div className="px-3 py-1.5 bg-slate-400/10 border-t border-slate-300/40 dark:border-white/10 text-xs font-medium text-muted-foreground flex items-center gap-1.5">
                       <AlertTriangle size={12} />
                       {ui("Nta kigurishwa mu minsi 30+", "Not sold in 30+ days")}
                     </div>
                   )}
                   {low && (
-                    <div className="px-3.5 py-1.5 bg-amber-400/12 border-t border-amber-200/40 text-xs font-semibold text-amber-900 dark:text-amber-200 flex items-center gap-1.5 backdrop-blur-sm">
+                    <div className="px-3 py-1.5 bg-amber-400/12 border-t border-amber-200/40 text-xs font-medium text-amber-900 dark:text-amber-200 flex items-center gap-1.5 backdrop-blur-sm">
                       <AlertTriangle size={12} />
                       {ui(`Ongera stock — hasigaye ${item.quantity}`, `Restock — ${item.quantity} left`)}
                     </div>
@@ -670,13 +670,6 @@ const InventoryPage: React.FC = () => {
           )}
         </section>
 
-        <p className="text-[11px] text-muted-foreground text-center px-2">
-          {ui(
-            "Ububiko bwigabanya iyo igurisha ryemejwe (ntibujya munsi ya 0). Ibipimo 18 biremewe (pcs, kg, g, tonne, litre, ml, metre, sqm, box, bag, roll, pair, portion, pack, crate, bottle, can, bundle, set).",
-            "Available stock drops automatically on each sale and never goes below zero. All 18+ measurement units are supported."
-          )}
-        </p>
-
         {canWrite && items.length > 0 && (
           <button
             type="button"
@@ -691,7 +684,7 @@ const InventoryPage: React.FC = () => {
                 {ui("Kuzana CSV / Excel", "Import CSV / Excel")}
               </p>
               <p className="text-xs text-muted-foreground">
-                {ui("Ibicuruzwa byinshi · map columns · preview", "Many items · map columns · preview")}
+                {ui("Ibicuruzwa byinshi icyarimwe", "Many products at once")}
               </p>
             </div>
           </button>
@@ -704,7 +697,7 @@ const InventoryPage: React.FC = () => {
           <div className="sella-sheet-glass w-full sm:max-w-md max-h-[90dvh] rounded-t-3xl sm:rounded-3xl">
             <div className="sella-sheet-top px-4 pb-3 border-b border-primary/10 flex items-center justify-between">
               <div>
-                <h2 className="font-bold text-base text-primary">
+                <h2 className="sella-section-title">
                   {ui("Ongeraho ikicuruzwa", "Add item")}
                 </h2>
                 <p className="text-xs text-muted-foreground">
@@ -855,19 +848,50 @@ const InventoryPage: React.FC = () => {
                   onChange={(e) => setNewBarcode(e.target.value)}
                 />
               </div>
-              {newSellingPrice && newCostPrice && (
-                <div className="rounded-xl bg-emerald-400/12 border border-emerald-200/50 px-3 py-2.5 flex justify-between text-sm backdrop-blur-sm">
-                  <span className="text-emerald-800/80 flex items-center gap-1.5">
-                    <TrendingUp size={14} /> {ui("Inyungu", "Margin")}
-                  </span>
-                  <span className="font-bold text-emerald-800 tabular-nums">
-                    {formatCurrency(
-                      (parseFloat(newSellingPrice) || 0) -
-                        (parseFloat(newCostPrice) || 0)
+              {newSellingPrice && newCostPrice && (() => {
+                const unitMargin =
+                  (parseFloat(newSellingPrice) || 0) - (parseFloat(newCostPrice) || 0);
+                const loss = unitMargin < 0;
+                return (
+                  <div
+                    className={cn(
+                      "rounded-xl border px-3 py-2.5 text-sm backdrop-blur-sm",
+                      loss
+                        ? "bg-red-500/10 border-red-300/60 dark:border-red-400/40"
+                        : "bg-emerald-400/12 border-emerald-200/50 dark:border-emerald-400/30"
                     )}
-                  </span>
-                </div>
-              )}
+                    role={loss ? "alert" : undefined}
+                  >
+                    <div className="flex justify-between">
+                      <span
+                        className={cn(
+                          "flex items-center gap-1.5",
+                          loss ? "text-red-700 dark:text-red-300" : "text-emerald-800/80 dark:text-emerald-300"
+                        )}
+                      >
+                        <TrendingUp size={14} className={loss ? "rotate-180" : undefined} />{" "}
+                        {loss ? ui("Igihombo", "Loss per item") : ui("Inyungu", "Margin")}
+                      </span>
+                      <span
+                        className={cn(
+                          "font-bold tabular-nums",
+                          loss ? "text-red-700 dark:text-red-300" : "text-emerald-800 dark:text-emerald-300"
+                        )}
+                      >
+                        {formatCurrency(unitMargin)}
+                      </span>
+                    </div>
+                    {loss && (
+                      <p className="mt-1 text-xs text-red-700/90 dark:text-red-300/90">
+                        {ui(
+                          "Igiciro cyo kugurisha kiri munsi y'icyo waguze. Reba niba utabicuritse.",
+                          "Selling price is below cost price. Check you didn't swap them."
+                        )}
+                      </p>
+                    )}
+                  </div>
+                );
+              })()}
             </div>
             <div className="p-4 border-t border-primary/10 flex gap-2 pb-[max(1rem,var(--sella-safe-bottom))]">
               <button
@@ -895,7 +919,7 @@ const InventoryPage: React.FC = () => {
         <div className="fixed inset-0 z-[85] sella-overlay flex items-end sm:items-center justify-center p-0 sm:p-4">
           <div className="sella-sheet-glass w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl">
             <div className="sella-sheet-top px-4 pb-3 border-b border-primary/10 flex items-center justify-between">
-              <h2 className="font-bold text-primary">{ui("Hindura stock / igiciro", "Edit stock / price")}</h2>
+              <h2 className="sella-section-title">{ui("Hindura stock / igiciro", "Edit stock / price")}</h2>
               <button
                 type="button"
                 onClick={() => setEditingId(null)}

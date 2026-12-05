@@ -8,6 +8,7 @@ import { applyDocumentLanguage, getAppLanguage } from "./lib/appLanguage";
 import { applyNativeChrome } from "./lib/nativeChrome";
 import { hideNativeSplash } from "./lib/splashHandoff";
 import { LAUNCH } from "./lib/launchBrand";
+import { installKeyboardBehavior } from "./lib/keyboardBehavior";
 
 // Synchronously apply language and direction attributes (e.g. dir="rtl" for Arabic)
 applyDocumentLanguage(getAppLanguage());
@@ -24,6 +25,9 @@ if (typeof window !== "undefined") {
     return originalFetch.call(this, input, { ...init, headers });
   };
 }
+
+// Keyboard closes on outside taps, Return, screen changes; iOS gets a Done bar.
+installKeyboardBehavior();
 
 // Manual theme only — apply stored light/dark before paint (never phone system).
 bootstrapAppearance();

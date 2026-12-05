@@ -295,7 +295,7 @@ export function SaleComplete({ data: saleData, onClose }: Props) {
           <div className="sella-popup-header-glass relative shrink-0 px-4 pb-4 pt-4 sm:px-5">
             <button
               type="button"
-              className="sella-modal-close absolute right-2 top-2 z-10 !border-white/30 !bg-white/20 text-white backdrop-blur-md"
+              className="sella-modal-close absolute right-2 top-2 z-20 !border-white/30 !bg-white/20 text-white backdrop-blur-md"
               onClick={onClose}
               aria-label={ui("Funga", "Close")}
             >

@@ -203,7 +203,7 @@ export default function MarketplacePage() {
           <div className="flex items-center gap-3">
             <Link to="/" className="flex items-center gap-2 hover:opacity-90">
               <BrandMark variant="icon" size="sm" framed={false} />
-              <span className="font-black text-xl text-slate-900 dark:text-white tracking-tight">
+              <span className="font-bold text-xl text-slate-900 dark:text-white tracking-tight">
                 Sella <span className="text-primary font-bold text-sm">Isoko</span>
               </span>
             </Link>
@@ -483,7 +483,7 @@ export default function MarketplacePage() {
                         </div>
 
                         <div className="pt-2 border-t border-slate-100 dark:border-white/5 flex items-center justify-between gap-1">
-                          <div className="text-xs font-black text-slate-900 dark:text-white tabular-nums">
+                          <div className="text-xs font-bold text-slate-900 dark:text-white tabular-nums">
                             {formatCurrency(product.selling_price)}
                           </div>
 
@@ -594,7 +594,7 @@ export default function MarketplacePage() {
               </div>
 
               <div className="flex justify-between items-baseline">
-                <span className="text-xl font-black text-primary tabular-nums">
+                <span className="text-xl font-bold text-primary tabular-nums">
                   {formatCurrency(selectedProduct.selling_price)}
                 </span>
                 <span className="text-muted-foreground font-medium">

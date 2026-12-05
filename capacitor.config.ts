@@ -1,13 +1,19 @@
 import type { CapacitorConfig } from "@capacitor/cli";
 
+// Live reload for simulator work: `CAP_SERVER_URL=http://localhost:8093 npx cap copy ios`.
+// Unset (every release build), the app loads its bundled dist/ as before.
+const liveReloadUrl = process.env.CAP_SERVER_URL;
+
 const config: CapacitorConfig = {
   appId: "com.sella.app",
   appName: "Sella",
   webDir: "dist",
-  server: {
-    androidScheme: "https",
-    cleartext: false,
-  },
+  server: liveReloadUrl
+    ? { url: liveReloadUrl, cleartext: true, androidScheme: "https" }
+    : {
+        androidScheme: "https",
+        cleartext: false,
+      },
   ios: {
     // Let CSS env(safe-area-*) + our floor own insets (avoid double native padding).
     contentInset: "never",

@@ -10,6 +10,7 @@ import { calendarDateKeyInKigali } from "@/lib/dates";
 import { saleQuantity, toRwf } from "@/lib/money";
 import { WriteGate } from "@/components/WriteGate";
 import { toast } from "sonner";
+import { userErrorMessage } from "@/lib/userError";
 import { X, Save, Package } from "lucide-react";
 import {
   Dialog,
@@ -145,7 +146,7 @@ export const RecordSaleModal = ({
       onSuccess();
     } catch (error) {
       console.error("Save error:", error);
-      toast.error(error instanceof Error ? error.message : ui("Habaye ikosa", "Something went wrong"));
+      toast.error(userErrorMessage(error, ui("Habaye ikosa", "Something went wrong")));
     } finally {
       setIsSaving(false);
     }

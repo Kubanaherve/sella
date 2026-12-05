@@ -63,6 +63,45 @@ export function t(
   return text;
 }
 
+/** English text → its translation in each language, built once from every dictionary above. */
+let byEnglish: Map<string, Partial<Record<AppLanguage, string>>> | null = null;
+
+function englishIndex(): Map<string, Partial<Record<AppLanguage, string>>> {
+  if (byEnglish) return byEnglish;
+  const map = new Map<string, Partial<Record<AppLanguage, string>>>();
+  const add = (en: string | undefined, lang: AppLanguage, text: string | undefined) => {
+    if (!en || !text) return;
+    const key = en.trim();
+    const entry = map.get(key) ?? {};
+    if (!entry[lang]) entry[lang] = text;
+    map.set(key, entry);
+  };
+  for (const row of Object.values(rows)) {
+    for (const [lang, text] of Object.entries(row)) add(row.en, lang as AppLanguage, text);
+  }
+  for (const [id, langs] of Object.entries(world)) {
+    const en = langs.en || rows[id]?.en || enLocales[id as keyof typeof enLocales];
+    for (const [lang, text] of Object.entries(langs)) add(en, lang as AppLanguage, text);
+  }
+  for (const [lang, locale] of Object.entries(localeMaps)) {
+    for (const [id, text] of Object.entries(locale ?? {})) {
+      add((enLocales as Record<string, string>)[id], lang as AppLanguage, text);
+    }
+  }
+  byEnglish = map;
+  return map;
+}
+
+/** Translate a bilingual (Kinyarwanda, English) pair into the active language. */
+export function translatePair(rw: string, en: string, lang: AppLanguage = getAppLanguage()): string {
+  if (lang === "en") return en;
+  if (lang === "rw") return rw;
+  const found = englishIndex().get(en.trim())?.[lang];
+  if (found) return found;
+  // Ikirundi reads Kinyarwanda well; everyone else is better served by English.
+  return lang === "rn" ? rw : en;
+}
+
 /** React hook for fully reactive, localized UI components */
 export function useTranslation() {
   const lang = useAppLanguage();

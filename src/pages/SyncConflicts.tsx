@@ -9,6 +9,7 @@ import { describeConflict } from "@/lib/conflictReview";
 import { resolveConflictAsOwner } from "@/services/conflictResolve";
 import { formatCurrency } from "@/lib/kinyarwanda";
 import { toast } from "sonner";
+import { userErrorMessage } from "@/lib/userError";
 import { ui } from "@/lib/uiLang";
 
 export default function SyncConflictsPage() {
@@ -72,7 +73,7 @@ export default function SyncConflictsPage() {
       toast.success(action === "retry" ? "Sale yongeye gushyirwa mu murongo" : "Sale yafunzwe, ntiyasibwe");
       await load(ownerKey);
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Habaye ikosa");
+      toast.error(userErrorMessage(err, ui("Habaye ikosa", "Something went wrong")));
     } finally {
       setBusyId(null);
     }

@@ -78,7 +78,7 @@ export async function signupLocal(input: {
   pin: string;
   displayName: string;
   businessName: string;
-  email: string;
+  email?: string;
   businessCategory?: string | null;
 }): Promise<{ profile: Profile } | { error: string }> {
   const phone_normalized = normalizePhoneE164(input.phone);
@@ -88,8 +88,9 @@ export async function signupLocal(input: {
   }
   const businessName = input.businessName.trim();
   if (businessName.length < 2) return { error: "Andika izina ry'ubucuruzi" };
-  const email = normalizeEmail(input.email);
-  if (!email.includes("@")) return { error: "Andika email neza" };
+  // Email is optional: owners sign up with their phone.
+  const email = normalizeEmail(input.email ?? "");
+  if (email && !email.includes("@")) return { error: "Andika email neza" };
 
   if (!(await isShopNameAvailableLocal(businessName))) {
     return { error: "Iri zina ryarafashwe — hitamo irindi" };
@@ -101,10 +102,9 @@ export async function signupLocal(input: {
     .first();
   if (existing) return { error: "Iyi numero isanzwe ikoreshwa" };
 
-  const emailTaken = await db.profiles
-    .where("email_normalized")
-    .equals(email)
-    .first();
+  const emailTaken = email
+    ? await db.profiles.where("email_normalized").equals(email).first()
+    : undefined;
   if (emailTaken) return { error: "Iyi email isanzwe ikoreshwa" };
 
   let shop_code = generateLocalShopCode();
@@ -120,8 +120,8 @@ export async function signupLocal(input: {
     display_name: input.displayName.trim(),
     owner_name: input.displayName.trim(),
     business_name: businessName,
-    email,
-    email_normalized: email,
+    email: email || null,
+    email_normalized: email || null,
     shop_code,
     business_category: normalizeBusinessCategory(input.businessCategory),
     pin_hash: await hashPin(input.pin),

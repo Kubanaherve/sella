@@ -72,7 +72,7 @@ export function WhatsAppReminderOverlay({
             <button
               type="button"
               onClick={onClose}
-              className="sella-modal-close absolute top-2 right-2 z-10 !border-white/30 !bg-white/20 text-white backdrop-blur-md"
+              className="sella-modal-close absolute top-2 right-2 z-20 !border-white/30 !bg-white/20 text-white backdrop-blur-md"
               aria-label={ui("Funga", "Close")}
             >
               <X size={20} />

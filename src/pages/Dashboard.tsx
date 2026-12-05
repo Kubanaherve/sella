@@ -345,7 +345,7 @@ const DashboardPage = () => {
     },
     {
       icon: Package,
-      label: labels.inventoryTitle,
+      label: labels.stockShort,
       path: "/inventory",
       tone: "bg-card border border-slate-200/80 dark:border-white/10 text-foreground",
       iconTone: "bg-primary/10 text-primary",
@@ -356,14 +356,14 @@ const DashboardPage = () => {
     <div className="sella-page">
       <header className="sella-app-header">
         <div className="flex items-center gap-3 min-w-0">
-          <div className="w-10 h-10 rounded-full bg-primary flex items-center justify-center text-primary-foreground text-sm font-bold shrink-0">
+          <div className="w-9 h-9 rounded-full bg-primary flex items-center justify-center text-primary-foreground text-sm font-semibold shrink-0">
             {String(displayName).charAt(0).toUpperCase()}
           </div>
           <div className="min-w-0">
-            <p className="text-sm font-semibold text-foreground truncate">
+            <p className="text-[15px] font-semibold leading-tight text-foreground truncate">
               {greeting}, {displayName}
             </p>
-            <p className="text-xs text-muted-foreground truncate">
+            <p className="sella-caption truncate">
               {shopName || BRAND.name}
               {shopCode ? ` · ${shopCode}` : ""}
             </p>
@@ -375,14 +375,14 @@ const DashboardPage = () => {
             void hapticLight();
             navigate("/inbox");
           }}
-          className="w-11 h-11 rounded-xl bg-primary/10 flex items-center justify-center"
+          className="w-10 h-10 rounded-full border border-border bg-card flex items-center justify-center active:scale-95 transition-transform"
           aria-label={ui("Ubutumwa", "Inbox")}
         >
-          <Bell size={18} className="text-primary" />
+          <Bell size={18} className="text-foreground" />
         </button>
       </header>
 
-      <main className="sella-page-body space-y-4 sella-dash">
+      <main className="sella-page-body space-y-4 sella-dash !pb-20">
         {mode === "cloud" && (
           <button
             type="button"
@@ -393,7 +393,7 @@ const DashboardPage = () => {
               }
               navigate("/billing");
             }}
-            className="w-full rounded-2xl border border-slate-200/80 dark:border-white/10 bg-card p-3.5 text-left text-xs transition-colors hover:bg-muted/50 flex items-center justify-between gap-3"
+            className="w-full rounded-2xl border border-slate-200/80 dark:border-white/10 bg-card px-3.5 py-2.5 text-left text-xs transition-colors hover:bg-muted/50 flex items-center justify-between gap-3"
           >
             <div className="space-y-0.5 min-w-0 flex-1">
               <div className="flex items-center gap-2">
@@ -402,7 +402,7 @@ const DashboardPage = () => {
                 </span>
                 <span
                   className={cn(
-                    "text-xs font-semibold px-2 py-0.5 rounded-full border",
+                    "text-[11px] font-semibold px-2 py-0.5 rounded-full border",
                     hasProFeatures(subscription)
                       ? "bg-emerald-500/10 text-emerald-800 dark:text-emerald-300 border-emerald-500/20"
                       : canWrite
@@ -448,15 +448,15 @@ const DashboardPage = () => {
             <div className="sella-dash-col">
               {/* Hero: the app's blue glass, money first */}
               <section
-                className="glass-card-dark relative overflow-hidden p-5 sm:p-6 sella-card-enter"
+                className="glass-card-dark relative overflow-hidden p-4 sm:p-5 sella-card-enter"
                 style={{ order: 1 }}
                 aria-labelledby="dash-money-label"
               >
                 <div className="relative z-10">
                   <div className="flex items-center justify-between gap-3">
-                    <span className="inline-flex min-w-0 items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-2.5 py-1 backdrop-blur-md">
+                    <span className="inline-flex min-w-0 items-center gap-1.5">
                       <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#5AC8FA] shadow-[0_0_8px_#5AC8FA]" />
-                      <span className="truncate text-xs font-semibold text-white/90">{shopName || BRAND.name}</span>
+                      <span className="truncate text-xs font-medium text-white/85">{shopName || BRAND.name}</span>
                     </span>
                     <div
                       className="inline-flex shrink-0 rounded-full border border-white/15 bg-white/10 p-0.5 backdrop-blur-md"
@@ -473,7 +473,7 @@ const DashboardPage = () => {
                             setPeriod(value);
                           }}
                           className={cn(
-                            "min-h-10 whitespace-nowrap rounded-full px-3 text-xs font-semibold transition-colors",
+                            "!min-h-8 h-8 whitespace-nowrap rounded-full px-3 text-xs font-medium transition-colors",
                             period === value ? "bg-white text-[#0B3FCC] shadow-sm" : "text-white/75 hover:text-white"
                           )}
                         >
@@ -483,19 +483,19 @@ const DashboardPage = () => {
                     </div>
                   </div>
 
-                  <p id="dash-money-label" className="mt-6 text-sm font-medium text-white/80">
+                  <p id="dash-money-label" className="mt-4 text-xs font-medium text-white/75">
                     {period === "today" ? labels.moneyInToday : labels.moneyInWeek}
                   </p>
                   <p className="mt-1 flex items-baseline gap-2 leading-none">
-                    <span className="sella-dash-figure text-[2.4rem] font-bold tracking-tight text-white tabular-nums min-[360px]:text-[2.6rem] sm:text-[3rem]">
+                    <span className="sella-dash-figure text-[1.875rem] font-semibold tracking-tight text-white tabular-nums min-[360px]:text-[2rem] sm:text-[2.5rem]">
                       {moneyParts.main}
                     </span>
-                    <span className="text-base font-bold text-white/70">{moneyParts.suffix}</span>
+                    <span className="text-sm font-semibold text-white/70">{moneyParts.suffix}</span>
                   </p>
-                  <p className="mt-2 text-xs text-white/65">{dateLabel}</p>
+                  <p className="mt-1.5 text-[11px] text-white/60">{dateLabel}</p>
 
                   {periodSales + periodDebt > 0 && (
-                    <div className="mt-5 h-1.5 overflow-hidden rounded-full bg-white/15" aria-hidden>
+                    <div className="mt-3 h-1 overflow-hidden rounded-full bg-white/15" aria-hidden>
                       <span
                         className="block h-full rounded-full bg-white/90"
                         style={{ width: `${Math.round((periodSales / (periodSales + periodDebt)) * 100)}%` }}
@@ -503,20 +503,20 @@ const DashboardPage = () => {
                     </div>
                   )}
 
-                  <dl className="mt-5 grid grid-cols-2 gap-3">
-                    <div className="rounded-2xl border border-white/15 bg-white/10 p-3 backdrop-blur-md">
-                      <dt className="flex items-center gap-1 text-xs text-white/75">
+                  <dl className="mt-4 grid grid-cols-2 divide-x divide-white/15 rounded-xl bg-white/10 py-2.5">
+                    <div className="min-w-0 px-3">
+                      <dt className="flex items-center gap-1 truncate text-[11px] text-white/70">
                         <ArrowUpRight size={13} strokeWidth={2.5} aria-hidden />
                         {labels.salesValue}
                       </dt>
-                      <dd className="mt-1 text-base font-bold text-white tabular-nums">{formatCurrency(periodSales)}</dd>
+                      <dd className="mt-0.5 truncate text-[15px] font-semibold text-white tabular-nums">{formatCurrency(periodSales)}</dd>
                     </div>
-                    <div className="rounded-2xl border border-white/15 bg-white/10 p-3 backdrop-blur-md">
-                      <dt className="flex items-center gap-1 text-xs text-white/75">
+                    <div className="min-w-0 px-3">
+                      <dt className="flex items-center gap-1 truncate text-[11px] text-white/70">
                         <ArrowDownRight size={13} strokeWidth={2.5} aria-hidden />
                         {period === "today" ? labels.creditToday : labels.creditWeek}
                       </dt>
-                      <dd className="mt-1 text-base font-bold text-white tabular-nums">{formatCurrency(periodDebt)}</dd>
+                      <dd className="mt-0.5 truncate text-[15px] font-semibold text-white tabular-nums">{formatCurrency(periodDebt)}</dd>
                     </div>
                   </dl>
                 </div>
@@ -524,17 +524,17 @@ const DashboardPage = () => {
 
               {/* Shortcuts: phones only; the desktop sidebar already has them */}
               <div className="sella-dash-shortcuts" style={{ order: 3 }}>
-                <div className="mb-2.5 flex items-center justify-between px-0.5">
-                  <p className="text-sm font-semibold text-foreground">{labels.quickActions}</p>
+                <div className="sella-section-head">
+                  <p className="sella-overline">{labels.quickActions}</p>
                   <button
                     type="button"
-                    className="inline-flex min-h-9 items-center gap-0.5 text-xs font-medium text-primary"
+                    className="sella-section-link"
                     onClick={() => navigate("/more")}
                   >
                     {labels.more} <ChevronRight size={12} />
                   </button>
                 </div>
-                <div className="grid grid-cols-4 gap-2">
+                <div className="grid grid-cols-4 gap-3">
                   {shortcuts.map((item) => (
                     <button
                       key={item.path}
@@ -543,15 +543,12 @@ const DashboardPage = () => {
                         void hapticLight();
                         navigate(item.path);
                       }}
-                      className={cn(
-                        "flex flex-col items-center gap-2 rounded-2xl p-3 transition-transform active:scale-[0.97]",
-                        item.tone
-                      )}
+                      className="flex min-w-0 flex-col items-center gap-1.5 transition-transform active:scale-[0.96]"
                     >
-                      <div className={cn("flex h-11 w-11 items-center justify-center rounded-2xl", item.iconTone)}>
-                        <item.icon size={20} strokeWidth={2.25} />
+                      <div className={cn("flex h-[52px] w-full max-w-[64px] items-center justify-center rounded-2xl", item.tone, item.iconTone)}>
+                        <item.icon size={20} strokeWidth={2.1} />
                       </div>
-                      <span className="text-center text-xs font-semibold leading-tight">{item.label}</span>
+                      <span className="w-full text-center text-[11px] font-medium leading-tight text-foreground line-clamp-2">{item.label}</span>
                     </button>
                   ))}
                 </div>
@@ -559,22 +556,22 @@ const DashboardPage = () => {
 
               {/* Recent sales: real rows from the sales book */}
               <section className="sella-stat !p-0" style={{ order: 5 }} aria-labelledby="dash-recent">
-                <div className="flex items-center justify-between gap-2 border-b border-border px-4 py-3">
-                  <h2 id="dash-recent" className="flex items-center gap-2 text-sm font-semibold text-foreground">
+                <div className="flex items-center justify-between gap-2 border-b border-border px-3.5 py-1.5">
+                  <h2 id="dash-recent" className="sella-card-title flex items-center gap-2">
                     <Receipt size={15} className="text-primary" aria-hidden />
                     {ui("Ibyagurishijwe vuba", "Recent sales")}
                   </h2>
                   <button
                     type="button"
                     onClick={() => navigate("/sales")}
-                    className="inline-flex min-h-9 items-center gap-0.5 text-xs font-medium text-primary"
+                    className="sella-section-link"
                   >
                     {ui("Byose", "All")} <ChevronRight size={12} />
                   </button>
                 </div>
                 {recent.length === 0 ? (
-                  <div className="px-4 py-8 text-center">
-                    <p className="text-sm font-semibold text-foreground">{ui("Nta gurisha riraba", "No sales yet")}</p>
+                  <div className="px-4 py-6 text-center">
+                    <p className="sella-card-title">{ui("Nta gurisha riraba", "No sales yet")}</p>
                     <p className="mt-1 text-xs text-muted-foreground">
                       {ui("Igurisha rya mbere rizagaragara hano.", "Your first sale will show up here.")}
                     </p>
@@ -582,10 +579,11 @@ const DashboardPage = () => {
                 ) : (
                   <ul className="divide-y divide-border">
                     {recent.map((sale) => {
-                      const onCredit = sale.payment_status === "unpaid" || sale.payment_status === "partial" || !!(sale as { debt_id?: string | null }).debt_id;
+                      // Every checkout links a ledger row (debt_id), even fully paid ones, so only the status says "credit".
+                      const onCredit = sale.payment_status === "unpaid" || sale.payment_status === "partial";
                       const method = sale.payment_method ? METHOD_LABEL[sale.payment_method] : undefined;
                       return (
-                        <li key={sale.id} className="flex items-center gap-3 px-4 py-3">
+                        <li key={sale.id} className="flex items-center gap-3 px-3.5 py-2.5">
                           <div className="min-w-0 flex-1">
                             <p className="truncate text-sm font-medium text-foreground">
                               {sale.item_name}
@@ -597,10 +595,10 @@ const DashboardPage = () => {
                             </p>
                           </div>
                           <div className="shrink-0 text-right">
-                            <p className="text-sm font-bold text-foreground tabular-nums">
+                            <p className="text-sm font-semibold text-foreground tabular-nums">
                               {formatCurrency(sale.sale_price * sale.quantity)}
                             </p>
-                            <p className={cn("text-xs font-medium", onCredit ? "text-rose-700 dark:text-rose-300" : "text-muted-foreground")}>
+                            <p className={cn("text-[11px] font-medium", onCredit ? "text-rose-700 dark:text-rose-300" : "text-muted-foreground")}>
                               {onCredit ? ui("Ideni", "Credit") : method ? ui(method[0], method[1]) : "Cash"}
                             </p>
                           </div>
@@ -615,37 +613,37 @@ const DashboardPage = () => {
             <div className="sella-dash-col">
               <div className="grid grid-cols-2 gap-3" style={{ order: 2 }}>
                 <button type="button" onClick={() => navigate("/debts")} className="sella-stat sella-press text-left">
-                  <p className="mb-1 text-xs text-muted-foreground">{labels.totalUnpaid}</p>
-                  <p className="whitespace-nowrap text-lg font-bold text-rose-700 tabular-nums dark:text-rose-300 min-[360px]:text-xl sm:text-2xl">
+                  <p className="sella-caption mb-0.5 truncate">{labels.totalUnpaid}</p>
+                  <p className={cn("truncate whitespace-nowrap text-[17px] font-semibold tabular-nums sm:text-xl", stats.totalUnpaid > 0 ? "text-rose-700 dark:text-rose-300" : "text-foreground")}>
                     {formatCurrency(stats.totalUnpaid)}
                   </p>
                 </button>
                 <button type="button" onClick={() => navigate("/clients")} className="sella-stat sella-press text-left">
-                  <p className="mb-1 flex items-center gap-1.5 text-xs text-muted-foreground">
+                  <p className="sella-caption mb-0.5 flex items-center gap-1.5">
                     <Users size={12} aria-hidden />
                     {labels.customers}
                   </p>
-                  <p className="text-xl font-bold text-foreground tabular-nums sm:text-2xl">{stats.totalCustomers}</p>
+                  <p className="text-[17px] font-semibold text-foreground tabular-nums sm:text-xl">{stats.totalCustomers}</p>
                 </button>
               </div>
 
               {/* Collect next: biggest open Ideni first */}
               <section className="sella-stat !p-0" style={{ order: 4 }} aria-labelledby="dash-collect">
-                <div className="flex items-center justify-between gap-2 border-b border-border px-4 py-3">
-                  <h2 id="dash-collect" className="flex items-center gap-2 text-sm font-semibold text-foreground">
+                <div className="flex items-center justify-between gap-2 border-b border-border px-3.5 py-1.5">
+                  <h2 id="dash-collect" className="sella-card-title flex items-center gap-2">
                     <HandCoins size={15} className="text-primary" aria-hidden />
                     {ui("Ideni ryo kwishyuza", "Collect next")}
                   </h2>
                   <button
                     type="button"
                     onClick={() => navigate("/debts")}
-                    className="inline-flex min-h-9 items-center gap-0.5 text-xs font-medium text-primary"
+                    className="sella-section-link"
                   >
                     {ui("Amadeni", "Debts")} <ChevronRight size={12} />
                   </button>
                 </div>
                 {collect.length === 0 ? (
-                  <p className="px-4 py-6 text-center text-xs text-muted-foreground">
+                  <p className="px-4 py-5 text-center text-xs text-muted-foreground">
                     {ui("Nta deni rifunguye. Byiza cyane!", "No open Ideni. Nicely done!")}
                   </p>
                 ) : (
@@ -657,9 +655,9 @@ const DashboardPage = () => {
                           <button
                             type="button"
                             onClick={() => navigate("/debts")}
-                            className="flex w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-muted/50"
+                            className="flex w-full items-center gap-3 px-3.5 py-2.5 text-left transition-colors hover:bg-muted/50"
                           >
-                            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary/10 text-sm font-bold text-primary">
+                            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-semibold text-primary">
                               {row.name.charAt(0).toUpperCase()}
                             </span>
                             <span className="min-w-0 flex-1">
@@ -668,7 +666,7 @@ const DashboardPage = () => {
                                 {days === 0 ? ui("Uyu munsi", "Today") : ui(`Iminsi ${days}`, `${days} day${days === 1 ? "" : "s"} ago`)}
                               </span>
                             </span>
-                            <span className="shrink-0 text-sm font-bold text-rose-700 tabular-nums dark:text-rose-300">
+                            <span className="shrink-0 text-sm font-semibold text-rose-700 tabular-nums dark:text-rose-300">
                               {formatCurrency(row.amount)}
                             </span>
                           </button>
@@ -690,16 +688,16 @@ const DashboardPage = () => {
                   void hapticLight();
                   navigate("/assistant");
                 }}
-                className="sella-press flex w-full items-center gap-3 rounded-2xl border border-slate-200/80 bg-card px-4 py-3.5 text-left dark:border-white/10"
+                className="sella-press sella-group sella-row"
               >
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10 text-primary">
-                  <MessageCircle size={18} />
-                </div>
+                <span className="sella-row-icon">
+                  <MessageCircle size={17} />
+                </span>
                 <div className="min-w-0 flex-1">
-                  <p className="text-sm font-semibold text-foreground">{labels.assistantRow}</p>
-                  <p className="line-clamp-2 text-xs leading-snug text-muted-foreground">{labels.assistantHint}</p>
+                  <p className="sella-card-title">{labels.assistantRow}</p>
+                  <p className="sella-caption truncate">{labels.assistantHint}</p>
                 </div>
-                <ChevronRight size={16} className="shrink-0 text-primary" />
+                <ChevronRight size={16} className="shrink-0 text-muted-foreground" />
               </button>
             </div>
           </div>

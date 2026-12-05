@@ -72,7 +72,7 @@ const InboxPage = () => {
       await notifyDebtAlerts(builtAlerts);
     } catch (error) {
       console.error("Inbox alerts error:", error);
-      notify.error(ui("Habaye ikosa mu gufata inbox", "Could not load your inbox"));
+      notify.fromError(error, ui("Habaye ikosa mu gufata inbox", "Could not load your inbox"));
     } finally {
       setLoading(false);
     }
@@ -138,7 +138,7 @@ const InboxPage = () => {
               {ui("Ubutumwa bw'ingenzi", "Important alerts")}
             </span>
           </div>
-          <p className="text-xl font-bold tabular-nums text-foreground sm:text-2xl">{alerts.length}</p>
+          <p className="text-lg font-semibold tabular-nums text-foreground sm:text-xl">{alerts.length}</p>
         </div>
 
         {loading ? (
@@ -203,7 +203,7 @@ const InboxPage = () => {
             aria-modal="true"
           >
             <div className="flex items-start justify-between gap-3">
-              <h2 className="min-w-0 text-lg font-bold text-primary">{selectedCustomer.name}</h2>
+              <h2 className="min-w-0 sella-section-title truncate">{selectedCustomer.name}</h2>
               <button
                 type="button"
                 className="sella-modal-close sella-btn-glass shrink-0"
