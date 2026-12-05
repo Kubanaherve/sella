@@ -1,4 +1,4 @@
--- NOT APPLIED. Review, apply to staging, then to production with approval.
+-- Applied to production on 2026-12-05.
 --
 -- Founder command center: read-only overview of every registered shop, and a
 -- one-tap grant/extend of a shop's subscription. Both functions refuse anyone

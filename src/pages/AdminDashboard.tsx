@@ -5,6 +5,11 @@ import {
   ArrowLeft,
   Bell,
   Boxes,
+  CheckCircle2,
+  Smartphone,
+  Sparkles,
+  TriangleAlert,
+  UserPlus,
   CreditCard,
   Crown,
   Loader2,
@@ -79,6 +84,22 @@ export type BusinessRow = {
   debts_count: number;
   staff_count: number;
 };
+
+type SecurityCheck = { id: string; label: string; ok: boolean; detail?: string | null };
+type SecurityReport = {
+  generated_at: string;
+  checks: SecurityCheck[];
+  superadmins: { business_name: string | null; phone: string | null; created_at: string }[];
+  locked_now: { bucket: string; attempts: number; locked_until: string }[];
+  failed_pin_24h: number;
+  phones_with_failures_24h: number;
+  email_codes_24h: number;
+  devices: { platform: string; count: number; last_seen: string | null }[];
+};
+
+type RecentPayment = { user_id: string; amount: number; payment_method: string | null; created_at: string };
+
+type ViewId = "shops" | "growth" | "security";
 
 type FilterId = "all" | "today" | "week" | "paid" | "trial" | "risk";
 
@@ -225,6 +246,10 @@ const AdminDashboardPage = () => {
   const [running, setRunning] = useState<{ id: string; action: ActionId } | null>(null);
   const armTimer = useRef<number | null>(null);
   const [now, setNow] = useState(() => Date.now());
+  const [view, setView] = useState<ViewId>("shops");
+  const [security, setSecurity] = useState<SecurityReport | null>(null);
+  const [securityError, setSecurityError] = useState<string | null>(null);
+  const [recentPaid, setRecentPaid] = useState<RecentPayment[]>([]);
 
   const clearRateLimit = useCallback(async (phone: string) => {
     const sb = getSupabase();
@@ -281,11 +306,24 @@ const AdminDashboardPage = () => {
     const sb = getSupabase();
     const { data: pays, error } = await sb
       .from("subscription_payments")
-      .select("amount, status, payment_method")
+      .select("user_id, amount, status, payment_method, created_at")
+      .order("created_at", { ascending: false })
       .limit(5000);
     if (error) throw error;
 
     const s: PayStats = { ...emptyPay };
+    const monthAgo = Date.now() - 30 * DAY;
+    setRecentPaid(
+      (pays || [])
+        .filter((p) => p.status === "completed" && new Date(p.created_at).getTime() >= monthAgo)
+        .slice(0, 50)
+        .map((p) => ({
+          user_id: p.user_id,
+          amount: Number(p.amount) || 0,
+          payment_method: p.payment_method,
+          created_at: p.created_at,
+        }))
+    );
     for (const p of pays || []) {
       const method = String(p.payment_method || "");
       if (p.status === "completed") {
@@ -318,17 +356,31 @@ const AdminDashboardPage = () => {
     setPay(s);
   }, []);
 
+  const loadSecurity = useCallback(async () => {
+    const { data, error } = await getSupabase().rpc("admin_security_report");
+    if (error) {
+      setSecurityError(
+        /admin_security_report|function|schema cache/i.test(error.message)
+          ? "Apply migration 20261205110000_admin_security_report.sql to see the security report."
+          : error.message
+      );
+      return;
+    }
+    setSecurityError(null);
+    setSecurity(data as SecurityReport);
+  }, []);
+
   const load = useCallback(async () => {
     setBusy(true);
     setNow(Date.now());
     try {
-      await Promise.all([loadOverview(), loadPayments()]);
+      await Promise.all([loadOverview(), loadPayments(), loadSecurity()]);
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Failed to load stats");
     } finally {
       setBusy(false);
     }
-  }, [loadOverview, loadPayments]);
+  }, [loadOverview, loadPayments, loadSecurity]);
 
   useEffect(() => {
     if (!isLoading && !isSuperAdmin) navigate("/dashboard");
@@ -360,6 +412,29 @@ const AdminDashboardPage = () => {
     for (const f of FILTERS) c[f.id] = rows.filter((r) => matchesFilter(r, f.id, now)).length;
     return c;
   }, [rows, now]);
+
+  const growth = useMemo(() => {
+    const since = (ms: number) => rows.filter((r) => now - new Date(r.created_at).getTime() <= ms);
+    const byId = new Map(rows.map((r) => [r.user_id, r]));
+    const trialsEnding = rows
+      .filter((r) => isTrial(r))
+      .map((r) => ({ row: r, left: daysLeft(r, now) }))
+      .filter((x) => x.left !== null && x.left >= 0 && x.left <= 3)
+      .sort((a, b) => (a.left ?? 0) - (b.left ?? 0));
+    const paid7 = recentPaid.filter((p) => now - new Date(p.created_at).getTime() <= 7 * DAY);
+    return {
+      new24h: since(DAY).length,
+      new7d: since(7 * DAY).length,
+      new30d: since(30 * DAY).length,
+      newest: [...rows].sort((a, b) => b.created_at.localeCompare(a.created_at)).slice(0, 8),
+      trialsEnding,
+      paid7Count: paid7.length,
+      paid7Total: paid7.reduce((n, p) => n + p.amount, 0),
+      recentPaid: recentPaid.slice(0, 10).map((p) => ({ ...p, shop: byId.get(p.user_id) })),
+    };
+  }, [rows, recentPaid, now]);
+
+  const failingChecks = security?.checks.filter((c) => !c.ok).length ?? 0;
 
   const visible = useMemo(
     () => rows.filter((r) => matchesFilter(r, filter, now) && matchesSearch(r, query)),
@@ -441,6 +516,43 @@ const AdminDashboardPage = () => {
           <Kpi icon={<Receipt size={13} />} label="Pending payments" value={pay.pending} />
         </section>
 
+        {/* View switcher */}
+        <div className="flex gap-1 rounded-2xl border border-border bg-card p-1" role="tablist" aria-label="Admin view">
+          {(
+            [
+              { id: "shops", label: "Shops", icon: <Store size={14} /> },
+              { id: "growth", label: "Growth", icon: <Sparkles size={14} /> },
+              {
+                id: "security",
+                label: "Security",
+                icon: failingChecks ? <TriangleAlert size={14} className="text-amber-500" /> : <ShieldCheck size={14} />,
+              },
+            ] as { id: ViewId; label: string; icon: React.ReactNode }[]
+          ).map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              role="tab"
+              aria-selected={view === t.id}
+              onClick={() => setView(t.id)}
+              className={cn(
+                "flex flex-1 items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-sm font-semibold transition-colors",
+                view === t.id ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"
+              )}
+            >
+              {t.icon}
+              {t.label}
+              {t.id === "security" && failingChecks ? (
+                <span className="rounded-full bg-amber-500/15 px-1.5 text-[11px] tabular-nums text-amber-700 dark:text-amber-300">
+                  {failingChecks}
+                </span>
+              ) : null}
+            </button>
+          ))}
+        </div>
+
+        {view === "shops" ? (
+          <>
         {/* Businesses explorer */}
         <section className="space-y-3">
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
@@ -581,7 +693,186 @@ const AdminDashboardPage = () => {
             </Button>
           </section>
 
+            {/* Notifications */}
+            <section className="space-y-2">
+              <p className="flex items-center gap-2 text-sm font-semibold">
+                <Bell size={16} /> Billing notifications
+              </p>
+              <div className="grid grid-cols-2 gap-2">
+                <Kpi icon={null} label="Total logged" value={pay.notifs} />
+                <Kpi icon={null} label="Unread (all users)" value={pay.notifsUnread} />
+              </div>
+            </section>
+        </div>
+          </>
+        ) : null}
+
+        {view === "growth" ? (
           <div className="space-y-6">
+            <section className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:gap-3">
+              <Kpi icon={<UserPlus size={13} />} label="New shops 24h" value={growth.new24h} />
+              <Kpi icon={<UserPlus size={13} />} label="New shops 7d" value={growth.new7d} />
+              <Kpi icon={<UserPlus size={13} />} label="New shops 30d" value={growth.new30d} />
+              <Kpi icon={<Crown size={13} />} label="Paid in 7d" value={growth.paid7Count} hint={rwf(growth.paid7Total)} />
+            </section>
+
+            <div className="grid gap-6 lg:grid-cols-2">
+              <section className="space-y-2">
+                <p className="flex items-center gap-2 text-sm font-semibold">
+                  <UserPlus size={16} /> Newest sign-ups
+                </p>
+                <ul className="glass-card divide-y divide-border p-0">
+                  {growth.newest.length === 0 ? (
+                    <li className="p-4 text-sm text-muted-foreground">No shops yet.</li>
+                  ) : (
+                    growth.newest.map((r) => (
+                      <li key={r.user_id} className="flex items-center justify-between gap-3 px-4 py-3">
+                        <div className="min-w-0">
+                          <p className="truncate text-sm font-semibold">{r.business_name || "Unnamed shop"}</p>
+                          <p className="truncate text-xs text-muted-foreground">
+                            {r.owner_name || "—"} · {r.phone_normalized || "no phone"} · {relativeTime(r.created_at, now)}
+                          </p>
+                        </div>
+                        <PlanBadge row={r} now={now} />
+                      </li>
+                    ))
+                  )}
+                </ul>
+              </section>
+
+              <div className="space-y-6">
+                <section className="space-y-2">
+                  <p className="flex items-center gap-2 text-sm font-semibold">
+                    <Timer size={16} /> Trials ending in 3 days
+                  </p>
+                  <ul className="glass-card divide-y divide-border p-0">
+                    {growth.trialsEnding.length === 0 ? (
+                      <li className="p-4 text-sm text-muted-foreground">No trials ending soon.</li>
+                    ) : (
+                      growth.trialsEnding.map(({ row, left }) => (
+                        <li key={row.user_id} className="flex items-center justify-between gap-3 px-4 py-3">
+                          <div className="min-w-0">
+                            <p className="truncate text-sm font-semibold">{row.business_name || "Unnamed shop"}</p>
+                            <p className="truncate text-xs text-muted-foreground">
+                              {row.phone_normalized || "no phone"} · {row.sales_last_7d} sales this week
+                            </p>
+                          </div>
+                          <span className="shrink-0 rounded-full bg-amber-500/12 px-2 py-0.5 text-[11px] font-semibold text-amber-700 dark:text-amber-300">
+                            {left === 0 ? "ends today" : `${left}d left`}
+                          </span>
+                        </li>
+                      ))
+                    )}
+                  </ul>
+                </section>
+
+                <section className="space-y-2">
+                  <p className="flex items-center gap-2 text-sm font-semibold">
+                    <Crown size={16} /> New paid subscriptions (30 days)
+                  </p>
+                  <ul className="glass-card divide-y divide-border p-0">
+                    {growth.recentPaid.length === 0 ? (
+                      <li className="p-4 text-sm text-muted-foreground">No payments in the last 30 days.</li>
+                    ) : (
+                      growth.recentPaid.map((p) => (
+                        <li key={`${p.user_id}-${p.created_at}`} className="flex items-center justify-between gap-3 px-4 py-3">
+                          <div className="min-w-0">
+                            <p className="truncate text-sm font-semibold">{p.shop?.business_name || "Deleted shop"}</p>
+                            <p className="truncate text-xs text-muted-foreground">
+                              {(p.payment_method || "").replace(/_/g, " ") || "—"} · {relativeTime(p.created_at, now)}
+                            </p>
+                          </div>
+                          <span className="shrink-0 text-sm font-bold tabular-nums">{rwf(p.amount)}</span>
+                        </li>
+                      ))
+                    )}
+                  </ul>
+                </section>
+              </div>
+            </div>
+          </div>
+        ) : null}
+
+        {view === "security" ? (
+          <div className="space-y-6">
+            {securityError ? (
+              <div className="glass-card p-4 text-sm text-muted-foreground">{securityError}</div>
+            ) : !security ? (
+              <div className="glass-card p-6 text-center text-sm text-muted-foreground">Loading…</div>
+            ) : (
+              <>
+                <section className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:gap-3">
+                  <Kpi icon={<ShieldCheck size={13} />} label="Checks passing" value={`${security.checks.length - failingChecks}/${security.checks.length}`} />
+                  <Kpi icon={<Lock size={13} />} label="Locked out now" value={security.locked_now.length} />
+                  <Kpi icon={<TriangleAlert size={13} />} label="Wrong PINs 24h" value={security.failed_pin_24h} hint={`${security.phones_with_failures_24h} phone(s)`} />
+                  <Kpi icon={<Bell size={13} />} label="Email codes 24h" value={security.email_codes_24h} />
+                </section>
+
+                <div className="grid gap-6 lg:grid-cols-2">
+                  <section className="space-y-2">
+                    <p className="flex items-center gap-2 text-sm font-semibold">
+                      <ShieldCheck size={16} /> Security checks
+                    </p>
+                    <ul className="glass-card divide-y divide-border p-0">
+                      {security.checks.map((c) => (
+                        <li key={c.id} className="flex items-start gap-3 px-4 py-3">
+                          {c.ok ? (
+                            <CheckCircle2 size={18} className="mt-0.5 shrink-0 text-emerald-600" aria-label="Pass" />
+                          ) : (
+                            <TriangleAlert size={18} className="mt-0.5 shrink-0 text-amber-500" aria-label="Needs attention" />
+                          )}
+                          <div className="min-w-0">
+                            <p className="text-sm font-medium">{c.label}</p>
+                            {c.detail ? <p className="text-xs text-muted-foreground">{c.detail}</p> : null}
+                          </div>
+                        </li>
+                      ))}
+                    </ul>
+                    <p className="text-[11px] text-muted-foreground">
+                      Checked {relativeTime(security.generated_at, now)}. Refresh with the button at the top.
+                    </p>
+                  </section>
+
+                  <div className="space-y-6">
+                    <section className="space-y-2">
+                      <p className="flex items-center gap-2 text-sm font-semibold">
+                        <Crown size={16} /> Accounts with admin rights
+                      </p>
+                      <ul className="glass-card divide-y divide-border p-0">
+                        {security.superadmins.map((a) => (
+                          <li key={`${a.phone}-${a.created_at}`} className="px-4 py-3">
+                            <p className="text-sm font-semibold">{a.business_name || "Unnamed shop"}</p>
+                            <p className="text-xs text-muted-foreground">
+                              {a.phone || "no phone"} · since {relativeTime(a.created_at, now)}
+                            </p>
+                          </li>
+                        ))}
+                      </ul>
+                    </section>
+
+                    <section className="space-y-2">
+                      <p className="flex items-center gap-2 text-sm font-semibold">
+                        <Lock size={16} /> Locked out right now
+                      </p>
+                      <ul className="glass-card divide-y divide-border p-0">
+                        {security.locked_now.length === 0 ? (
+                          <li className="p-4 text-sm text-muted-foreground">Nobody is locked out.</li>
+                        ) : (
+                          security.locked_now.map((l) => (
+                            <li key={l.bucket} className="flex items-center justify-between gap-3 px-4 py-3">
+                              <div className="min-w-0">
+                                <p className="truncate font-mono text-sm">{l.bucket.replace(/^[a-z-]+:/, "")}</p>
+                                <p className="text-xs text-muted-foreground">
+                                  {l.attempts} attempts · {l.bucket.split(":")[0]} · until{" "}
+                                  {new Date(l.locked_until).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}
+                                </p>
+                              </div>
+                            </li>
+                          ))
+                        )}
+                      </ul>
+                    </section>
+
             {/* Rate limits */}
             <section className="space-y-2">
               <p className="flex items-center gap-2 text-sm font-semibold">
@@ -610,18 +901,34 @@ const AdminDashboardPage = () => {
               </div>
             </section>
 
-            {/* Notifications */}
-            <section className="space-y-2">
-              <p className="flex items-center gap-2 text-sm font-semibold">
-                <Bell size={16} /> Billing notifications
-              </p>
-              <div className="grid grid-cols-2 gap-2">
-                <Kpi icon={null} label="Total logged" value={pay.notifs} />
-                <Kpi icon={null} label="Unread (all users)" value={pay.notifsUnread} />
-              </div>
-            </section>
+                    <section className="space-y-2">
+                      <p className="flex items-center gap-2 text-sm font-semibold">
+                        <Smartphone size={16} /> Devices with push enabled
+                      </p>
+                      <div className="glass-card p-4 text-sm">
+                        {security.devices.length === 0 ? (
+                          <p className="text-muted-foreground">No devices registered yet.</p>
+                        ) : (
+                          <ul className="space-y-1">
+                            {security.devices.map((d) => (
+                              <li key={d.platform} className="flex justify-between gap-3">
+                                <span className="capitalize">{d.platform}</span>
+                                <span className="tabular-nums text-muted-foreground">
+                                  {d.count} · last {relativeTime(d.last_seen, now)}
+                                </span>
+                              </li>
+                            ))}
+                          </ul>
+                        )}
+                      </div>
+                    </section>
+                  </div>
+                </div>
+              </>
+            )}
           </div>
-        </div>
+        ) : null}
+
 
         <div className="glass-card space-y-1 p-4 text-xs text-muted-foreground">
           <p>

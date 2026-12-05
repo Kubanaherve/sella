@@ -6,6 +6,7 @@ import {
   Package,
   MoreHorizontal,
   Plus,
+  ShieldCheck,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { hapticLight } from "@/lib/haptics";
@@ -27,16 +28,17 @@ export function AppShell() {
 
 function MobileAppShell() {
   useAppLanguage();
+  const { canWrite, isSuperAdmin } = useAuth();
   const tabs = [
     { to: "/dashboard", label: labels.home, icon: Home },
     { to: "/debts", label: labels.debtsTab, icon: List },
     { to: "/sales", label: labels.salesTab, icon: TrendingUp },
     { to: "/inventory", label: labels.stockTab, icon: Package },
+    ...(isSuperAdmin ? [{ to: "/admin", label: "Admin", icon: ShieldCheck }] : []),
     { to: "/more", label: labels.moreTab, icon: MoreHorizontal },
   ];
   const location = useLocation();
   const navigate = useNavigate();
-  const { canWrite } = useAuth();
   const [fabOpen, setFabOpen] = useState(false);
 
   useEffect(() => {
@@ -110,7 +112,11 @@ function MobileAppShell() {
       )}
 
       {!immersive && (
-        <nav className="sella-tabbar" aria-label="Main">
+        <nav
+          className="sella-tabbar"
+          aria-label="Main"
+          style={{ gridTemplateColumns: `repeat(${tabs.length}, minmax(0, 1fr))` }}
+        >
           {tabs.map(({ to, label, icon: Icon }) => (
             <NavLink
               key={to}
