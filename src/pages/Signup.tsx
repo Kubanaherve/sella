@@ -25,6 +25,7 @@ import {
   Check,
   ShieldCheck,
   KeyRound,
+  MessageCircle,
 } from "lucide-react";
 import { useAppLanguage } from "@/i18n/useAppLanguage";
 
@@ -38,7 +39,9 @@ export default function SignupPage() {
   const { refreshProfile, setSessionFromTokens, mode } = useAuth();
   const cloud = mode === "cloud" && isCloudMode() && hasSupabaseConfig();
 
-  const [step, setStep] = useState<"details" | "verify_email">("details");
+  const [step, setStep] = useState<"details" | "verify">("details");
+  // Codes go to WhatsApp first; email is the fallback for owners without WhatsApp.
+  const [channel, setChannel] = useState<"whatsapp" | "email">("whatsapp");
   const [businessName, setBusinessName] = useState("");
   const [businessCategory, setBusinessCategory] = useState("general_merchandise");
   const [ownerName, setOwnerName] = useState("");
@@ -46,7 +49,7 @@ export default function SignupPage() {
   const [email, setEmail] = useState("");
   const [pin, setPin] = useState("");
   const [confirmPin, setConfirmPin] = useState("");
-  const [emailOtp, setEmailOtp] = useState("");
+  const [otpCode, setOtpCode] = useState("");
   const [cooldown, setCooldown] = useState(0);
   const [loading, setLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
@@ -71,8 +74,12 @@ export default function SignupPage() {
         : "Enter a valid phone number (e.g. 0788123456 or +250...)";
     }
     const cleanEmail = normalizeEmail(email);
-    if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
-      return rw ? "Andika imeyili yemewe" : "Enter a valid email address";
+    const emailOk = Boolean(cleanEmail && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail));
+    if (email.trim() && !emailOk) {
+      return rw ? "Andika imeyili yemewe cyangwa uyireke" : "Enter a valid email or leave it empty";
+    }
+    if (channel === "email" && !emailOk) {
+      return rw ? "Andika imeyili kugira ngo twohereze kode" : "Enter your email so we can send the code";
     }
     if (!/^\d{4}$/.test(pin.trim())) {
       return rw ? "Hitamo PIN y'imibare 4" : "Create a 4-digit numeric PIN";
@@ -156,31 +163,9 @@ export default function SignupPage() {
         );
       }
 
-      const { data, error } = await sb.functions.invoke("send-email-otp", {
-        body: {
-          email: cleanEmail,
-          business_name: businessName.trim(),
-          purpose: "signup",
-        },
-      });
-      if (error) {
-        const parsed = await parseEdgeError(
-          error,
-          rw ? "Ntibashoboye kohereza kode kuri imeyili" : "Could not send email verification code"
-        );
-        if (parsed.retryAfterSeconds) setCooldown(parsed.retryAfterSeconds);
-        throw new Error(parsed.message);
-      }
-      if (data?.error) throw new Error(String(data.error));
-
-      setCooldown(Number(data?.cooldownSeconds) || 60);
-      setEmailOtp("");
-      setStep("verify_email");
-      toast.success(
-        rw
-          ? `Kohereza kode byakunze! Reba imeyili ${cleanEmail}`
-          : `6-digit verification code sent to ${cleanEmail}`
-      );
+      await sendCode(channel);
+      setOtpCode("");
+      setStep("verify");
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : rw ? "Kwiyandikisha ntibyakunze" : "Could not continue";
       setErrorMessage(msg);
@@ -190,26 +175,92 @@ export default function SignupPage() {
     }
   };
 
+  /** Send a code by WhatsApp or email. Falls back to email when WhatsApp is unavailable. */
+  const sendCode = async (via: "whatsapp" | "email"): Promise<"whatsapp" | "email"> => {
+    const sb = getSupabase();
+    const cleanPhone = normalizePhoneE164(phone)!;
+    const cleanEmail = normalizeEmail(email);
+    const { data, error } =
+      via === "whatsapp"
+        ? await sb.functions.invoke("send-whatsapp-otp", { body: { phone: cleanPhone, purpose: "signup" } })
+        : await sb.functions.invoke("send-email-otp", {
+            body: { email: cleanEmail, business_name: businessName.trim(), purpose: "signup" },
+          });
+    if (error) {
+      const parsed = await parseEdgeError(
+        error,
+        via === "whatsapp"
+          ? rw
+            ? "Ntibashoboye kohereza kode kuri WhatsApp"
+            : "Could not send the WhatsApp code"
+          : rw
+            ? "Ntibashoboye kohereza kode kuri imeyili"
+            : "Could not send email verification code"
+      );
+      // Not configured, not deployed or the send failed: offer email instead.
+      const unavailable =
+        via === "whatsapp" &&
+        (parsed.code === "WHATSAPP_UNAVAILABLE" || [404, 500, 502, 503].includes(parsed.status ?? 0));
+      if (unavailable && cleanEmail) {
+        toast.message(rw ? "WhatsApp ntibikunze — tugiye kohereza kuri imeyili" : "WhatsApp didn't work — sending to your email");
+        setChannel("email");
+        return sendCode("email");
+      }
+      if (unavailable) {
+        setChannel("email");
+        throw new Error(
+          rw
+            ? "Kode ya WhatsApp ntiyabonetse. Andika imeyili maze wongere ugerageze."
+            : "WhatsApp code isn't available. Add your email and try again."
+        );
+      }
+      if (parsed.retryAfterSeconds) setCooldown(parsed.retryAfterSeconds);
+      throw new Error(parsed.message);
+    }
+    if (data?.error) throw new Error(String(data.error));
+    setCooldown(Number(data?.cooldownSeconds) || 60);
+    toast.success(
+      via === "whatsapp"
+        ? rw
+          ? `Kode yoherejwe kuri WhatsApp ya ${phone.trim()}`
+          : `6-digit code sent to WhatsApp on ${phone.trim()}`
+        : rw
+          ? `Kohereza kode byakunze! Reba imeyili ${cleanEmail}`
+          : `6-digit verification code sent to ${cleanEmail}`
+    );
+    return via;
+  };
+
   const handleResendOtp = async () => {
     if (cooldown > 0 || loading) return;
     setErrorMessage("");
     setLoading(true);
     try {
-      const sb = getSupabase();
-      const cleanEmail = normalizeEmail(email);
-      const { data, error } = await sb.functions.invoke("send-email-otp", {
-        body: { email: cleanEmail, business_name: businessName.trim(), purpose: "signup" },
-      });
-      if (error) {
-        const parsed = await parseEdgeError(error, "Could not resend verification code");
-        if (parsed.retryAfterSeconds) setCooldown(parsed.retryAfterSeconds);
-        throw new Error(parsed.message);
-      }
-      if (data?.error) throw new Error(String(data.error));
-      setCooldown(Number(data?.cooldownSeconds) || 60);
-      toast.success(rw ? "Kode nshya yoherejwe kuri imeyili!" : "New verification code sent!");
+      await sendCode(channel);
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "Resend failed";
+      setErrorMessage(msg);
+      toast.error(msg);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const switchToEmail = async () => {
+    setErrorMessage("");
+    if (!normalizeEmail(email)) {
+      setChannel("email");
+      setStep("details");
+      setErrorMessage(rw ? "Andika imeyili, tuyoherezeho kode." : "Add your email and we'll send the code there.");
+      return;
+    }
+    setLoading(true);
+    try {
+      setChannel("email");
+      await sendCode("email");
+      setOtpCode("");
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : "Could not send code";
       setErrorMessage(msg);
       toast.error(msg);
     } finally {
@@ -220,8 +271,8 @@ export default function SignupPage() {
   const handleVerifyAndRegister = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMessage("");
-    if (!/^\d{6}$/.test(emailOtp.trim())) {
-      setErrorMessage(rw ? "Andika kode y'imibare 6 yoherejwe kuri imeyili" : "Enter the 6-digit email verification code");
+    if (!/^\d{6}$/.test(otpCode.trim())) {
+      setErrorMessage(rw ? "Andika kode y'imibare 6 twakoherereje" : "Enter the 6-digit verification code");
       return;
     }
 
@@ -230,9 +281,14 @@ export default function SignupPage() {
     setLoading(true);
     try {
       const sb = getSupabase();
-      const { data: vData, error: vErr } = await sb.functions.invoke("verify-email-otp", {
-        body: { email: cleanEmail, otp_code: emailOtp.trim() },
-      });
+      const { data: vData, error: vErr } =
+        channel === "whatsapp"
+          ? await sb.functions.invoke("verify-whatsapp-otp", {
+              body: { phone: cleanPhone, otp_code: otpCode.trim() },
+            })
+          : await sb.functions.invoke("verify-email-otp", {
+              body: { email: cleanEmail, otp_code: otpCode.trim() },
+            });
       if (vErr) {
         const parsed = await parseEdgeError(vErr, rw ? "Kode ntiyemewe" : "Verification code check failed");
         throw new Error(parsed.message);
@@ -246,7 +302,7 @@ export default function SignupPage() {
           business_name: businessName.trim(),
           business_category: businessCategory,
           owner_name: ownerName.trim(),
-          email: cleanEmail,
+          email: cleanEmail || "",
           phone: cleanPhone,
           pin: pin.trim(),
         },
@@ -305,19 +361,27 @@ export default function SignupPage() {
           <span>{rw ? "Igerageza ry'iminsi 7 ku buntu" : "7-Day Free Trial Included"}</span>
         </div>
         <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
-          {step === "verify_email"
-            ? rw
-              ? "Emeza imeyili yawe"
-              : "Verify your email"
+          {step === "verify"
+            ? channel === "whatsapp"
+              ? rw
+                ? "Emeza nimero yawe"
+                : "Verify your phone"
+              : rw
+                ? "Emeza imeyili yawe"
+                : "Verify your email"
             : rw
             ? "Fungura konti y'iduka ryawe"
             : "Create your shop account"}
         </h1>
         <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400">
-          {step === "verify_email"
-            ? rw
-              ? `Kode y'imibare 6 yoherejwe kuri ${normalizeEmail(email)}`
-              : `Enter the 6-digit code sent to ${normalizeEmail(email)}`
+          {step === "verify"
+            ? channel === "whatsapp"
+              ? rw
+                ? `Kode y'imibare 6 yoherejwe kuri WhatsApp ya ${phone.trim()}`
+                : `Enter the 6-digit code we sent to WhatsApp on ${phone.trim()}`
+              : rw
+                ? `Kode y'imibare 6 yoherejwe kuri ${normalizeEmail(email)}`
+                : `Enter the 6-digit code sent to ${normalizeEmail(email)}`
             : rw
             ? "Imashini yo kugurisha ku meza, gucunga sitoki n'igitabo cy'amadeni. Nta karita isabwa."
             : "Counter POS, stock tracking, and customer credit ledger. No credit card required."}
@@ -335,16 +399,27 @@ export default function SignupPage() {
             </div>
           )}
 
-          {step === "verify_email" ? (
+          {step === "verify" ? (
             <form onSubmit={handleVerifyAndRegister} className="space-y-4">
               <div className="rounded-xl bg-blue-50/60 dark:bg-blue-950/40 border border-blue-200/80 dark:border-blue-900 p-3.5 text-xs text-slate-700 dark:text-slate-300 space-y-1">
-                <p className="font-semibold text-slate-900 dark:text-white">
-                  {rw ? "Reba imeyili yawe (no muri Spam)" : "Check your inbox (and Spam/Junk)"}
+                <p className="flex items-center gap-1.5 font-semibold text-slate-900 dark:text-white">
+                  {channel === "whatsapp" ? <MessageCircle size={14} className="text-[#25D366]" /> : <Mail size={14} />}
+                  {channel === "whatsapp"
+                    ? rw
+                      ? "Fungura WhatsApp urebe ubutumwa bwa Sella"
+                      : "Open WhatsApp and look for the Sella message"
+                    : rw
+                      ? "Reba imeyili yawe (no muri Spam)"
+                      : "Check your inbox (and Spam/Junk)"}
                 </p>
                 <p>
-                  {rw
-                    ? "Kode irangira mu minota 15. Urayikoresha rimwe gusa mu kwemeza imeyili."
-                    : "Your code expires in 15 minutes and can only be used once."}
+                  {channel === "whatsapp"
+                    ? rw
+                      ? "Kode irangira mu minota 10. Uyikoresha rimwe gusa."
+                      : "Your code expires in 10 minutes and can only be used once."
+                    : rw
+                      ? "Kode irangira mu minota 15. Urayikoresha rimwe gusa mu kwemeza imeyili."
+                      : "Your code expires in 15 minutes and can only be used once."}
                 </p>
               </div>
 
@@ -360,8 +435,9 @@ export default function SignupPage() {
                     inputMode="numeric"
                     maxLength={6}
                     placeholder="••••••"
-                    value={emailOtp}
-                    onChange={(e) => setEmailOtp(e.target.value.replace(/\D/g, "").slice(0, 6))}
+                    autoComplete="one-time-code"
+                    value={otpCode}
+                    onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
                     className="pl-10 min-h-11 rounded-xl text-base tracking-[0.4em] font-mono bg-slate-50/70 dark:bg-slate-800 border-slate-200 dark:border-slate-700"
                     required
                   />
@@ -396,7 +472,7 @@ export default function SignupPage() {
                   className="inline-flex items-center gap-1 text-slate-600 dark:text-slate-400 hover:underline min-h-11"
                 >
                   <ArrowLeft size={13} />
-                  {rw ? "Hindura imeyili" : "Edit email & details"}
+                  {rw ? "Hindura amakuru" : "Edit details"}
                 </button>
                 <button
                   type="button"
@@ -413,6 +489,17 @@ export default function SignupPage() {
                     : "Resend code"}
                 </button>
               </div>
+
+              {channel === "whatsapp" ? (
+                <button
+                  type="button"
+                  onClick={() => void switchToEmail()}
+                  disabled={loading}
+                  className="w-full text-center text-xs text-slate-600 dark:text-slate-400 hover:underline min-h-11 disabled:opacity-50"
+                >
+                  {rw ? "Nta WhatsApp ufite? Yohereze kuri imeyili" : "No WhatsApp? Send the code by email"}
+                </button>
+              ) : null}
             </form>
           ) : (
             <form onSubmit={handleDetailsSubmit} className="space-y-4">
@@ -491,7 +578,13 @@ export default function SignupPage() {
 
                 <div className="space-y-1.5">
                   <label htmlFor="signup-field-5" className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
-                    {rw ? "Imeyili *" : "Email Address *"}
+                    {channel === "email"
+                      ? rw
+                        ? "Imeyili *"
+                        : "Email Address *"
+                      : rw
+                        ? "Imeyili (si ngombwa)"
+                        : "Email (optional)"}
                   </label>
                   <div className="relative">
                     <Mail size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
@@ -502,7 +595,7 @@ export default function SignupPage() {
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
                       className="pl-10 min-h-11 rounded-xl text-sm bg-slate-50/70 dark:bg-slate-800 border-slate-200 dark:border-slate-700"
-                      required
+                      required={channel === "email"}
                     />
                   </div>
                 </div>
@@ -562,7 +655,19 @@ export default function SignupPage() {
                   </>
                 ) : (
                   <>
-                    <span>{cloud ? (rw ? "Komeza → Emeza Imeyili" : "Continue to Email Verification") : rw ? "Fungura Iduka Nonaha" : "Create Shop Account"}</span>
+                    <span>
+                      {!cloud
+                        ? rw
+                          ? "Fungura Iduka Nonaha"
+                          : "Create Shop Account"
+                        : channel === "whatsapp"
+                          ? rw
+                            ? "Komeza → Kode kuri WhatsApp"
+                            : "Continue → Code on WhatsApp"
+                          : rw
+                            ? "Komeza → Emeza Imeyili"
+                            : "Continue to Email Verification"}
+                    </span>
                     <ArrowRight size={16} />
                   </>
                 )}

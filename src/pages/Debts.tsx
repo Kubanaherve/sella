@@ -1,4 +1,5 @@
 import { useEffect, useState, useRef, useCallback } from "react";
+import { visibleEmail } from "@/lib/shopIdentity";
 import { useNavigate } from "react-router-dom";
 import { useAppLanguage } from "@/i18n/useAppLanguage";
 import { Button } from "@/components/ui/button";
@@ -88,7 +89,7 @@ const DebtsPage = () => {
     (profile && "phone_normalized" in profile && profile.phone_normalized) ||
     "";
   const shopEmail =
-    profile && "email" in profile ? (profile.email as string | null) : null;
+    profile && "email" in profile ? visibleEmail(profile.email as string | null) : null;
   const payPhone = shopPhone || "—";
 
   const [customers, setCustomers] = useState<Customer[]>([]);

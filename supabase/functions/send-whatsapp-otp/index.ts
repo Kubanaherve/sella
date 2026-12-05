@@ -1,13 +1,19 @@
 import { corsHeaders, json } from "../_shared/cors.ts";
 import { normalizePhoneE164, REVIEWER_OTP, isReviewerPhone } from "../_shared/phone.ts";
 import { adminClient } from "../_shared/supabaseAdmin.ts";
+import { sha256Hex } from "../_shared/phoneOtp.ts";
 
-async function sha256Hex(value: string): Promise<string> {
-  const data = new TextEncoder().encode(value);
-  const hash = await crypto.subtle.digest("SHA-256", data);
-  return Array.from(new Uint8Array(hash))
-    .map((b) => b.toString(16).padStart(2, "0"))
-    .join("");
+/** True when the secrets for the chosen WhatsApp provider are set. */
+function whatsAppConfigured(): boolean {
+  const provider = (Deno.env.get("WHATSAPP_PROVIDER") || "meta").toLowerCase();
+  if (provider === "twilio") {
+    return Boolean(
+      Deno.env.get("TWILIO_ACCOUNT_SID") &&
+        Deno.env.get("TWILIO_AUTH_TOKEN") &&
+        Deno.env.get("TWILIO_WHATSAPP_FROM")
+    );
+  }
+  return Boolean(Deno.env.get("WHATSAPP_API_TOKEN") && Deno.env.get("WHATSAPP_PHONE_NUMBER_ID"));
 }
 
 function randomOtp(): string {
@@ -115,6 +121,7 @@ Deno.serve(async (req) => {
       .from("otp_verifications")
       .select("id", { count: "exact", head: true })
       .eq("phone_normalized", phone)
+      .eq("channel", "whatsapp")
       .gte("created_at", since);
 
     if ((count ?? 0) >= 3) {
@@ -122,17 +129,25 @@ Deno.serve(async (req) => {
     }
 
     const isReviewer = isReviewerPhone(phone);
+    // Not set up yet: tell the app so it can offer the email code instead.
+    if (!isReviewer && !whatsAppConfigured()) {
+      return json(
+        { error: "WhatsApp codes are not available right now. Use email instead.", code: "WHATSAPP_UNAVAILABLE" },
+        503
+      );
+    }
     const code = isReviewer ? REVIEWER_OTP : randomOtp();
     const otpHash = await sha256Hex(code);
     const expiresAt = new Date(Date.now() + 10 * 60 * 1000).toISOString();
 
-    const { error: insertErr } = await sb.from("otp_verifications").insert({
+    const { data: inserted, error: insertErr } = await sb.from("otp_verifications").insert({
       phone_normalized: phone,
+      channel: "whatsapp",
       otp_hash: otpHash,
       attempts: 0,
       is_verified: false,
       expires_at: expiresAt,
-    });
+    }).select("id").single();
     if (insertErr) throw insertErr;
 
     if (isReviewer) {
@@ -144,8 +159,18 @@ Deno.serve(async (req) => {
       });
     }
 
-    await sendWhatsApp(phone, code);
-    return json({ success: true, expiresIn: 600 });
+    try {
+      await sendWhatsApp(phone, code);
+    } catch (sendErr) {
+      console.error(sendErr);
+      // Do not count an undelivered code against the user's 3-per-15-minutes limit.
+      await sb.from("otp_verifications").delete().eq("id", inserted.id);
+      return json(
+        { error: "Could not send the WhatsApp code. Check the number or use email.", code: "WHATSAPP_UNAVAILABLE" },
+        502
+      );
+    }
+    return json({ success: true, expiresIn: 600, cooldownSeconds: 60 });
   } catch (e) {
     console.error(e);
     return json({ error: e instanceof Error ? e.message : "Failed to send OTP" }, 500);

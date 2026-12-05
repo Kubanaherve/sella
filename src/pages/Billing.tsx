@@ -1,4 +1,5 @@
 import { useEffect, useState, useCallback } from "react";
+import { visibleEmail } from "@/lib/shopIdentity";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { signInPath } from "@/lib/checkoutIntent";
 import { RefreshCw, Download, Loader2, ArrowLeft } from "lucide-react";
@@ -129,7 +130,8 @@ export default function BillingPage() {
     profile && "shop_code" in profile && profile.shop_code
       ? String(profile.shop_code)
       : null;
-  const userEmail = user?.email || (profile && "email" in profile && profile.email) || "—";
+  const userEmail =
+    visibleEmail(user?.email || (profile && "email" in profile ? (profile.email as string | null) : null)) || "—";
 
   return (
     <div className="min-h-screen bg-background text-foreground font-sans selection:bg-primary selection:text-primary-foreground">

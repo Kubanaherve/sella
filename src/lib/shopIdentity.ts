@@ -8,6 +8,16 @@ export function normalizeEmail(email: string): string {
   return email.trim().toLowerCase();
 }
 
+/**
+ * Owners who signed up with a WhatsApp code get an internal sign-in address
+ * (owner.<digits>@phone.sella.app). Never show it or print it on receipts.
+ */
+export function visibleEmail(email: string | null | undefined): string | null {
+  const e = String(email || "").trim();
+  if (!e || /@(phone|staff)\.sella\.app$/i.test(e)) return null;
+  return e;
+}
+
 export function isValidEmail(email: string): boolean {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizeEmail(email));
 }

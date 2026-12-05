@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { visibleEmail } from "@/lib/shopIdentity";
 import { Link, useNavigate } from "react-router-dom";
 import {
   ArrowLeft,
@@ -84,7 +85,7 @@ export default function SettingsPage() {
       ? String(profile.phone_normalized)
       : "";
   const email =
-    user?.email || (profile && "email" in profile && profile.email) || "";
+    visibleEmail(user?.email || (profile && "email" in profile ? (profile.email as string | null) : null)) || "";
   const category =
     profile && "business_category" in profile && profile.business_category
       ? String(profile.business_category)

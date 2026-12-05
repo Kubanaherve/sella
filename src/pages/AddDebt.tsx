@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { visibleEmail } from "@/lib/shopIdentity";
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -383,7 +384,7 @@ const NewSalePage: React.FC = () => {
         shopPhone: profile && "phone" in profile ? profile.phone : null,
         shopEmail:
           profile && "email" in profile
-            ? (profile.email as string | null)
+            ? visibleEmail(profile.email as string | null)
             : null,
         receiptNumber: result.receiptNumber,
         createdAt: new Date().toISOString(),

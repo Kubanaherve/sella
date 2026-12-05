@@ -12,7 +12,8 @@ import { useAppLanguage } from "@/i18n/useAppLanguage";
 import { toast } from "sonner";
 
 /**
- * Self-serve PIN reset: email OTP → reset-pin Edge function.
+ * Self-serve PIN reset: WhatsApp code to the shop phone (email code as fallback)
+ * → reset-pin Edge function.
  * Local mode: PIN lives in Dexie — user unlocks then uses Account → Change PIN.
  */
 const ForgotPasswordPage = () => {
@@ -23,6 +24,8 @@ const ForgotPasswordPage = () => {
 
   const [phoneLocal, setPhoneLocal] = useState("");
   const [email, setEmail] = useState("");
+  // Code goes to WhatsApp on the shop phone; email is the fallback.
+  const [channel, setChannel] = useState<"whatsapp" | "email">("whatsapp");
   const [otp, setOtp] = useState("");
   const [newPin, setNewPin] = useState("");
   const [confirmPin, setConfirmPin] = useState("");
@@ -37,6 +40,7 @@ const ForgotPasswordPage = () => {
   }, [cooldown]);
 
   const e164 = normalizePhoneE164(phoneLocal);
+  const viaWhatsApp = channel === "whatsapp";
 
   const sendOtp = async () => {
     if (!cloud) {
@@ -47,25 +51,45 @@ const ForgotPasswordPage = () => {
       );
       return;
     }
-    if (!isValidEmail(email)) {
-      toast.error(rw ? "Andika imeyili yemewe" : "Enter a valid email");
-      return;
-    }
     if (!e164) {
       toast.error(rw ? "Andika nimero ya telefoni yo mu Rwanda neza" : "Enter a valid Rwanda phone");
+      return;
+    }
+    if (!viaWhatsApp && !isValidEmail(email)) {
+      toast.error(rw ? "Andika imeyili yemewe" : "Enter a valid email");
       return;
     }
     setBusy(true);
     try {
       const sb = getSupabase();
-      const { data, error } = await sb.functions.invoke("send-email-otp", {
-        body: { email: normalizeEmail(email), purpose: "reset_pin" },
-      });
+      const { data, error } = viaWhatsApp
+        ? await sb.functions.invoke("send-whatsapp-otp", { body: { phone: e164, purpose: "reset_pin" } })
+        : await sb.functions.invoke("send-email-otp", {
+            body: { email: normalizeEmail(email), purpose: "reset_pin" },
+          });
       if (error) {
         const parsed = await parseEdgeError(
           error,
-          rw ? "Ntibashoboye kohereza kode kuri imeyili" : "Could not send verification code"
+          viaWhatsApp
+            ? rw
+              ? "Ntibashoboye kohereza kode kuri WhatsApp"
+              : "Could not send the WhatsApp code"
+            : rw
+              ? "Ntibashoboye kohereza kode kuri imeyili"
+              : "Could not send verification code"
         );
+        if (
+          viaWhatsApp &&
+          (parsed.code === "WHATSAPP_UNAVAILABLE" || [404, 500, 502, 503].includes(parsed.status ?? 0))
+        ) {
+          setChannel("email");
+          setStep("form");
+          throw new Error(
+            rw
+              ? "WhatsApp ntibikunze. Andika imeyili y'iduka tuyoherezeho kode."
+              : "WhatsApp didn't work. Enter the shop email and we'll send the code there."
+          );
+        }
         if (parsed.retryAfterSeconds) setCooldown(parsed.retryAfterSeconds);
         throw new Error(parsed.message);
       }
@@ -73,7 +97,13 @@ const ForgotPasswordPage = () => {
       setCooldown(Number(data?.cooldownSeconds) || 60);
       setStep("otp");
       toast.success(
-        rw ? "Reba imeyili yawe ufate kode y'imibare 6" : "Check your email for the 6-digit code"
+        viaWhatsApp
+          ? rw
+            ? "Reba WhatsApp ufate kode y'imibare 6"
+            : "Check WhatsApp for the 6-digit code"
+          : rw
+            ? "Reba imeyili yawe ufate kode y'imibare 6"
+            : "Check your email for the 6-digit code"
       );
     } catch (e) {
       toast.error(e instanceof Error ? e.message : rw ? "Kohereza kode byanze" : "Could not send code");
@@ -84,7 +114,7 @@ const ForgotPasswordPage = () => {
 
   const resetPin = async () => {
     if (!/^\d{6}$/.test(otp.trim())) {
-      toast.error(rw ? "Andika kode y'imibare 6 yoherejwe kuri imeyili" : "Enter the 6-digit email code");
+      toast.error(rw ? "Andika kode y'imibare 6 twakoherereje" : "Enter the 6-digit code");
       return;
     }
     if (!/^\d{4}$/.test(newPin) || newPin !== confirmPin) {
@@ -94,11 +124,10 @@ const ForgotPasswordPage = () => {
     setBusy(true);
     try {
       const sb = getSupabase();
-      const emailNorm = normalizeEmail(email);
-      const { data: verifyData, error: verifyErr } = await sb.functions.invoke(
-        "verify-email-otp",
-        { body: { email: emailNorm, otp_code: otp.trim() } }
-      );
+      const emailNorm = viaWhatsApp ? "" : normalizeEmail(email);
+      const { data: verifyData, error: verifyErr } = viaWhatsApp
+        ? await sb.functions.invoke("verify-whatsapp-otp", { body: { phone: e164, otp_code: otp.trim() } })
+        : await sb.functions.invoke("verify-email-otp", { body: { email: emailNorm, otp_code: otp.trim() } });
       if (verifyErr) {
         const parsed = await parseEdgeError(verifyErr, rw ? "Kode ntiyemewe" : "Invalid verification code");
         throw new Error(parsed.message);
@@ -128,6 +157,8 @@ const ForgotPasswordPage = () => {
     }
   };
 
+  const target = viaWhatsApp ? `WhatsApp ${phoneLocal}` : normalizeEmail(email);
+
   return (
     <div className="min-h-screen sella-hero-bg flex items-center justify-center p-6">
       <div className="w-full max-w-sm glass-card p-6 space-y-4 text-center">
@@ -150,20 +181,23 @@ const ForgotPasswordPage = () => {
             <p className="text-sm text-muted-foreground text-center">
               {rw ? (
                 <>
-                  Andika kode yoherejwe kuri <strong>{normalizeEmail(email)}</strong> (urebe no muri Spam), maze uhitemo PIN nshya.
+                  Andika kode yoherejwe kuri <strong>{target}</strong>
+                  {viaWhatsApp ? "" : " (urebe no muri Spam)"}, maze uhitemo PIN nshya.
                 </>
               ) : (
                 <>
-                  Enter the 6-digit code sent to <strong>{normalizeEmail(email)}</strong> (check Spam/Junk too), then set a new PIN.
+                  Enter the 6-digit code sent to <strong>{target}</strong>
+                  {viaWhatsApp ? "" : " (check Spam/Junk too)"}, then set a new PIN.
                 </>
               )}
             </p>
             <Input
               value={otp}
               onChange={(e) => setOtp(e.target.value.replace(/\D/g, "").slice(0, 6))}
-              placeholder={rw ? "Kode y'imibare 6" : "6-digit email code"}
+              placeholder={rw ? "Kode y'imibare 6" : "6-digit code"}
               className="input-glow h-11 text-center tracking-widest font-mono"
               inputMode="numeric"
+              autoComplete="one-time-code"
             />
             <Input
               type="password"
@@ -191,7 +225,7 @@ const ForgotPasswordPage = () => {
                 onClick={() => setStep("form")}
                 disabled={busy}
               >
-                ← {rw ? "Hindura imeyili" : "Edit email"}
+                ← {rw ? "Subira inyuma" : "Back"}
               </button>
               <button
                 type="button"
@@ -212,17 +246,14 @@ const ForgotPasswordPage = () => {
         ) : (
           <div className="space-y-3 text-left">
             <p className="text-sm text-muted-foreground">
-              {rw
-                ? "Twohereza kode kuri imeyili y'iduka, maze ugahita ushyiraho PIN nshya y'imibare 4."
-                : "We send a code to the shop email, then you set a new 4-digit PIN."}
+              {viaWhatsApp
+                ? rw
+                  ? "Twohereza kode kuri WhatsApp ya nimero y'iduka, maze ugahita ushyiraho PIN nshya y'imibare 4."
+                  : "We send a code to WhatsApp on the shop phone, then you set a new 4-digit PIN."
+                : rw
+                  ? "Twohereza kode kuri imeyili y'iduka, maze ugahita ushyiraho PIN nshya y'imibare 4."
+                  : "We send a code to the shop email, then you set a new 4-digit PIN."}
             </p>
-            <Input
-              type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder={rw ? "Imeyili y'iduka" : "Shop email"}
-              className="input-glow h-11"
-            />
             <div className="flex gap-2">
               <div className="h-11 px-3 rounded-md bg-muted flex items-center text-sm font-medium">
                 +250
@@ -235,9 +266,40 @@ const ForgotPasswordPage = () => {
                 inputMode="tel"
               />
             </div>
+            {!viaWhatsApp ? (
+              <Input
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder={rw ? "Imeyili y'iduka" : "Shop email"}
+                className="input-glow h-11"
+              />
+            ) : null}
             <Button className="w-full btn-gold h-11" disabled={busy} onClick={() => void sendOtp()}>
-              {busy ? "…" : rw ? "Ohereza kode kuri imeyili" : "Send email code"}
+              {busy
+                ? "…"
+                : viaWhatsApp
+                  ? rw
+                    ? "Ohereza kode kuri WhatsApp"
+                    : "Send code on WhatsApp"
+                  : rw
+                    ? "Ohereza kode kuri imeyili"
+                    : "Send email code"}
             </Button>
+            <button
+              type="button"
+              className="w-full text-center text-xs text-muted-foreground hover:underline min-h-11"
+              onClick={() => setChannel(viaWhatsApp ? "email" : "whatsapp")}
+              disabled={busy}
+            >
+              {viaWhatsApp
+                ? rw
+                  ? "Nta WhatsApp ufite? Koresha imeyili"
+                  : "No WhatsApp? Use email instead"
+                : rw
+                  ? "Koresha WhatsApp aho"
+                  : "Use WhatsApp instead"}
+            </button>
           </div>
         )}
 

@@ -6,6 +6,11 @@ import {
 } from "../_shared/pinAuth.ts";
 import { isReviewerPhone, normalizePhoneE164 } from "../_shared/phone.ts";
 import { adminClient } from "../_shared/supabaseAdmin.ts";
+import {
+  consumeCode,
+  findVerifiedWhatsAppCode,
+  placeholderOwnerEmail,
+} from "../_shared/phoneOtp.ts";
 
 function normalizeEmail(email: string): string | null {
   const e = email.trim().toLowerCase();
@@ -82,7 +87,8 @@ Deno.serve(async (req) => {
       .replace(/[^a-z0-9_-]/g, "")
       .slice(0, 40) || "general_merchandise";
     const ownerName = String(body.owner_name || "").trim();
-    const email = normalizeEmail(String(body.email || ""));
+    const rawEmail = String(body.email || "").trim();
+    const realEmail = rawEmail ? normalizeEmail(rawEmail) : null;
     const phone = normalizePhoneE164(String(body.phone || ""));
     const pin = String(body.pin || "").trim();
 
@@ -90,38 +96,52 @@ Deno.serve(async (req) => {
       return json({ error: "Shop name is required" }, 400);
     }
     if (!ownerName) return json({ error: "Owner name is required" }, 400);
-    if (!email) return json({ error: "Valid email is required" }, 400);
+    if (rawEmail && !realEmail) return json({ error: "Enter a valid email or leave it empty" }, 400);
     if (!phone) return json({ error: "Valid Rwanda phone is required" }, 400);
+    // Owners verified by WhatsApp may skip email; Auth still needs one for sign-in.
+    const email = realEmail || placeholderOwnerEmail(phone);
     if (!/^\d{4}$/.test(pin)) return json({ error: "PIN must be exactly 4 digits" }, 400);
 
     const sb = adminClient();
 
-    // Never trust client flags — require a recently verified email OTP in DB (reviewer phones exempt)
+    // Never trust client flags: require a code verified in the DB, either a
+    // WhatsApp code for this phone or an email code for this email (reviewer phones exempt).
     const isReviewer = isReviewerPhone(phone);
+    let emailVerified = false;
     if (!isReviewer) {
-      const { data: emailRows } = await sb
-        .from("otp_verifications")
-        .select("id")
-        .eq("email_normalized", email)
-        .eq("channel", "email")
-        .eq("is_verified", true)
-        .gte("created_at", new Date(Date.now() - 60 * 60 * 1000).toISOString())
-        .order("created_at", { ascending: false })
-        .limit(1);
-      if (!emailRows?.[0]) {
+      const whatsAppCodeId = await findVerifiedWhatsAppCode(sb, phone);
+      if (whatsAppCodeId) {
+        await consumeCode(sb, whatsAppCodeId);
+      } else if (realEmail) {
+        const { data: emailRows } = await sb
+          .from("otp_verifications")
+          .select("id")
+          .eq("email_normalized", realEmail)
+          .eq("channel", "email")
+          .eq("is_verified", true)
+          .gte("created_at", new Date(Date.now() - 60 * 60 * 1000).toISOString())
+          .order("created_at", { ascending: false })
+          .limit(1);
+        if (!emailRows?.[0]) {
+          return json(
+            {
+              error: "Confirm your phone or email first with the 6-digit code we sent",
+              need_email_otp: true,
+            },
+            400
+          );
+        }
+        await consumeCode(sb, emailRows[0].id);
+        emailVerified = true;
+      } else {
         return json(
           {
-            error: "Confirm your email first with the 6-digit code we sent",
-            need_email_otp: true,
+            error: "Confirm your phone first with the 6-digit WhatsApp code we sent",
+            need_phone_otp: true,
           },
           400
         );
       }
-      // Consume the OTP so it cannot be replayed
-      await sb
-        .from("otp_verifications")
-        .update({ is_verified: false, attempts: 99 })
-        .eq("id", emailRows[0].id);
     }
 
     // Shop name must be unique
@@ -141,11 +161,9 @@ Deno.serve(async (req) => {
     }
 
     // Email / phone uniqueness
-    const { data: emailClash } = await sb
-      .from("profiles")
-      .select("user_id")
-      .eq("email_normalized", email)
-      .maybeSingle();
+    const { data: emailClash } = realEmail
+      ? await sb.from("profiles").select("user_id").eq("email_normalized", realEmail).maybeSingle()
+      : { data: null };
     if (emailClash) {
       return json({ error: "This email is already registered. Sign in with phone + PIN." }, 409);
     }
@@ -195,7 +213,7 @@ Deno.serve(async (req) => {
       phone_normalized: phone,
       email,
       email_normalized: email,
-      email_verified: true,
+      email_verified: emailVerified,
       shop_code: shopCode,
       updated_at: new Date().toISOString(),
     };
@@ -229,13 +247,15 @@ Deno.serve(async (req) => {
 
     await sellaSetPin(sb, user.id, pin);
 
-    const emailSent = await sendWelcomeEmail({
-      to: email,
+    const emailSent = realEmail
+      ? await sendWelcomeEmail({
+      to: realEmail,
       ownerName,
       businessName,
       phone,
       shopCode: profile.shop_code || shopCode,
-    });
+    })
+      : false;
 
     const sessionData = await signInAfterPinCheck(sb, user.id, email);
 
@@ -246,7 +266,7 @@ Deno.serve(async (req) => {
       profile,
       shop_code: profile.shop_code || shopCode,
       phone,
-      email,
+      email: realEmail,
       business_name: businessName,
       owner_name: ownerName,
       welcome_email_sent: emailSent,
