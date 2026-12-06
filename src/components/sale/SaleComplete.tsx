@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Capacitor } from "@capacitor/core";
 import { Input } from "@/components/ui/input";
@@ -13,7 +13,10 @@ import { ThermalReceipt } from "@/components/sale/ThermalReceipt";
 import { normalizePhoneE164 } from "@/lib/phone";
 import { printPdfBlob } from "@/lib/sharePdf";
 import { sendPdfToWhatsApp, type PdfShareOutcome } from "@/lib/whatsappPdfShare";
-import { ReceiptPrinter } from "@/components/sale/ReceiptPrinter";
+// The print scene brings the Remotion player with it; only sales that show it pay for it.
+const ReceiptPrinter = lazy(() =>
+  import("@/components/sale/ReceiptPrinter").then((m) => ({ default: m.ReceiptPrinter }))
+);
 import { GlassDocPreviewModal } from "@/components/GlassDocPreviewModal";
 import { EbmCopyCard } from "@/components/receipt/EbmCopyCard";
 import { StampPreview } from "@/components/receipt/StampPreview";
@@ -277,14 +280,16 @@ export function SaleComplete({ data: saleData, onClose }: Props) {
   return (
     <>
       {printerStage ? (
-        <ReceiptPrinter
-          data={data}
-          brand={brandParts}
-          onShare={() => void sendPdfToClient()}
-          onPrint={printReceipt}
-          onMore={() => setPrinterStage(false)}
-          onDone={onClose}
-        />
+        <Suspense fallback={<div className="fixed inset-0 z-[90] bg-[#06102E]" aria-hidden />}>
+          <ReceiptPrinter
+            data={data}
+            brand={brandParts}
+            onShare={() => void sendPdfToClient()}
+            onPrint={printReceipt}
+            onMore={() => setPrinterStage(false)}
+            onDone={onClose}
+          />
+        </Suspense>
       ) : null}
       <div
         className="fixed inset-0 z-[80] sella-overlay flex items-end sm:items-center justify-center p-0 sm:p-4"

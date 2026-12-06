@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { X, Send, Printer, Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -47,6 +47,19 @@ export function GlassDocPreviewModal({
   const [rasterizing, setRasterizing] = useState(false);
   const [rasterError, setRasterError] = useState(false);
   const [wide, setWide] = useState(false);
+  const [pageIndex, setPageIndex] = useState(0);
+  const pagerRef = useRef<HTMLDivElement>(null);
+
+  const onPagerScroll = () => {
+    const el = pagerRef.current;
+    if (!el || el.clientWidth === 0) return;
+    setPageIndex(Math.round(el.scrollLeft / el.clientWidth));
+  };
+  const scrollToPage = (i: number) => {
+    const el = pagerRef.current;
+    if (!el) return;
+    el.scrollTo({ left: i * el.clientWidth, behavior: "smooth" });
+  };
 
   useEffect(() => {
     const query = window.matchMedia("(min-width: 1024px)");
@@ -161,15 +174,15 @@ export function GlassDocPreviewModal({
           </button>
         </div>
 
-        <div className="relative z-10 min-h-0 overflow-hidden px-2.5 py-2">
+        <div className="relative z-10 flex min-h-0 flex-1 flex-col overflow-hidden px-2.5 py-2">
           <div
             className={cn(
-              "w-full overflow-hidden rounded-2xl border border-slate-200/80 dark:border-white/10 bg-muted dark:bg-slate-900/60",
+              "flex w-full min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border border-slate-200/80 dark:border-white/10 bg-muted dark:bg-slate-900/60",
               showLoader || (!pages.length && !rasterError && !children)
-                ? "flex min-h-[12rem] items-center justify-center"
+                ? "min-h-[12rem] items-center justify-center"
                 : wide
-                  ? "max-h-[min(78dvh,42rem)]"
-                  : "max-h-[min(68dvh,36rem)]"
+                  ? "h-[min(78dvh,42rem)] max-h-full"
+                  : "h-[min(66dvh,36rem)] max-h-full"
             )}
           >
             {showLoader ? (
@@ -178,23 +191,26 @@ export function GlassDocPreviewModal({
                 <p className="text-xs font-medium">{ui("Gutegura…", "Preparing preview…")}</p>
               </div>
             ) : pages.length > 0 ? (
+              // Each page is fitted to the frame (no vertical scrolling). Several
+              // pages sit side by side; swipe between them.
               <div
+                ref={pagerRef}
+                onScroll={onPagerScroll}
                 className={cn(
-                  "overflow-y-auto overscroll-contain px-1.5 py-1.5",
-                  wide ? "max-h-[min(78dvh,42rem)]" : "max-h-[min(68dvh,36rem)]"
+                  "flex min-h-0 flex-1 snap-x snap-mandatory overflow-x-auto overflow-y-hidden overscroll-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
+                  pages.length === 1 && "overflow-x-hidden"
                 )}
               >
-                <div className="mx-auto flex w-full flex-col items-center gap-2">
-                  {pages.map((src, i) => (
+                {pages.map((src, i) => (
+                  <div key={i} className="flex h-full w-full shrink-0 snap-center items-center justify-center p-2">
                     <img
-                      key={i}
                       src={src}
                       alt={`${title} · page ${i + 1}`}
-                      className="block h-auto w-full rounded-xl bg-white shadow-[0_10px_30px_rgba(23,32,51,0.08)]"
+                      className="sella-doc-page block max-h-full max-w-full rounded-xl bg-white object-contain shadow-[0_10px_30px_rgba(23,32,51,0.08)]"
                       draggable={false}
                     />
-                  ))}
-                </div>
+                  </div>
+                ))}
               </div>
             ) : rasterError && pdfUrl ? (
               <iframe
@@ -212,6 +228,25 @@ export function GlassDocPreviewModal({
               </div>
             )}
           </div>
+          {pages.length > 1 ? (
+            <div className="flex shrink-0 items-center justify-center gap-1.5 pt-2" aria-label={ui("Impapuro", "Pages")}>
+              {pages.map((_, i) => (
+                <button
+                  key={i}
+                  type="button"
+                  aria-label={`${ui("Urupapuro", "Page")} ${i + 1}`}
+                  aria-current={i === pageIndex}
+                  onClick={() => scrollToPage(i)}
+                  className={cn(
+                    "h-6 min-w-6 rounded-full px-1.5 text-[11px] font-semibold tabular-nums transition-colors",
+                    i === pageIndex ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"
+                  )}
+                >
+                  {i + 1}
+                </button>
+              ))}
+            </div>
+          ) : null}
         </div>
 
         <div className="sella-safe-pad-bottom relative z-10 shrink-0 space-y-2 border-t border-primary/10 bg-card/90 px-3 pt-2.5 dark:border-white/10">

@@ -320,6 +320,10 @@ export default defineConfig(({ mode }) => ({
           if (id.includes("/node_modules/jspdf/")) {
             return "vendor-jspdf";
           }
+          // Receipt print scene only; loaded lazily after a sale completes.
+          if (id.includes("/node_modules/remotion/") || id.includes("/node_modules/@remotion/")) {
+            return "vendor-remotion";
+          }
           if (id.includes("/node_modules/html2canvas/")) {
             return "vendor-html2canvas";
           }

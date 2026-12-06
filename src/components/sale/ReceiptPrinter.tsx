@@ -1,5 +1,7 @@
-import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
-import { motion, useAnimationControls, useReducedMotion, type PanInfo } from "framer-motion";
+import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { AnimatePresence, motion, useReducedMotion, type PanInfo } from "framer-motion";
+import { Player, type PlayerRef } from "@remotion/player";
+import { AbsoluteFill, Easing, interpolate, spring, useCurrentFrame, useVideoConfig } from "remotion";
 import { ArrowLeft, ChevronDown, MoreHorizontal, Printer, Send } from "lucide-react";
 import { WhatsAppIcon } from "@/components/icons/MessagingIcons";
 import { clientDisplayName, formatCurrency, formatDateTime } from "@/lib/kinyarwanda";
@@ -11,10 +13,14 @@ import { ui } from "@/lib/uiLang";
 import { cn } from "@/lib/utils";
 
 /**
- * Sale-complete receipt moment: a printer slowly feeds the receipt out of its slot,
- * a status stamp lands, and the cashier pulls the paper down to tear it off.
+ * Sale-complete receipt moment: a printer feeds the receipt out of its slot, a
+ * status stamp lands, and the cashier pulls the paper down to tear it off.
  * Tearing reveals the two things they need next: send it to the client or print it.
  *
+ * The print sequence is a Remotion composition played by `<Player>`: every
+ * position is a pure function of the frame, so the feed is deterministic and
+ * frame-accurate, and "Skip" is simply a seek to the last frame. The stage is
+ * measured and scaled so printer, receipt and actions always fit one screen.
  * Only transform / opacity are animated, so it stays smooth on budget phones.
  */
 
@@ -31,7 +37,7 @@ type Props = {
   onDone: () => void;
 };
 
-type Phase = "enter" | "feed" | "stamp" | "ready" | "torn";
+type Phase = "printing" | "ready" | "torn";
 
 const EASE_OUT: [number, number, number, number] = [0.22, 0.61, 0.36, 1];
 const PAPER_W = "min(calc(100% - 2.75rem), 21.5rem)";
@@ -67,7 +73,7 @@ function StatusStamp({ status, shopName, date }: { status: ReceiptData["paymentS
   const s = STAMP[status];
   const ring = `${shopName.toUpperCase().slice(0, 22)} • ${date} •`;
   return (
-    <svg viewBox="0 0 120 120" className="h-[6.5rem] w-[6.5rem]" aria-hidden>
+    <svg viewBox="0 0 120 120" className="h-[5.75rem] w-[5.75rem]" aria-hidden>
       <defs>
         <path id={`arc-${id}`} d="M60 60 m-41 0 a41 41 0 1 1 82 0 a41 41 0 1 1 -82 0" />
       </defs>
@@ -236,20 +242,20 @@ function ReceiptSheet({ data, brand, stamp }: { data: ReceiptData; brand: BrandP
           </p>
         ) : null}
 
-        {/* Where the status stamp lands */}
-        <div className="flex h-[7.25rem] items-center justify-center">{stamp}</div>
-
-        <div className="mb-4 border-t border-dashed border-slate-300" />
-
-        <div className="text-center text-[12px] font-semibold text-slate-800">
-          {brand?.footerLines.length ? (
-            brand.footerLines.map((line, i) => <p key={i}>{line}</p>)
-          ) : (
-            <p>{data.thankYouMessage || ui(`Murakoze guhaha kuri ${data.shopName}!`, `Thank you for shopping at ${data.shopName}!`)}</p>
-          )}
+        {/* Foot: thank-you on the left, the status stamp inked over the right, nothing important underneath it */}
+        <div className="mt-4 flex items-center gap-3 border-t border-dashed border-slate-300 pt-3">
+          <div className="min-w-0 flex-1 text-[12px] font-semibold leading-snug text-slate-800">
+            {brand?.footerLines.length ? (
+              brand.footerLines.map((line, i) => <p key={i}>{line}</p>)
+            ) : (
+              <p>{data.thankYouMessage || ui(`Murakoze guhaha kuri ${data.shopName}!`, `Thank you for shopping at ${data.shopName}!`)}</p>
+            )}
+            <p className="mt-1.5 text-[11px] font-normal text-slate-400">{ui("Resi yakozwe na Sella", "Receipt made with Sella")}</p>
+          </div>
+          <div className="relative h-[4.75rem] w-[5.75rem] shrink-0">
+            {stamp ? <div className="pointer-events-none absolute -top-5 right-0 z-10">{stamp}</div> : null}
+          </div>
         </div>
-
-        <p className="mt-3 text-center text-[11px] text-slate-400">{ui("Resi yakozwe na Sella", "Receipt made with Sella")}</p>
       </div>
     </div>
   );
@@ -413,7 +419,30 @@ function SlotLip({ id }: { id: string }) {
   );
 }
 
-/* ── Printer + choreography ── */
+/* ── Timeline (Remotion) ──
+ * Frame-based choreography. Durations in frames at FPS; the feed scales with
+ * the paper length so a long receipt takes a little longer, never too long.
+ */
+
+const FPS = 60;
+const PRINTER_ENTER = 30;
+const FEED_START = 22;
+const FEED_EASE = Easing.bezier(0.12, 0, 0.88, 1);
+
+type Timeline = {
+  feedFrames: number;
+  stampAt: number;
+  nudgeAt: number;
+  total: number;
+};
+
+export function buildTimeline(paperH: number, lowPower: boolean): Timeline {
+  const feedSeconds = lowPower ? 1.4 : Math.min(4.2, Math.max(2.6, paperH / 170));
+  const feedFrames = Math.round(feedSeconds * FPS);
+  const stampAt = FEED_START + feedFrames + 6;
+  const nudgeAt = stampAt + 9;
+  return { feedFrames, stampAt, nudgeAt, total: stampAt + 42 };
+}
 
 function isLowPowerDevice() {
   if (typeof navigator === "undefined") return false;
@@ -421,92 +450,215 @@ function isLowPowerDevice() {
   return (mem !== undefined && mem <= 2) || (navigator.hardwareConcurrency ?? 8) <= 2;
 }
 
-export function ReceiptPrinter({ data, brand = null, onShare, onPrint, onMore, onDone }: Props) {
-  const reduce = useReducedMotion() ?? false;
-  const [lowPower] = useState(isLowPowerDevice);
-  const [phase, setPhase] = useState<Phase>(reduce ? "ready" : "enter");
-  const [paperH, setPaperH] = useState(0);
-  const [askPhone, setAskPhone] = useState(false);
-  const [phoneDraft, setPhoneDraft] = useState("");
-  const sheetRef = useRef<HTMLDivElement>(null);
-  const paper = useAnimationControls();
-  const bend = useAnimationControls();
-  const printer = useAnimationControls();
-  const timers = useRef<number[]>([]);
-  const run = useRef(0);
-  const lipId = useId().replace(/:/g, "");
+/** Scene geometry: everything derives from the stage size and the measured paper. */
+type Layout = {
+  stackW: number;
+  printerH: number;
+  /** Negative: pulls the paper well up so its top edge sits on the slot. */
+  slotOffset: number;
+  naturalH: number;
+  scale: number;
+  top: number;
+};
 
-  const clientPhone = data.customerPhone ? normalizePhoneE164(data.customerPhone) : "";
-  const stampDate = new Date(data.createdAt).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
+const TEAR_DROP = 30;
 
+export function buildLayout(stageW: number, stageH: number, paperH: number): Layout {
+  const stackW = Math.min(stageW - 24, 384);
+  const printerH = (stackW * VB_H) / VB_W;
+  const slotOffset = -((VB_H - SLOT_Y) / VB_W) * stackW;
+  // Printer, then the paper hanging from the slot (edges + the drop after tearing).
+  const naturalH = printerH + slotOffset + paperH + 14 + TEAR_DROP;
+  const scale = Math.min(1, Math.max(0.5, (stageH - 16) / naturalH));
+  const top = Math.max(8, (stageH - naturalH * scale) / 2 - 6);
+  return { stackW, printerH, slotOffset, naturalH, scale, top };
+}
+
+type SceneProps = {
+  data: ReceiptData;
+  brand: BrandParts;
+  layout: Layout;
+  timeline: Timeline;
+  lowPower: boolean;
+  reduce: boolean;
+  phase: Phase;
+  stampDate: string;
+  lipId: string;
+  onSkip: () => void;
+  onTear: () => void;
+};
+
+/** One frame of the print sequence. Pure: the same frame always draws the same picture. */
+function PrintScene({ data, brand, layout, timeline, lowPower, reduce, phase, stampDate, lipId, onSkip, onTear }: SceneProps) {
+  const frame = useCurrentFrame();
+  const { fps } = useVideoConfig();
+  const { stackW, slotOffset, scale, top } = layout;
+  const { feedFrames, stampAt, nudgeAt } = timeline;
+
+  // Printer settles in from below.
+  const enter = spring({ frame, fps, config: { damping: 200 }, durationInFrames: PRINTER_ENTER });
+  const printerY = interpolate(enter, [0, 1], [18, 0]);
+  const printerScale = interpolate(enter, [0, 1], [0.97, 1]);
+
+  // Paper feeds out at a near-constant thermal speed. `paperH` is only known after
+  // measuring, so the start sits well above the slot (clipped by the well).
+  const paperStart = -(layout.naturalH + 40);
+  const feedY = interpolate(frame, [FEED_START, FEED_START + feedFrames], [paperStart, 0], {
+    easing: FEED_EASE,
+    extrapolateLeft: "clamp",
+    extrapolateRight: "clamp",
+  });
+  const bend = lowPower
+    ? 0
+    : interpolate(frame, [FEED_START, FEED_START + feedFrames * 1.05], [9, 0], {
+        extrapolateLeft: "clamp",
+        extrapolateRight: "clamp",
+      });
+
+  // The stamp lands and its impact nudges the paper.
+  const stamped = frame >= stampAt;
+  const stampSpring = spring({ frame: frame - stampAt, fps, config: { stiffness: 520, damping: 24, mass: 0.7 } });
+  const stampScale = interpolate(stampSpring, [0, 1], [1.9, 1]);
+  const stampOpacity = interpolate(stampSpring, [0, 1], [0, 0.92]);
+  const stampRotate = interpolate(stampSpring, [0, 1], [-2, -12]);
+  const nudge = interpolate(frame, [nudgeAt, nudgeAt + 8, nudgeAt + 17], [0, 3, 0], {
+    extrapolateLeft: "clamp",
+    extrapolateRight: "clamp",
+  });
+
+  const printing = phase === "printing";
+  const torn = phase === "torn";
+
+  const onDragEnd = (_: unknown, info: PanInfo) => {
+    if (info.offset.y > 64 || info.velocity.y > 520) onTear();
+  };
+
+  return (
+    <AbsoluteFill style={{ alignItems: "center" }}>
+      <div
+        style={{
+          width: stackW,
+          marginTop: top,
+          transform: `scale(${scale})`,
+          transformOrigin: "50% 0%",
+          willChange: "transform",
+        }}
+      >
+        {/* Printer */}
+        <div style={{ transform: `translateY(${printerY}px) scale(${printerScale})`, opacity: enter }}>
+          <motion.div animate={{ opacity: torn ? 0.6 : 1 }} transition={{ duration: 0.5, ease: EASE_OUT }}>
+            <Printer3D state={printing ? "printing" : torn ? "done" : "idle"} />
+          </motion.div>
+        </div>
+
+        {/* Paper well: the top edge sits on the slot; anything above is clipped, so the paper comes out of the printer. */}
+        <div className="relative z-20 w-full" style={{ marginTop: slotOffset, clipPath: "inset(0 -3rem -400% -3rem)", perspective: "900px" }}>
+          <div style={{ transform: `rotateX(${bend}deg)`, transformOrigin: "50% 0%" }}>
+            <div style={{ transform: `translateY(${feedY + nudge}px)` }}>
+              <motion.div
+                animate={torn && !reduce ? { y: [null, TEAR_DROP + 16, TEAR_DROP], rotate: [0, 1.6, 0] } : { y: 0, rotate: 0 }}
+                transition={{ duration: 0.6, times: [0, 0.45, 1], ease: EASE_OUT }}
+                drag={phase === "ready" ? "y" : false}
+                dragConstraints={{ top: 0, bottom: 0 }}
+                dragElastic={{ top: 0, bottom: 0.55 }}
+                dragSnapToOrigin={false}
+                onDragEnd={onDragEnd}
+                onTap={printing ? onSkip : undefined}
+                className={cn(
+                  "relative mx-auto touch-pan-x select-none will-change-transform",
+                  phase === "ready" && "cursor-grab active:cursor-grabbing"
+                )}
+                style={{
+                  width: PAPER_W,
+                  filter: lowPower
+                    ? undefined
+                    : "drop-shadow(0 22px 30px rgba(2,6,20,0.45)) drop-shadow(0 2px 3px rgba(2,6,20,0.2))",
+                }}
+              >
+                {/* Top edge: straight while attached, torn once ripped off */}
+                {torn ? <Zigzag side="top" /> : <div className="h-[7px] bg-white" />}
+                <ReceiptSheet
+                  data={data}
+                  brand={brand}
+                  stamp={
+                    stamped ? (
+                      <div style={{ transform: `scale(${stampScale}) rotate(${stampRotate}deg)`, opacity: stampOpacity }}>
+                        <StatusStamp status={data.paymentStatus} shopName={data.shopName} date={stampDate} />
+                      </div>
+                    ) : null
+                  }
+                />
+                <Zigzag side="bottom" />
+              </motion.div>
+            </div>
+          </div>
+
+          {/* Tear bar + slot shadow over the paper while it is still attached */}
+          <motion.div
+            className="pointer-events-none absolute inset-x-0 top-0"
+            animate={{ opacity: torn ? 0 : 1 }}
+            transition={{ duration: 0.3 }}
+          >
+            <SlotLip id={lipId} />
+          </motion.div>
+
+          {/* The stub left in the printer after tearing */}
+          {torn && !reduce ? (
+            <motion.div
+              aria-hidden
+              className="absolute left-1/2 top-0 -translate-x-1/2"
+              style={{ width: PAPER_W }}
+              initial={{ y: 0, opacity: 1 }}
+              animate={{ y: -12, opacity: 0 }}
+              transition={{ duration: 0.45, delay: 0.15, ease: EASE_OUT }}
+            >
+              <div className="h-1.5 bg-white" />
+              <Zigzag side="bottom" />
+            </motion.div>
+          ) : null}
+        </div>
+      </div>
+    </AbsoluteFill>
+  );
+}
+
+/* ── Stage: measures, plays, and hosts the actions ── */
+
+function useElementSize<T extends HTMLElement>() {
+  const ref = useRef<T>(null);
+  const [size, setSize] = useState({ w: 0, h: 0 });
   useLayoutEffect(() => {
-    const el = sheetRef.current;
+    const el = ref.current;
     if (!el) return;
-    const measure = () => setPaperH(el.offsetHeight);
+    const measure = () => setSize({ w: Math.round(el.clientWidth), h: Math.round(el.clientHeight) });
     measure();
     const ro = new ResizeObserver(measure);
     ro.observe(el);
     return () => ro.disconnect();
   }, []);
+  return [ref, size] as const;
+}
 
-  const later = (ms: number, fn: () => void) => {
-    timers.current.push(window.setTimeout(fn, ms));
-  };
+export function ReceiptPrinter({ data, brand = null, onShare, onPrint, onMore, onDone }: Props) {
+  const reduce = useReducedMotion() ?? false;
+  const [lowPower] = useState(isLowPowerDevice);
+  const [phase, setPhase] = useState<Phase>(reduce ? "ready" : "printing");
+  const [askPhone, setAskPhone] = useState(false);
+  const [phoneDraft, setPhoneDraft] = useState("");
+  const playerRef = useRef<PlayerRef>(null);
+  const lipId = useId().replace(/:/g, "");
 
-  const print = useCallback(async () => {
-    if (!paperH) return;
-    const mine = ++run.current;
-    timers.current.forEach(window.clearTimeout);
-    timers.current = [];
-    if (reduce) {
-      paper.set({ y: 0, rotate: 0, opacity: 1 });
-      setPhase("ready");
-      return;
-    }
-    setPhase("enter");
-    paper.set({ y: -paperH - 16, rotate: 0, opacity: 1 });
-    bend.set({ rotateX: lowPower ? 0 : 9 });
-    await printer.start({ y: [18, 0], opacity: [0, 1], scale: [0.97, 1], transition: { duration: 0.7, ease: EASE_OUT } });
-    if (mine !== run.current) return;
-    setPhase("feed");
-    // A steady thermal feed: longer receipts take a little longer, but the cashier never waits long.
-    const feed = lowPower ? 1.4 : Math.min(4.5, Math.max(2.8, paperH / 160));
-    // Near-constant speed like a real thermal head; only the first and last moments soften.
-    const ease: [number, number, number, number] = [0.12, 0, 0.88, 1];
-    if (!lowPower) void bend.start({ rotateX: 0, transition: { duration: feed * 1.05, ease } });
-    await paper.start({ y: 0, transition: { duration: feed, ease } });
-    if (mine !== run.current) return;
-    setPhase("stamp");
-    // The stamp's impact nudges the paper.
-    later(170, () => void paper.start({ y: [0, 3, 0], transition: { duration: 0.28, ease: "easeOut" } }));
-    later(650, () => setPhase("ready"));
-  }, [paperH, reduce, lowPower, paper, bend, printer]);
+  // The receipt is measured off-stage at its real width so the timeline and
+  // the fit-to-screen scale are known before the first frame plays.
+  const [stageRef, stage] = useElementSize<HTMLDivElement>();
+  const [measureRef, paper] = useElementSize<HTMLDivElement>();
+  const paperH = paper.h;
 
-  /** Jump to the finished receipt: the animation never holds the cashier up. */
-  const skip = useCallback(() => {
-    if (phase !== "enter" && phase !== "feed") return;
-    run.current++;
-    timers.current.forEach(window.clearTimeout);
-    timers.current = [];
-    printer.stop();
-    paper.stop();
-    bend.stop();
-    printer.set({ y: 0, opacity: 1, scale: 1 });
-    paper.set({ y: 0, rotate: 0, opacity: 1 });
-    bend.set({ rotateX: 0 });
-    setPhase("ready");
-  }, [phase, printer, paper, bend]);
+  const layout = useMemo(() => (stage.w && stage.h && paperH ? buildLayout(stage.w, stage.h, paperH) : null), [stage.w, stage.h, paperH]);
+  const timeline = useMemo(() => buildTimeline(paperH || 600, lowPower), [paperH, lowPower]);
 
-  // Start once the sheet has a height.
-  const started = useRef(false);
-  useEffect(() => {
-    if (paperH && !started.current) {
-      started.current = true;
-      void print();
-    }
-  }, [paperH, print]);
-
-  useEffect(() => () => timers.current.forEach(window.clearTimeout), []);
+  const clientPhone = data.customerPhone ? normalizePhoneE164(data.customerPhone) : "";
+  const stampDate = new Date(data.createdAt).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
 
   // Light status-bar icons over the navy scene; hand back to the app theme on close.
   useEffect(() => {
@@ -516,20 +668,29 @@ export function ReceiptPrinter({ data, brand = null, onShare, onPrint, onMore, o
     };
   }, []);
 
-  const tear = useCallback(() => {
-    if (phase !== "ready") return;
-    setPhase("torn");
-    if (reduce) return;
-    void paper.start({
-      y: [null, 46, 30],
-      rotate: [0, 1.6, 0],
-      transition: { duration: 0.6, times: [0, 0.45, 1], ease: EASE_OUT },
-    });
-  }, [phase, paper, reduce]);
+  // The last frame is the finished receipt.
+  useEffect(() => {
+    const player = playerRef.current;
+    if (!player) return;
+    const onEnded = () => setPhase((p) => (p === "printing" ? "ready" : p));
+    player.addEventListener("ended", onEnded);
+    return () => player.removeEventListener("ended", onEnded);
+  }, [layout]);
 
-  const onDragEnd = (_: unknown, info: PanInfo) => {
-    if (info.offset.y > 64 || info.velocity.y > 520) tear();
-  };
+  /** Jump to the finished receipt: the animation never holds the cashier up. */
+  const skip = useCallback(() => {
+    if (phase !== "printing") return;
+    const player = playerRef.current;
+    if (player) {
+      player.pause();
+      player.seekTo(timeline.total - 1);
+    }
+    setPhase("ready");
+  }, [phase, timeline.total]);
+
+  const tear = useCallback(() => {
+    setPhase((p) => (p === "ready" ? "torn" : p));
+  }, []);
 
   const share = () => {
     if (clientPhone) {
@@ -545,13 +706,12 @@ export function ReceiptPrinter({ data, brand = null, onShare, onPrint, onMore, o
     onShare(e164);
   };
 
-  const printing = phase === "enter" || phase === "feed";
   const torn = phase === "torn";
-  const stamped = phase === "stamp" || phase === "ready" || torn;
+  const measureWidth = layout ? layout.stackW : Math.min(Math.max(stage.w - 24, 280), 384);
 
   return (
     <div
-      className="fixed inset-0 z-[90] overflow-y-auto overscroll-contain text-white"
+      className="fixed inset-0 z-[90] flex flex-col overflow-hidden text-white"
       style={{
         background: [
           // Soft key light falling on the printer
@@ -566,7 +726,7 @@ export function ReceiptPrinter({ data, brand = null, onShare, onPrint, onMore, o
     >
       {/* Top bar */}
       <div
-        className="sticky top-0 z-40 grid grid-cols-[2.75rem_1fr_2.75rem] items-center bg-[#071232]/60 px-3 pb-2 backdrop-blur-md"
+        className="z-40 grid shrink-0 grid-cols-[2.75rem_1fr_2.75rem] items-center px-3 pb-1.5"
         style={{ paddingTop: "calc(env(safe-area-inset-top, 0px) + 0.5rem)" }}
       >
         <button
@@ -588,211 +748,161 @@ export function ReceiptPrinter({ data, brand = null, onShare, onPrint, onMore, o
         </button>
       </div>
 
-      <div className="relative mx-auto flex w-full max-w-[21rem] flex-col items-center px-4 pb-44 pt-8">
-        <div className="relative w-[min(100%,24rem)]">
-          {/* Printer */}
-          <motion.div animate={printer} initial={reduce ? false : { opacity: 0, y: 18 }} className="relative">
-            <motion.div
-              animate={{ opacity: torn ? 0.6 : 1 }}
-              transition={{ duration: 0.5, ease: EASE_OUT }}
-            >
-              <Printer3D state={printing ? "printing" : torn ? "done" : "idle"} />
-            </motion.div>
-          </motion.div>
-
-          {/* Paper well: top edge sits on the slot; everything above it is clipped, so the paper comes out of the printer. */}
-          <div
-            className="relative z-20 w-full"
-            style={{ marginTop: SLOT_OFFSET, clipPath: "inset(0 -3rem -400% -3rem)", perspective: "900px" }}
-          >
-            <motion.div animate={bend} style={{ transformOrigin: "50% 0%" }}>
-              <motion.div
-                animate={paper}
-                initial={reduce ? false : { y: -2000 }}
-                drag={phase === "ready" ? "y" : false}
-                dragConstraints={{ top: 0, bottom: 0 }}
-                dragElastic={{ top: 0, bottom: 0.55 }}
-                dragSnapToOrigin={false}
-                onDragEnd={onDragEnd}
-                onTap={printing ? skip : undefined}
-                className={cn(
-                  "relative mx-auto touch-pan-x select-none will-change-transform",
-                  phase === "ready" && "cursor-grab active:cursor-grabbing"
-                )}
-                style={{
-                  width: PAPER_W,
-                  filter: lowPower
-                    ? undefined
-                    : "drop-shadow(0 22px 30px rgba(2,6,20,0.45)) drop-shadow(0 2px 3px rgba(2,6,20,0.2))",
-                }}
-              >
-                {/* Top edge: straight while attached, torn once ripped off */}
-                {torn ? <Zigzag side="top" /> : <div className="h-[7px] bg-white" />}
-                <div ref={sheetRef} className="relative">
-                  <ReceiptSheet
-                    data={data}
-                    brand={brand}
-                    stamp={
-                      stamped ? (
-                        <motion.div
-                          className="pointer-events-none"
-                          initial={reduce || phase === "ready" ? false : { scale: 1.9, opacity: 0, rotate: -2 }}
-                          animate={{ scale: 1, opacity: 0.92, rotate: -12 }}
-                          transition={{ type: "spring", stiffness: 520, damping: 24, mass: 0.7 }}
-                        >
-                          <StatusStamp status={data.paymentStatus} shopName={data.shopName} date={stampDate} />
-                        </motion.div>
-                      ) : null
-                    }
-                  />
-                </div>
-                <Zigzag side="bottom" />
-              </motion.div>
-            </motion.div>
-
-            {/* Tear bar + slot shadow over the paper while it is still attached */}
-            <motion.div
-              className="pointer-events-none absolute inset-x-0 top-0"
-              animate={{ opacity: torn ? 0 : 1 }}
-              transition={{ duration: 0.3 }}
-            >
-              <SlotLip id={lipId} />
-            </motion.div>
-
-            {/* The stub left in the printer after tearing */}
-            {torn && !reduce ? (
-              <motion.div
-                aria-hidden
-                className="absolute left-1/2 top-0 -translate-x-1/2"
-                style={{ width: PAPER_W }}
-                initial={{ y: 0, opacity: 1 }}
-                animate={{ y: -12, opacity: 0 }}
-                transition={{ duration: 0.45, delay: 0.15, ease: EASE_OUT }}
-              >
-                <div className="h-1.5 bg-white" />
-                <Zigzag side="bottom" />
-              </motion.div>
-            ) : null}
+      {/* Stage: the printer and the receipt, scaled to fit whatever is left of the screen */}
+      <div ref={stageRef} className="relative min-h-0 flex-1 overflow-hidden">
+        {/* Off-stage measuring copy of the paper at its real width */}
+        <div aria-hidden className="pointer-events-none absolute left-0 top-0 -z-10 opacity-0" style={{ width: measureWidth }}>
+          <div ref={measureRef} className="mx-auto" style={{ width: PAPER_W }}>
+            <div className="h-[7px]" />
+            <ReceiptSheet data={data} brand={brand} />
+            <div className="h-[7px]" />
           </div>
         </div>
+
+        {layout ? (
+          <Player
+            ref={playerRef}
+            component={PrintScene}
+            inputProps={{ data, brand, layout, timeline, lowPower, reduce, phase, stampDate, lipId, onSkip: skip, onTear: tear }}
+            durationInFrames={timeline.total}
+            compositionWidth={stage.w}
+            compositionHeight={stage.h}
+            fps={FPS}
+            autoPlay={!reduce}
+            initialFrame={reduce ? timeline.total - 1 : 0}
+            clickToPlay={false}
+            controls={false}
+            loop={false}
+            moveToBeginningWhenEnded={false}
+            spaceKeyToPlayOrPause={false}
+            doubleClickToFullscreen={false}
+            overflowVisible
+            acknowledgeRemotionLicense
+            style={{ width: stage.w, height: stage.h }}
+          />
+        ) : null}
       </div>
 
-      {/* Status / skip / tear hint: pinned to the bottom so it is visible on any receipt length */}
-      {!torn && phase !== "stamp" ? (
-        <div
-          className="pointer-events-none fixed inset-x-0 bottom-0 z-30 flex justify-center px-4"
-          style={{ paddingBottom: "calc(env(safe-area-inset-bottom, 0px) + 1rem)" }}
-          aria-live="polite"
-        >
-          {phase === "ready" ? (
-            <button
-              type="button"
-              onClick={tear}
-              className="pointer-events-auto flex items-center gap-1.5 rounded-full border border-white/15 bg-[#0A1640]/90 px-4 py-2.5 text-[13px] font-medium text-white shadow-[0_10px_30px_-10px_rgba(0,0,0,0.7)] backdrop-blur-xl"
-            >
-              <motion.span
-                className="flex"
-                animate={reduce ? undefined : { y: [0, 4, 0] }}
-                transition={{ duration: 1.3, repeat: Infinity, ease: "easeInOut" }}
-              >
-                <ChevronDown size={17} />
-              </motion.span>
-              {ui("Kurura hasi uyikate", "Pull down to tear off")}
-            </button>
-          ) : (
-            <button
-              type="button"
-              onClick={skip}
-              className="pointer-events-auto flex items-center gap-2 rounded-full border border-white/15 bg-[#0A1640]/90 py-2 pl-4 pr-2 text-[13px] text-white/85 shadow-[0_10px_30px_-10px_rgba(0,0,0,0.7)] backdrop-blur-xl"
-            >
-              {ui("Turimo gucapa…", "Printing…")}
-              <span className="rounded-full bg-white/15 px-2.5 py-1 text-[12px] font-semibold text-white">
-                {ui("Simbuka", "Skip")}
-              </span>
-            </button>
-          )}
-        </div>
-      ) : null}
-
-      {/* Actions: revealed by the tear */}
-      <motion.div
-        initial={false}
-        animate={torn ? { y: 0, opacity: 1 } : { y: 24, opacity: 0 }}
-        transition={{ duration: reduce ? 0 : 0.45, delay: torn && !reduce ? 0.25 : 0, ease: EASE_OUT }}
-        className={cn(
-          "fixed inset-x-0 bottom-0 z-30 border-t border-white/10 bg-[#081538]/85 px-4 pt-3 backdrop-blur-xl",
-          !torn && "pointer-events-none"
-        )}
+      {/* Bottom row: a fixed-height dock so the stage never jumps. Status while
+          printing, the tear hint when ready, the two actions once torn. */}
+      <div
+        className="relative z-30 shrink-0 px-4 pt-2"
         style={{ paddingBottom: "calc(env(safe-area-inset-bottom, 0px) + 0.75rem)" }}
-        aria-hidden={!torn}
       >
-        <div className="mx-auto max-w-md">
-          {askPhone ? (
-            <form
-              className="mb-3 flex gap-2"
-              onSubmit={(e) => {
-                e.preventDefault();
-                sendToDraft();
-              }}
-            >
-              <input
-                autoFocus
-                type="tel"
-                inputMode="tel"
-                autoComplete="tel"
-                enterKeyHint="send"
-                placeholder={ui("Nimero y'umukiriya 07…", "Customer number 07…")}
-                value={phoneDraft}
-                onChange={(e) => setPhoneDraft(e.target.value)}
-                className="h-12 min-w-0 flex-1 rounded-xl border border-white/20 bg-white/10 px-3.5 text-[16px] text-white outline-none placeholder:text-white/45 focus:ring-2 focus:ring-white/40"
-              />
-              <button
-                type="submit"
-                disabled={!normalizePhoneE164(phoneDraft)}
-                className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#25D366] text-white disabled:opacity-40"
-                aria-label={ui("Ohereza", "Send")}
+        <div className="mx-auto min-h-[7.75rem] max-w-md">
+          <AnimatePresence mode="wait" initial={false}>
+            {!torn ? (
+              <motion.div
+                key={phase === "ready" ? "hint" : "printing"}
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -6 }}
+                transition={{ duration: reduce ? 0 : 0.28, ease: EASE_OUT }}
+                className="flex h-[7.75rem] items-center justify-center"
+                aria-live="polite"
               >
-                <Send size={18} />
-              </button>
-            </form>
-          ) : null}
+                {phase === "ready" ? (
+                  <button
+                    type="button"
+                    onClick={tear}
+                    className="flex items-center gap-1.5 rounded-full border border-white/15 bg-[#0A1640]/90 px-4 py-2.5 text-[13px] font-medium text-white shadow-[0_10px_30px_-10px_rgba(0,0,0,0.7)] backdrop-blur-xl"
+                  >
+                    <motion.span
+                      className="flex"
+                      animate={reduce ? undefined : { y: [0, 4, 0] }}
+                      transition={{ duration: 1.3, repeat: Infinity, ease: "easeInOut" }}
+                    >
+                      <ChevronDown size={17} />
+                    </motion.span>
+                    {ui("Kurura hasi uyikate", "Pull down to tear off")}
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={skip}
+                    className="flex items-center gap-2 rounded-full border border-white/15 bg-[#0A1640]/90 py-2 pl-4 pr-2 text-[13px] text-white/85 shadow-[0_10px_30px_-10px_rgba(0,0,0,0.7)] backdrop-blur-xl"
+                  >
+                    {ui("Turimo gucapa…", "Printing…")}
+                    <span className="rounded-full bg-white/15 px-2.5 py-1 text-[12px] font-semibold text-white">
+                      {ui("Simbuka", "Skip")}
+                    </span>
+                  </button>
+                )}
+              </motion.div>
+            ) : (
+              <motion.div
+                key="actions"
+                initial={{ opacity: 0, y: 18 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: reduce ? 0 : 0.42, delay: reduce ? 0 : 0.2, ease: EASE_OUT }}
+              >
+                {askPhone ? (
+                  <form
+                    className="mb-3 flex gap-2"
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      sendToDraft();
+                    }}
+                  >
+                    <input
+                      autoFocus
+                      type="tel"
+                      inputMode="tel"
+                      autoComplete="tel"
+                      enterKeyHint="send"
+                      placeholder={ui("Nimero y'umukiriya 07…", "Customer number 07…")}
+                      value={phoneDraft}
+                      onChange={(e) => setPhoneDraft(e.target.value)}
+                      className="h-12 min-w-0 flex-1 rounded-xl border border-white/20 bg-white/10 px-3.5 text-[16px] text-white outline-none placeholder:text-white/45 focus:ring-2 focus:ring-white/40"
+                    />
+                    <button
+                      type="submit"
+                      disabled={!normalizePhoneE164(phoneDraft)}
+                      className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#25D366] text-white disabled:opacity-40"
+                      aria-label={ui("Ohereza", "Send")}
+                    >
+                      <Send size={18} />
+                    </button>
+                  </form>
+                ) : null}
 
-          <div className="grid grid-cols-2 gap-3">
-            <button
-              type="button"
-              onClick={share}
-              tabIndex={torn ? 0 : -1}
-              className="flex h-14 flex-col items-center justify-center rounded-2xl bg-[#25D366] text-white shadow-[0_10px_24px_-10px_rgba(37,211,102,0.6)] transition-transform active:scale-[0.98]"
-            >
-              <span className="flex items-center gap-2 text-[15px] font-semibold">
-                <WhatsAppIcon size={19} className="text-white" />
-                WhatsApp
-              </span>
-              <span className="mt-0.5 max-w-full truncate px-2 text-[11px] text-white/85">
-                {clientPhone ? data.customerPhone : ui("Shyiramo nimero", "Add number")}
-              </span>
-            </button>
-            <button
-              type="button"
-              onClick={onPrint}
-              tabIndex={torn ? 0 : -1}
-              className="flex h-14 items-center justify-center gap-2 rounded-2xl border border-white/15 bg-white/10 text-[15px] font-semibold text-white transition-transform active:scale-[0.98]"
-            >
-              <Printer size={18} />
-              {ui("Printinga", "Print")}
-            </button>
-          </div>
+                <div className="grid grid-cols-2 gap-3">
+                  <button
+                    type="button"
+                    onClick={share}
+                    className="flex h-14 flex-col items-center justify-center rounded-2xl bg-[#25D366] text-white shadow-[0_10px_24px_-10px_rgba(37,211,102,0.6)] transition-transform active:scale-[0.98]"
+                  >
+                    <span className="flex items-center gap-2 text-[15px] font-semibold">
+                      <WhatsAppIcon size={19} className="text-white" />
+                      WhatsApp
+                    </span>
+                    <span className="mt-0.5 max-w-full truncate px-2 text-[11px] text-white/85">
+                      {clientPhone ? data.customerPhone : ui("Shyiramo nimero", "Add number")}
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={onPrint}
+                    className="flex h-14 items-center justify-center gap-2 rounded-2xl border border-white/15 bg-white/10 text-[15px] font-semibold text-white transition-transform active:scale-[0.98]"
+                  >
+                    <Printer size={18} />
+                    {ui("Printinga", "Print")}
+                  </button>
+                </div>
 
-          <button
-            type="button"
-            onClick={onDone}
-            tabIndex={torn ? 0 : -1}
-            className="mt-2 h-11 w-full rounded-xl text-sm font-medium text-white/70 active:bg-white/5"
-          >
-            {ui("Byarangiye", "Done")}
-          </button>
+                <button
+                  type="button"
+                  onClick={onDone}
+                  className="mt-2 h-11 w-full rounded-xl text-sm font-medium text-white/70 active:bg-white/5"
+                >
+                  {ui("Byarangiye", "Done")}
+                </button>
+              </motion.div>
+            )}
+          </AnimatePresence>
         </div>
-      </motion.div>
+      </div>
     </div>
   );
 }
