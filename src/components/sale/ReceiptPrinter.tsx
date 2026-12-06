@@ -4,6 +4,8 @@ import { Player, type PlayerRef } from "@remotion/player";
 import { AbsoluteFill, Easing, interpolate, spring, useCurrentFrame, useVideoConfig } from "remotion";
 import { ArrowLeft, ChevronDown, MoreHorizontal, Printer, Send } from "lucide-react";
 import { WhatsAppIcon } from "@/components/icons/MessagingIcons";
+import { BRAND } from "@/lib/brand";
+import { accountHost } from "@/lib/site";
 import { clientDisplayName, formatCurrency, formatDateTime } from "@/lib/kinyarwanda";
 import { lineTotal } from "@/lib/money";
 import { hapticSuccess } from "@/lib/haptics";
@@ -251,11 +253,16 @@ function ReceiptSheet({ data, brand, stamp }: { data: ReceiptData; brand: BrandP
             ) : (
               <p>{data.thankYouMessage || ui(`Murakoze guhaha kuri ${data.shopName}!`, `Thank you for shopping at ${data.shopName}!`)}</p>
             )}
-            <p className="mt-1.5 text-[11px] font-normal text-slate-400">{ui("Resi yakozwe na Sella", "Receipt made with Sella")}</p>
           </div>
           <div className="relative h-[4.75rem] w-[5.75rem] shrink-0">
             {stamp ? <div className="pointer-events-none absolute -top-5 right-0 z-10">{stamp}</div> : null}
           </div>
+        </div>
+
+        {/* Brand line: the Sella logo and where it comes from */}
+        <div className="mt-2 flex items-center justify-between gap-3 border-t border-dashed border-slate-300 pt-3">
+          <img src={BRAND.publicGlassHorizontal} alt="Sella" className="block h-6 w-auto select-none" draggable={false} />
+          <span className="font-mono text-[9.5px] font-medium tracking-tight text-slate-500">Powered by {accountHost()}</span>
         </div>
       </div>
     </div>
@@ -432,61 +439,22 @@ const FEED_EASE = Easing.bezier(0.12, 0, 0.88, 1);
 
 type Timeline = {
   feedFrames: number;
-  /** The rubber stamp starts its fall. */
+  /** The seal starts coming down toward the paper. */
   stampAt: number;
-  /** It hits the paper: ink appears, paper nudges, haptic. */
+  /** It lands: ink is on the paper, the paper takes the hit, haptic. */
   impactAt: number;
   total: number;
 };
 
-/** Frames the stamp takes to fall, and to lift off again. */
-const STAMP_FALL = 16;
-const STAMP_HOLD = 7;
-const STAMP_LIFT = 22;
+/** Frames the seal takes to come down onto the paper. */
+const STAMP_FALL = 15;
 
 export function buildTimeline(paperH: number, lowPower: boolean): Timeline {
   const feedSeconds = lowPower ? 1.4 : Math.min(4.2, Math.max(2.6, paperH / 170));
   const feedFrames = Math.round(feedSeconds * FPS);
   const stampAt = FEED_START + feedFrames + 10;
   const impactAt = stampAt + STAMP_FALL;
-  return { feedFrames, stampAt, impactAt, total: impactAt + STAMP_HOLD + STAMP_LIFT + 14 };
-}
-
-/* ── The rubber stamp itself, seen from above as it comes down ── */
-
-function StampTool({ color, id }: { color: string; id: string }) {
-  return (
-    <svg viewBox="0 0 120 120" className="block h-full w-full" aria-hidden>
-      <defs>
-        <radialGradient id={`stamp-base-${id}`} cx="0.38" cy="0.32" r="0.8">
-          <stop offset="0" stopColor="#2B3650" />
-          <stop offset="0.6" stopColor="#141C30" />
-          <stop offset="1" stopColor="#0A0F1E" />
-        </radialGradient>
-        <radialGradient id={`stamp-knob-${id}`} cx="0.35" cy="0.3" r="0.85">
-          <stop offset="0" stopColor="#F2E6D6" />
-          <stop offset="0.45" stopColor="#C9A27A" />
-          <stop offset="1" stopColor="#6E4A2C" />
-        </radialGradient>
-        <radialGradient id={`stamp-cap-${id}`} cx="0.4" cy="0.35" r="0.8">
-          <stop offset="0" stopColor="#FFF7EC" />
-          <stop offset="1" stopColor="#B88A5E" />
-        </radialGradient>
-      </defs>
-      {/* Rubber die, with the status colour showing at its edge */}
-      <circle cx="60" cy="60" r="59" fill={color} opacity="0.9" />
-      <circle cx="60" cy="60" r="56" fill={`url(#stamp-base-${id})`} />
-      <circle cx="60" cy="60" r="56" fill="none" stroke="#fff" strokeOpacity="0.14" strokeWidth="1.2" />
-      {/* Mount plate */}
-      <circle cx="60" cy="60" r="40" fill="#0B1222" />
-      <circle cx="60" cy="60" r="40" fill="none" stroke="#fff" strokeOpacity="0.08" strokeWidth="1" />
-      {/* Wooden handle, from the top */}
-      <circle cx="60" cy="60" r="27" fill={`url(#stamp-knob-${id})`} />
-      <circle cx="60" cy="60" r="27" fill="none" stroke="#000" strokeOpacity="0.25" strokeWidth="1" />
-      <circle cx="60" cy="60" r="12" fill={`url(#stamp-cap-${id})`} />
-      <ellipse cx="54" cy="52" rx="6" ry="3.5" fill="#fff" opacity="0.45" transform="rotate(-35 54 52)" />
-    </svg>
-  );
+  return { feedFrames, stampAt, impactAt, total: impactAt + 36 };
 }
 
 function isLowPowerDevice() {
@@ -560,44 +528,29 @@ function PrintScene({ data, brand, layout, timeline, lowPower, reduce, phase, st
         extrapolateRight: "clamp",
       });
 
-  // The rubber stamp falls onto the receipt, presses, and lifts off, leaving the ink.
-  const liftStart = impactAt + STAMP_HOLD;
-  const liftEnd = liftStart + STAMP_LIFT;
-  const toolVisible = frame >= stampAt && frame < liftEnd;
-  // Fall: gravity, so it accelerates. Seen from above, higher = closer = larger.
+  // The seal comes down onto the receipt by itself: large and faint while it is
+  // "above" the paper, sharp and inked the moment it lands.
+  const stamped = frame >= stampAt;
   const fall = interpolate(frame, [stampAt, impactAt], [0, 1], {
-    easing: Easing.in(Easing.cubic),
+    easing: Easing.in(Easing.cubic), // gravity: it accelerates into the paper
     extrapolateLeft: "clamp",
     extrapolateRight: "clamp",
   });
-  // Lift: a hand pulls it away, quickly at first.
-  const lift = interpolate(frame, [liftStart, liftEnd], [0, 1], {
-    easing: Easing.out(Easing.cubic),
-    extrapolateLeft: "clamp",
-    extrapolateRight: "clamp",
-  });
-  const toolY = interpolate(fall, [0, 1], [-150, 0]) + interpolate(lift, [0, 1], [0, -170]);
-  const toolScale = interpolate(fall, [0, 1], [1.35, 1]) * interpolate(lift, [0, 1], [1, 1.25]);
-  const toolRotate = interpolate(fall, [0, 1], [-22, -12]);
-  const toolOpacity = interpolate(lift, [0.35, 1], [1, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
-  // Impact: the rubber squashes for a few frames, the paper takes the hit.
-  const press = spring({ frame: frame - impactAt, fps, config: { stiffness: 700, damping: 18, mass: 0.6 } });
-  const squashX = frame >= impactAt ? interpolate(press, [0, 1], [1.07, 1]) : 1;
-  const squashY = frame >= impactAt ? interpolate(press, [0, 1], [0.93, 1]) : 1;
+  const landed = frame >= impactAt;
+  // Landing: a short press, then it sits still.
+  const press = spring({ frame: frame - impactAt, fps, config: { stiffness: 640, damping: 20, mass: 0.6 } });
+  const sealScale = landed ? interpolate(press, [0, 1], [1.05, 1]) : interpolate(fall, [0, 1], [2.1, 1.05]);
+  const sealRotate = interpolate(fall, [0, 1], [-24, -12]);
+  // Ink only reads as ink once it is on the paper; on the way down it is a ghost.
+  const sealOpacity = landed
+    ? interpolate(press, [0, 1], [0.78, 0.92])
+    : interpolate(fall, [0, 0.55, 1], [0, 0.22, 0.7]);
+  const sealBlur = lowPower || landed ? 0 : interpolate(fall, [0, 1], [3, 0]);
+  // The paper takes the hit.
   const nudge = interpolate(frame, [impactAt, impactAt + 7, impactAt + 16], [0, 3, 0], {
     extrapolateLeft: "clamp",
     extrapolateRight: "clamp",
   });
-  // Shadow on the paper: faint and wide while the stamp is high, tight and dark at contact.
-  const height = Math.max(0, 1 - fall) + lift; // 0 = touching the paper
-  const shadowOpacity = toolVisible ? interpolate(height, [0, 1], [0.34, 0.06], { extrapolateRight: "clamp" }) : 0;
-  const shadowScale = interpolate(height, [0, 1], [1, 1.45], { extrapolateRight: "clamp" });
-  const shadowBlur = interpolate(height, [0, 1], [3, 14], { extrapolateRight: "clamp" });
-  // Ink: appears the moment the rubber meets the paper and settles as it is pressed.
-  const stamped = frame >= impactAt;
-  const inkOpacity = interpolate(frame, [impactAt, impactAt + 4], [0, 0.92], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
-  const inkScale = interpolate(frame, [impactAt, impactAt + 6], [1.03, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
-  const inkColor = STAMP[data.paymentStatus].color;
 
   // One tap of the haptic engine when the stamp hits.
   const hapticDone = useRef(false);
@@ -662,38 +615,18 @@ function PrintScene({ data, brand, layout, timeline, lowPower, reduce, phase, st
                   data={data}
                   brand={brand}
                   stamp={
-                    stamped || toolVisible ? (
-                      <div className="relative h-[5.75rem] w-[5.75rem]">
-                        {/* Shadow of the falling stamp */}
-                        {toolVisible && !lowPower ? (
-                          <div
-                            className="absolute inset-[6%] rounded-full bg-[#0A1020]"
-                            style={{
-                              opacity: shadowOpacity,
-                              transform: `translate(${6 * height}px, ${10 * height}px) scale(${shadowScale})`,
-                              filter: `blur(${shadowBlur}px)`,
-                            }}
-                          />
-                        ) : null}
-                        {/* The ink it leaves behind */}
-                        {stamped ? (
-                          <div className="absolute inset-0" style={{ transform: `scale(${inkScale}) rotate(-12deg)`, opacity: inkOpacity }}>
-                            <StatusStamp status={data.paymentStatus} shopName={data.shopName} date={stampDate} />
-                          </div>
-                        ) : null}
-                        {/* The stamp coming down and lifting away */}
-                        {toolVisible ? (
-                          <div
-                            className="absolute inset-0"
-                            style={{
-                              transform: `translateY(${toolY}px) rotate(${toolRotate}deg) scale(${toolScale * squashX}, ${toolScale * squashY})`,
-                              opacity: toolOpacity,
-                              filter: lowPower ? undefined : "drop-shadow(0 6px 10px rgba(2,6,20,0.35))",
-                            }}
-                          >
-                            <StampTool color={inkColor} id={lipId} />
-                          </div>
-                        ) : null}
+                    stamped ? (
+                      <div
+                        className="h-[5.75rem] w-[5.75rem]"
+                        style={{
+                          transform: `scale(${sealScale}) rotate(${sealRotate}deg)`,
+                          opacity: sealOpacity,
+                          filter: sealBlur ? `blur(${sealBlur}px)` : undefined,
+                          // Once landed the ink sits in the paper, not on top of it.
+                          mixBlendMode: landed ? "multiply" : undefined,
+                        }}
+                      >
+                        <StatusStamp status={data.paymentStatus} shopName={data.shopName} date={stampDate} />
                       </div>
                     ) : null
                   }

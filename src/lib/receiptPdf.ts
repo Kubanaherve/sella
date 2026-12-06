@@ -1,4 +1,6 @@
 import type { jsPDF } from "jspdf";
+import { BRAND } from "@/lib/brand";
+import { accountHost } from "@/lib/site";
 import { clientDisplayName, formatCurrency } from "@/lib/kinyarwanda";
 import { toRwf } from "@/lib/money";
 import { brandingToPdfParts } from "@/lib/receiptBranding";
@@ -72,6 +74,40 @@ async function stampToPng(spec: StampSpec | null): Promise<Stamp> {
   }
 }
 
+type Logo = { png: string; w: number; h: number } | null;
+
+/** The Sella logo for the receipt foot, rasterised once from the official SVG. */
+async function logoToPng(): Promise<Logo> {
+  if (typeof document === "undefined") return null;
+  try {
+    const res = await fetch(BRAND.publicGlassHorizontal);
+    if (!res.ok) return null;
+    const svg = await res.text();
+    const url = URL.createObjectURL(new Blob([svg], { type: "image/svg+xml;charset=utf-8" }));
+    try {
+      const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+        const el = new Image();
+        el.onload = () => resolve(el);
+        el.onerror = () => reject(new Error("logo"));
+        el.src = url;
+      });
+      const ratio = (img.naturalWidth || 266) / (img.naturalHeight || 100);
+      const canvas = document.createElement("canvas");
+      canvas.height = 160;
+      canvas.width = Math.round(160 * ratio);
+      const ctx = canvas.getContext("2d");
+      if (!ctx) return null;
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      const h = 6; // mm
+      return { png: canvas.toDataURL("image/png"), w: h * ratio, h };
+    } finally {
+      URL.revokeObjectURL(url);
+    }
+  } catch {
+    return null;
+  }
+}
+
 function dateLine(iso: string): string {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return iso;
@@ -81,7 +117,7 @@ function dateLine(iso: string): string {
 }
 
 /** Draws the receipt and returns the height used, so the page can be cut to fit. */
-function draw(doc: jsPDF, data: ReceiptData, stamp: Stamp): number {
+function draw(doc: jsPDF, data: ReceiptData, stamp: Stamp, logo: Logo): number {
   const settled = toRwf(data.remaining) <= 0;
   const brand = data.branding ? brandingToPdfParts(data.branding, data.shopName, settled) : null;
   const fill = (c: RGB) => doc.setFillColor(c[0], c[1], c[2]);
@@ -274,9 +310,25 @@ function draw(doc: jsPDF, data: ReceiptData, stamp: Stamp): number {
   }
   y += Math.max(noteH, stamp ? stamp.h - 2 : 0) + 4;
 
-  font("normal", 6.5);
+  // ── Brand line: Sella logo on the left, where it comes from on the right ──
+  stroke(HAIR);
+  doc.setLineDashPattern([1, 1], 0);
+  doc.line(PAD, y, right, y);
+  doc.setLineDashPattern([], 0);
+  y += 4;
+  const lineH = logo ? logo.h : 5;
+  if (logo) {
+    doc.addImage(logo.png, "PNG", PAD, y, logo.w, logo.h);
+  } else {
+    font("bold", 9);
+    color(DEEP);
+    doc.text("Sella", PAD, y + lineH / 2 + 1.2);
+  }
+  doc.setFont("courier", "normal");
+  doc.setFontSize(6.5);
   color(MUTED);
-  doc.text(ui("Resi yakozwe na Sella", "Receipt made with Sella"), W / 2, y, { align: "center" });
+  doc.text(`Powered by ${accountHost()}`, right, y + lineH / 2 + 0.8, { align: "right" });
+  y += lineH;
   return y + PAD;
 }
 
@@ -285,13 +337,13 @@ export async function buildShopReceiptPdf(data: ReceiptData): Promise<jsPDF> {
   const { jsPDF: JsPDF } = await import("jspdf");
   const settled = toRwf(data.remaining) <= 0;
   const spec = data.branding ? brandingToPdfParts(data.branding, data.shopName, settled).stamp : null;
-  const stamp = await stampToPng(spec);
+  const [stamp, logo] = await Promise.all([stampToPng(spec), logoToPng()]);
 
   // Measure on a scratch page, then draw on a page of exactly that height.
   const scratch = new JsPDF({ unit: "mm", format: [W, 1000] });
-  const height = Math.max(120, draw(scratch, data, stamp));
+  const height = Math.max(120, draw(scratch, data, stamp, logo));
   const doc = new JsPDF({ unit: "mm", format: [W, height], compress: true });
   doc.setProperties({ title: `${data.shopName} · ${data.receiptNumber}`, creator: "Sella" });
-  draw(doc, data, stamp);
+  draw(doc, data, stamp, logo);
   return doc;
 }
