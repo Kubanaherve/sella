@@ -36,11 +36,12 @@ describe("receipt print timeline", () => {
     expect(buildTimeline(600, false).feedFrames).toBeGreaterThan(short.feedFrames);
   });
 
-  it("orders the beats: feed, then stamp, then nudge, then end", () => {
+  it("orders the beats: feed, then the stamp falls, hits, lifts off, then end", () => {
     const t = buildTimeline(600, false);
     expect(t.stampAt).toBeGreaterThan(t.feedFrames);
-    expect(t.nudgeAt).toBeGreaterThan(t.stampAt);
-    expect(t.total).toBeGreaterThan(t.nudgeAt + 17);
+    expect(t.impactAt).toBeGreaterThan(t.stampAt);
+    // Hold + lift + settle all happen before the timeline ends.
+    expect(t.total).toBeGreaterThan(t.impactAt + 29);
   });
 
   it("is quick on low-power phones", () => {
