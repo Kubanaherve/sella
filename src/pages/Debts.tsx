@@ -47,6 +47,7 @@ import {
 import { dateLocale } from "@/i18n";
 import {
   openPdfBlob,
+  reminderHandedToApp,
   runDebtReminderShare,
   shareDebtReminderNative,
   type ReminderStatus,
@@ -424,7 +425,7 @@ const DebtsPage = () => {
         text: `${shopName} · ${previewFileName}`,
       });
       notify.shareResult(result, {
-        shared: ui("PDF yoherejwe", "PDF shared"),
+        shared: ui("PDF yahawe porogaramu wahisemo", "PDF handed to the app you chose"),
         downloaded: ui("PDF yamanitswe", "PDF downloaded"),
       });
     } catch {
@@ -550,13 +551,20 @@ const DebtsPage = () => {
         return;
       }
 
-      if (
-        result.share?.ok &&
-        result.share.mode !== "whatsapp_text" &&
-        result.share.mode !== "saved_fallback"
-      ) {
+      if (result.share?.mode === "cancelled") {
+        // The owner closed the sheet. Nothing was sent; the PDF stays ready for a retry.
         setReminderStatus("idle");
-        notify.success(ui("Hitamo WhatsApp, hanyuma kanda Send", "Choose WhatsApp, then tap Send"));
+        return;
+      }
+
+      if (reminderHandedToApp(result.share)) {
+        setReminderStatus("idle");
+        notify.success(
+          ui(
+            "Inyandiko yahawe porogaramu wahisemo. Kanda Send ihagere.",
+            "Statement handed to the app you chose. Tap Send there to deliver it."
+          )
+        );
         return;
       }
 
@@ -597,9 +605,18 @@ const DebtsPage = () => {
     setReminderError(null);
     try {
       const share = await shareDebtReminderNative(prepared);
-      if (share.ok && share.mode !== "whatsapp_text" && share.mode !== "saved_fallback") {
+      if (share.mode === "cancelled") {
         setReminderStatus("idle");
-        notify.success(ui("Hitamo WhatsApp, hanyuma kanda Send", "Choose WhatsApp, then tap Send"));
+        return;
+      }
+      if (reminderHandedToApp(share)) {
+        setReminderStatus("idle");
+        notify.success(
+          ui(
+            "Inyandiko yahawe porogaramu wahisemo. Kanda Send ihagere.",
+            "Statement handed to the app you chose. Tap Send there to deliver it."
+          )
+        );
         return;
       }
       setReminderStatus("fallback");

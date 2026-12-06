@@ -1,11 +1,10 @@
-import { NavLink, Outlet, useLocation, useNavigate, useNavigationType } from "react-router-dom";
+import { NavLink, Outlet, useLocation, useNavigationType } from "react-router-dom";
 import {
   Home,
   List,
   TrendingUp,
   Package,
   MoreHorizontal,
-  Plus,
   ShieldCheck,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -15,7 +14,7 @@ import { OfflineBanner } from "@/components/OfflineBanner";
 import { PageTransition } from "@/components/PageTransition";
 import { labels } from "@/lib/kinyarwanda";
 import { useAppLanguage } from "@/i18n/useAppLanguage";
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { startOutboxSyncListener } from "@/services/outboxSync";
 import { useDesktopLayout } from "@/hooks/useDesktopLayout";
 import { DesktopShell } from "@/components/desktop/DesktopShell";
@@ -28,7 +27,7 @@ export function AppShell() {
 
 function MobileAppShell() {
   useAppLanguage();
-  const { canWrite, isSuperAdmin } = useAuth();
+  const { isSuperAdmin } = useAuth();
   const tabs = [
     { to: "/dashboard", label: labels.home, icon: Home },
     { to: "/debts", label: labels.debtsTab, icon: List },
@@ -38,9 +37,7 @@ function MobileAppShell() {
     { to: "/more", label: labels.moreTab, icon: MoreHorizontal },
   ];
   const location = useLocation();
-  const navigate = useNavigate();
   const navigationType = useNavigationType();
-  const [fabOpen, setFabOpen] = useState(false);
 
   useEffect(() => {
     startOutboxSyncListener();
@@ -57,11 +54,8 @@ function MobileAppShell() {
     location.pathname.startsWith("/new-sale") ||
     location.pathname.startsWith("/subscribe");
 
-  // Quick-add is a shortcut for the home screen only; settings, forms and
-  // lists keep their own primary actions so nothing floats over the content.
-  const showFabOn = location.pathname === "/dashboard";
-  const hideFab = immersive || !showFabOn;
-
+  // No floating button: it covered the amount column in the dashboard lists.
+  // Each screen keeps its own primary action; the dashboard has "New sale" under the hero.
   return (
     <div className="sella-app-shell">
       <OfflineBanner />
@@ -75,48 +69,6 @@ function MobileAppShell() {
           <Outlet />
         </PageTransition>
       </div>
-
-      {!hideFab && canWrite && (
-        <div className="sella-fab-wrap">
-          {fabOpen && (
-            <div className="sella-fab-menu">
-              <button
-                type="button"
-                className="sella-fab-menu-item"
-                onClick={() => {
-                  setFabOpen(false);
-                  void hapticLight();
-                  navigate("/new-sale");
-                }}
-              >
-                {labels.newSale}
-              </button>
-              <button
-                type="button"
-                className="sella-fab-menu-item"
-                onClick={() => {
-                  setFabOpen(false);
-                  void hapticLight();
-                  navigate("/sales");
-                }}
-              >
-                {labels.viewSales}
-              </button>
-            </div>
-          )}
-          <button
-            type="button"
-            aria-label={labels.quickActions}
-            className={cn("sella-fab", fabOpen && "rotate-45")}
-            onClick={() => {
-              void hapticLight();
-              setFabOpen((v) => !v);
-            }}
-          >
-            <Plus size={28} strokeWidth={2.5} />
-          </button>
-        </div>
-      )}
 
       {!immersive && (
         <nav

@@ -18,6 +18,7 @@ import {
   MessageCircle,
   Receipt,
   HandCoins,
+  Plus,
 } from "lucide-react";
 import { toast } from "sonner";
 import { BRAND } from "@/lib/brand";
@@ -455,6 +456,22 @@ const DashboardPage = () => {
                   </dl>
                 </div>
               </section>
+
+              {/* Primary action: one tap into the POS. The desktop sidebar has its own button. */}
+              {canWrite && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    void hapticLight();
+                    navigate("/new-sale");
+                  }}
+                  className="sella-btn-confirm sella-dash-cta"
+                  style={{ order: 1 }}
+                >
+                  <Plus size={20} strokeWidth={2.5} aria-hidden />
+                  {labels.newSale}
+                </button>
+              )}
 
               {/* Recent sales: real rows from the sales book */}
               <section className="sella-stat !p-0" style={{ order: 5 }} aria-labelledby="dash-recent">

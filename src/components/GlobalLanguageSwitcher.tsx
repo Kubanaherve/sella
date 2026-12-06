@@ -111,13 +111,20 @@ export function GlobalLanguageSwitcher({
                       : "text-slate-700 hover:bg-slate-100 hover:text-slate-900"
                   }`}
                 >
-                  <span className="flex items-center gap-2">
+                  <span className="flex min-w-0 items-center gap-2">
                     <span className="w-5 text-[11px] font-mono uppercase text-slate-400">
                       {item.id}
                     </span>
-                    <span>{item.label}</span>
+                    <span className="truncate">{item.label}</span>
                   </span>
-                  {isSelected && <Check size={14} className="text-[#0B3FCC] shrink-0" />}
+                  <span className="flex shrink-0 items-center gap-1.5">
+                    {!item.complete && (
+                      <span className="rounded-full bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium text-slate-500">
+                        {currentLang === "rw" ? "Igice" : "Partial"}
+                      </span>
+                    )}
+                    {isSelected && <Check size={14} className="text-[#0B3FCC]" />}
+                  </span>
                 </button>
               );
             })}

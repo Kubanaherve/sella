@@ -28,17 +28,23 @@ const world: Record<string, Partial<Record<AppLanguage, string>>> = {
   ...publicWorld,
 };
 
-export const APP_LANGUAGES: { id: AppLanguage; label: string }[] = [
-  { id: "rw", label: "Ikinyarwanda" },
-  { id: "en", label: "English" },
-  { id: "zh", label: "中文 (简体)" },
-  { id: "ar", label: "العربية" },
-  { id: "fr", label: "Français" },
-  { id: "sw", label: "Kiswahili" },
-  { id: "es", label: "Español" },
-  { id: "pt", label: "Português" },
-  { id: "rn", label: "Ikirundi" },
-  { id: "lg", label: "Luganda" },
+/**
+ * `complete` is true only where every screen is written in that language.
+ * Most UI copy is authored as (Kinyarwanda, English) pairs; other languages
+ * are looked up by English text and fall back to English (Ikirundi → Kinyarwanda)
+ * wherever a dictionary row is missing, so they are shown as partial.
+ */
+export const APP_LANGUAGES: { id: AppLanguage; label: string; complete: boolean }[] = [
+  { id: "rw", label: "Ikinyarwanda", complete: true },
+  { id: "en", label: "English", complete: true },
+  { id: "zh", label: "中文 (简体)", complete: false },
+  { id: "ar", label: "العربية", complete: false },
+  { id: "fr", label: "Français", complete: false },
+  { id: "sw", label: "Kiswahili", complete: false },
+  { id: "es", label: "Español", complete: false },
+  { id: "pt", label: "Português", complete: false },
+  { id: "rn", label: "Ikirundi", complete: false },
+  { id: "lg", label: "Luganda", complete: false },
 ];
 
 /** Exact catalogue wording for the active language. */

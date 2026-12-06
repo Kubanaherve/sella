@@ -14,6 +14,10 @@ interface CustomerAutocompleteProps {
   suggestions: CustomerSuggestion[];
   placeholder?: string;
   className?: string;
+  id?: string;
+  /** Marks the field after a failed submit so the shopkeeper sees what to fix. */
+  invalid?: boolean;
+  "aria-label"?: string;
 }
 
 export function CustomerAutocomplete({
@@ -23,6 +27,9 @@ export function CustomerAutocomplete({
   suggestions = [],
   placeholder,
   className,
+  id,
+  invalid = false,
+  "aria-label": ariaLabel,
 }: CustomerAutocompleteProps) {
   const [showSuggestions, setShowSuggestions] = useState(false);
   const [activeSuggestions, setActiveSuggestions] = useState<CustomerSuggestion[]>([]);
@@ -61,11 +68,14 @@ export function CustomerAutocomplete({
   return (
     <div ref={wrapperRef} className="relative min-w-0">
       <Input
+        id={id}
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
         autoComplete="off"
-        className={cn("bg-white/50 input-glow min-w-0", className)}
+        aria-label={ariaLabel}
+        aria-invalid={invalid || undefined}
+        className={cn("bg-white/50 input-glow min-w-0", invalid && "sella-input-invalid", className)}
         onFocus={() => {
           if (activeSuggestions.length > 0) {
             setShowSuggestions(true);

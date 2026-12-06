@@ -88,6 +88,19 @@ export const notify = {
     if (result === "shared") return notify.success(copy.shared);
     return notify.success(copy.downloaded);
   },
+  /**
+   * Outcome of a WhatsApp hand-off. Opening WhatsApp or closing the share
+   * sheet is not delivery, so the copy says what the owner still has to do.
+   */
+  whatsAppOutcome(
+    outcome: "opened" | "shared" | "fallback" | "cancelled",
+    copy: { opened: string; shared: string; fallback: string }
+  ) {
+    if (outcome === "cancelled") return;
+    if (outcome === "opened") return notify.info(copy.opened);
+    if (outcome === "shared") return notify.success(copy.shared);
+    return notify.info(copy.fallback);
+  },
   dismiss(id?: string | number) {
     toast.dismiss(id);
   },

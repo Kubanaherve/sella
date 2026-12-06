@@ -9,7 +9,17 @@ type WhatsAppSharePlugin = {
 /** Android only: opens WhatsApp on the client's chat with the file attached. */
 const WhatsAppShare = registerPlugin<WhatsAppSharePlugin>("WhatsAppShare");
 
-export type PdfShareOutcome = "shared" | "fallback" | "cancelled";
+/**
+ * What actually happened, so the UI never claims more than it knows:
+ * - "opened":    WhatsApp is open on the client's chat with the file attached;
+ *                the owner still has to tap Send (Android direct intent).
+ * - "shared":    the share sheet closed after the owner picked an app. The file
+ *                was handed to that app; delivery still happens there.
+ * - "fallback":  the PDF was downloaded and a wa.me chat opened; the owner
+ *                must attach the file by hand.
+ * - "cancelled": the owner dismissed the sheet. Nothing was sent.
+ */
+export type PdfShareOutcome = "opened" | "shared" | "fallback" | "cancelled";
 
 /** `https://wa.me/<digits>?text=...`. Without a phone WhatsApp asks who to send to. */
 export function whatsAppChatUrl(phone: string | null | undefined, text: string): string {
@@ -73,7 +83,8 @@ export async function sendPdfToWhatsApp(opts: {
     try {
       const path = await writePdfToCache(blob, fileName);
       await WhatsAppShare.sendFile({ path, phone: digits, text, mimeType: "application/pdf" });
-      return "shared";
+      // The plugin resolves as soon as WhatsApp is on screen; nothing has been sent yet.
+      return "opened";
     } catch {
       // No WhatsApp, or an older build without the plugin: use the share sheet.
     }

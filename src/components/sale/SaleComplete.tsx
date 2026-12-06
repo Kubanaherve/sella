@@ -12,7 +12,7 @@ import { getReceiptPrefs } from "@/lib/receiptPrefs";
 import { ThermalReceipt } from "@/components/sale/ThermalReceipt";
 import { normalizePhoneE164 } from "@/lib/phone";
 import { printPdfBlob } from "@/lib/sharePdf";
-import { sendPdfToWhatsApp } from "@/lib/whatsappPdfShare";
+import { sendPdfToWhatsApp, type PdfShareOutcome } from "@/lib/whatsappPdfShare";
 import { ReceiptPrinter } from "@/components/sale/ReceiptPrinter";
 import { GlassDocPreviewModal } from "@/components/GlassDocPreviewModal";
 import { EbmCopyCard } from "@/components/receipt/EbmCopyCard";
@@ -154,6 +154,20 @@ export function SaleComplete({ data: saleData, onClose }: Props) {
     void openPdfPreview();
   };
 
+  /** Says exactly what happened. "Sent" is never claimed: delivery happens inside WhatsApp. */
+  const reportWhatsAppOutcome = (outcome: PdfShareOutcome) =>
+    notify.whatsAppOutcome(outcome, {
+      opened: ui("WhatsApp yafunguwe. Kanda Send wohereze resi.", "WhatsApp opened. Tap Send to deliver the receipt."),
+      shared: ui(
+        "Resi yahawe porogaramu wahisemo. Kanda Send ihagere.",
+        "Receipt handed to the app you chose. Tap Send there to deliver it."
+      ),
+      fallback: ui(
+        "PDF yamanuwe. Yomekeho muri WhatsApp yafunguwe.",
+        "PDF downloaded. Attach it in the WhatsApp chat that just opened."
+      ),
+    });
+
   /** One tap: the actual PDF goes to the client on WhatsApp. */
   const sendPdfToClient = async () => {
     if (!prefs.enabled || !prefs.allowPdf || !prefs.allowWhatsApp) {
@@ -177,16 +191,7 @@ export function SaleComplete({ data: saleData, onClose }: Props) {
         title: ui("Resi ya Sella", "Sella receipt"),
         text: buildWhatsAppReceiptMessage(data),
       });
-      if (outcome === "shared") {
-        notify.success(ui("Resi yoherejwe", "Receipt sent"));
-      } else if (outcome === "fallback") {
-        notify.info(
-          ui(
-            "PDF yamanuwe. Yomekeho muri WhatsApp.",
-            "PDF downloaded. Attach it in the WhatsApp chat that just opened."
-          )
-        );
-      }
+      reportWhatsAppOutcome(outcome);
     } catch {
       notify.error(ui("Kohereza byanze", "Sharing failed"));
     } finally {
@@ -247,7 +252,7 @@ export function SaleComplete({ data: saleData, onClose }: Props) {
         title: ui("Resi ya Sella", "Sella receipt"),
         text: buildWhatsAppReceiptMessage(data),
       });
-      if (outcome === "shared") notify.success(ui("Resi yoherejwe", "Receipt shared"));
+      reportWhatsAppOutcome(outcome);
     } catch {
       notify.error(ui("Kohereza byanze", "Sharing failed"));
     } finally {

@@ -317,6 +317,28 @@ const NewSalePage: React.FC = () => {
     setPaySlices((prev) => choosePaymentMethod(prev, idx, method, orderTotal));
   };
 
+  // The customer card sits at the top of checkout; on a phone it has usually
+  // scrolled away by the time Confirm is tapped. A toast alone left the owner
+  // hunting for the field, so the missing one is also marked, scrolled to and focused.
+  const [missingField, setMissingField] = useState<"name" | "phone" | null>(null);
+  const phoneInputRef = useRef<HTMLInputElement>(null);
+
+  const focusMissing = (field: "name" | "phone") => {
+    setMissingField(field);
+    const el =
+      field === "phone"
+        ? phoneInputRef.current
+        : (document.getElementById("checkout-customer-name") as HTMLInputElement | null);
+    el?.scrollIntoView({ behavior: "smooth", block: "center" });
+    window.setTimeout(() => el?.focus({ preventScroll: true }), 260);
+  };
+
+  useEffect(() => {
+    if (!missingField) return;
+    const filled = missingField === "phone" ? customerPhone.trim() : customerName.trim();
+    if (filled) setMissingField(null);
+  }, [missingField, customerPhone, customerName]);
+
   const requestConfirm = () => {
     if (!canWrite) {
       toast.error(labels.subscriptionExpired);
@@ -326,14 +348,17 @@ const NewSalePage: React.FC = () => {
       toast.error(ui("Banza wongereho ibicuruzwa", "Add items to the cart first"));
       return;
     }
-    if (remaining > 0 && !customerName.trim()) {
-      toast.error(labels.customerRequired);
-      return;
-    }
     if (remaining > 0 && !customerPhone.trim()) {
       toast.error(ui("Andika numero ya telefone y'umukiriya ku ideni", "Enter the customer's phone number for credit"));
+      focusMissing("phone");
       return;
     }
+    if (remaining > 0 && !customerName.trim()) {
+      toast.error(labels.customerRequired);
+      focusMissing("name");
+      return;
+    }
+    setMissingField(null);
     setConfirmOpen(true);
   };
 
@@ -624,19 +649,28 @@ const NewSalePage: React.FC = () => {
               {ui("Umukiriya", "Customer")}
             </h2>
             <Input
+              ref={phoneInputRef}
+              id="checkout-customer-phone"
               placeholder={ui("Nimero ya WhatsApp 07X…", "WhatsApp number 07X…")}
               value={customerPhone}
               onChange={(e) => setCustomerPhone(e.target.value)}
               inputMode="tel"
               autoComplete="tel"
               aria-label={ui("Nimero y'umukiriya", "Customer phone")}
+              aria-invalid={missingField === "phone" || undefined}
             />
-            <p className="text-[11px] leading-snug text-muted-foreground">
+            <p
+              className={cn(
+                "text-[11px] leading-snug",
+                missingField === "phone" ? "font-medium text-destructive" : "text-muted-foreground"
+              )}
+            >
               {remaining > 0
                 ? ui("Ngombwa ku ideni. Resi ijya kuri iyi nimero.", "Required for credit. The receipt goes to this number.")
                 : ui("Si ngombwa. Shyiramo nimero niba ashaka resi.", "Optional. Add a number if they want a receipt.")}
             </p>
             <CustomerAutocomplete
+              id="checkout-customer-name"
               value={customerName}
               onChange={setCustomerName}
               onSelect={(c) => {
@@ -645,7 +679,12 @@ const NewSalePage: React.FC = () => {
               }}
               suggestions={customers}
               placeholder={labels.customerName}
+              aria-label={labels.customerName}
+              invalid={missingField === "name"}
             />
+            {missingField === "name" && (
+              <p className="text-[11px] font-medium leading-snug text-destructive">{labels.customerRequired}</p>
+            )}
             {remaining > 0 && (
               <div>
                 <label className="text-xs text-muted-foreground">

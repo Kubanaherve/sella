@@ -35,9 +35,20 @@ export type ReminderPrepareResult = {
 
 export type ReminderShareResult = {
   ok: boolean;
-  mode: "native_share" | "web_share" | "whatsapp_text" | "saved_fallback";
+  /**
+   * native_share / web_share: the sheet closed after the owner picked an app.
+   * cancelled: the owner dismissed the sheet; nothing left the phone.
+   * whatsapp_text: wa.me opened with the text; the PDF must be attached by hand.
+   * saved_fallback: nothing could be opened; the PDF is kept for retry.
+   */
+  mode: "native_share" | "web_share" | "cancelled" | "whatsapp_text" | "saved_fallback";
   error?: string;
 };
+
+/** True when the owner picked an app in the share sheet (not a cancel or a text-only fallback). */
+export function reminderHandedToApp(share: ReminderShareResult | null | undefined): boolean {
+  return !!share && share.ok && (share.mode === "native_share" || share.mode === "web_share");
+}
 
 /** Validate Rwandan / E.164 customer phone for WhatsApp. */
 export function validateCustomerPhone(raw: string | null | undefined): {
@@ -215,9 +226,9 @@ export async function shareDebtReminderNative(prepared: {
       return { ok: true, mode: "native_share" };
     } catch (e) {
       const msg = e instanceof Error ? e.message : String(e);
-      // User cancelled share sheet — not a hard failure
+      // User cancelled share sheet — not a failure, but nothing was sent either.
       if (/cancel|dismiss|abort/i.test(msg)) {
-        return { ok: true, mode: "native_share" };
+        return { ok: true, mode: "cancelled" };
       }
       console.error("native share failed", e);
       // Fallback: open WhatsApp chat with text; keep PDF in cache for retry
@@ -253,7 +264,7 @@ export async function shareDebtReminderNative(prepared: {
   } catch (e) {
     const msg = e instanceof Error ? e.message : String(e);
     if (/abort|cancel/i.test(msg)) {
-      return { ok: true, mode: "web_share" };
+      return { ok: true, mode: "cancelled" };
     }
   }
 
@@ -321,6 +332,7 @@ export async function runDebtReminderShare(opts: {
     );
     return { prepared, share };
   }
+  // "done" here means the hand-off finished (or was dismissed), not that a message was delivered.
   opts.onStatus?.("done");
   return { prepared, share };
 }

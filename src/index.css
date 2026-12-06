@@ -569,12 +569,6 @@
     stroke-width: 2.2;
   }
 
-  .sella-fab-wrap {
-    @apply fixed z-50 right-4;
-    bottom: calc(5.35rem + var(--sella-safe-bottom));
-    max-width: 32rem;
-  }
-
   .sella-sheet-top {
     padding-top: max(
       1rem,
@@ -616,49 +610,6 @@
     padding-bottom: 0.75rem;
     border-radius: 1.35rem;
     margin-bottom: 0.35rem;
-  }
-
-  @media (min-width: 512px) {
-    .sella-fab-wrap {
-      right: calc(50% - 16rem + 1rem);
-    }
-  }
-
-  .sella-fab {
-    @apply w-14 h-14 rounded-full text-white flex items-center justify-center;
-    background: var(--gradient-brand);
-    box-shadow:
-      0 1px 0 rgba(255, 255, 255, 0.35) inset,
-      0 12px 28px rgba(26, 111, 255, 0.4);
-    transition:
-      transform 280ms cubic-bezier(0.22, 1, 0.36, 1),
-      box-shadow 280ms ease,
-      background 280ms ease;
-  }
-
-  .sella-fab:active {
-    transform: scale(0.94);
-  }
-
-  .sella-fab-menu {
-    @apply absolute bottom-16 right-0 w-56 space-y-2 mb-1;
-    animation: sella-fab-pop 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
-  }
-
-  .sella-fab-menu-item {
-    @apply w-full rounded-2xl border shadow-md backdrop-blur-xl;
-    @apply px-3.5 py-2.5 text-left text-sm font-medium text-foreground;
-    @apply active:scale-[0.98] transition-transform;
-    background: #FFFFFF;
-    border-color: rgb(226 232 240);
-    box-shadow: 0 12px 28px rgba(11, 30, 80, 0.22);
-  }
-
-  .dark .sella-fab-menu-item {
-    background: #0E1936;
-    border-color: rgba(255, 255, 255, 0.14);
-    color: hsl(var(--foreground));
-    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.5);
   }
 
   .sella-stat {
@@ -1053,6 +1004,13 @@ background: linear-gradient(
 
   .input-glow:focus {
     box-shadow: 0 0 0 1px #1D4ED8;
+  }
+
+  /* A field the last submit rejected. Error tone only; focus ring still wins. */
+  .sella-input-invalid,
+  input[aria-invalid="true"] {
+    border-color: hsl(var(--destructive));
+    box-shadow: 0 0 0 1px hsl(var(--destructive) / 0.6);
   }
 
   .table-premium {
@@ -1523,19 +1481,6 @@ background: linear-gradient(
   }
 }
 
-@keyframes sella-fab-pop {
-  from {
-    opacity: 0;
-    transform: translateY(12px) scale(0.92);
-    filter: blur(4px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-    filter: blur(0);
-  }
-}
-
 /* ── Desktop workspace (web, ≥1024px). Mobile shell is unchanged. ── */
 html.sella-desktop {
   --sella-sidebar: 248px;
@@ -1915,7 +1860,7 @@ html.sella-desktop .sella-dash-col {
   gap: 1.25rem;
   min-width: 0;
 }
-html.sella-desktop .sella-dash-shortcuts {
+html.sella-desktop .sella-dash-cta {
   display: none;
 }
 
@@ -2306,7 +2251,6 @@ html.sella-desktop :focus-visible {
 
 @media (prefers-reduced-motion: reduce) {
   .sella-page-enter,
-  .sella-fab-menu,
   .sella-launch-splash__mark,
   .sella-signature-write,
   .sella-card-enter {
