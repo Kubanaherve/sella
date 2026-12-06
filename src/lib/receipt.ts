@@ -19,6 +19,9 @@ export type ReceiptData = {
   shopName: string;
   shopPhone?: string | null;
   shopEmail?: string | null;
+  shopAddress?: string | null;
+  /** Who made the sale: the cashier, or the owner when they sold it themselves. */
+  servedBy?: string | null;
   receiptNumber: string;
   createdAt: string;
   customerName: string;

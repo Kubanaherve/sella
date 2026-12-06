@@ -441,6 +441,10 @@ const NewSalePage: React.FC = () => {
           profile && "email" in profile
             ? visibleEmail(profile.email as string | null)
             : null,
+        shopAddress: profile && "store_address" in profile ? (profile.store_address as string | null) : null,
+        servedBy: isCashier
+          ? activeAcct?.displayName || null
+          : (profile && "owner_name" in profile && (profile.owner_name as string | null)) || activeAcct?.displayName || null,
         receiptNumber: result.receiptNumber,
         createdAt: new Date().toISOString(),
         customerName: customerName.trim() || ui("Umukiriya wanyuze", "Walk-in customer"),

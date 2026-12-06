@@ -5,13 +5,11 @@ import { AbsoluteFill, Easing, interpolate, spring, useCurrentFrame, useVideoCon
 import { ArrowLeft, ChevronDown, MoreHorizontal, Printer, Send } from "lucide-react";
 import { WhatsAppIcon } from "@/components/icons/MessagingIcons";
 import { BRAND } from "@/lib/brand";
-import { accountHost } from "@/lib/site";
-import { clientDisplayName, formatCurrency, formatDateTime } from "@/lib/kinyarwanda";
-import { lineTotal } from "@/lib/money";
 import { hapticSuccess } from "@/lib/haptics";
 import { applyNativeChrome } from "@/lib/nativeChrome";
 import { normalizePhoneE164 } from "@/lib/phone";
-import { labelMethod, shopInitials, type ReceiptData } from "@/lib/receipt";
+import type { ReceiptData } from "@/lib/receipt";
+import { qrModules, thermalReceiptContent, titleFontPt, type ThermalRow } from "@/lib/receiptThermal";
 import { ui } from "@/lib/uiLang";
 import { cn } from "@/lib/utils";
 
@@ -106,164 +104,127 @@ function StatusStamp({ status, shopName, date }: { status: ReceiptData["paymentS
   );
 }
 
-/* ── The receipt itself ── */
+/* ── The receipt itself ──
+ * Same 80 mm thermal receipt the client gets as a PDF (lib/receiptPdf.ts), at
+ * about 4.3 px per mm on a 21.5rem paper: black Helvetica, dashed rules.
+ */
 
-function Row({ label, value, strong, tone }: { label: ReactNode; value: ReactNode; strong?: boolean; tone?: "debt" | "muted" }) {
+const THERMAL_FONT = '"Helvetica Neue", Helvetica, Arial, sans-serif';
+
+function DashRule() {
   return (
     <div
-      className={cn(
-        "flex items-baseline justify-between gap-3",
-        strong && "font-semibold text-slate-900",
-        tone === "debt" && "font-semibold text-red-600",
-        tone === "muted" && "text-slate-500"
-      )}
-    >
-      <span className="min-w-0">{label}</span>
-      <span className="shrink-0 tabular-nums">{value}</span>
+      aria-hidden
+      className="my-[11px] h-[1.4px]"
+      style={{ background: "repeating-linear-gradient(90deg, #000 0 6.2px, transparent 6.2px 9.8px)" }}
+    />
+  );
+}
+
+function ThermalRows({ rows, tight }: { rows: ThermalRow[]; tight?: boolean }) {
+  return (
+    <div className={tight ? "leading-[17.5px]" : "leading-[20.5px]"}>
+      {rows.map((r, i) => (
+        <div key={i} className="flex items-start justify-between gap-3">
+          <span className="shrink-0">{r.label}</span>
+          <span className="min-w-0 break-words text-right tabular-nums">{r.value}</span>
+        </div>
+      ))}
     </div>
   );
 }
 
-function ReceiptSheet({ data, brand, stamp }: { data: ReceiptData; brand: BrandParts; stamp?: ReactNode }) {
-  // Same receipt the client gets as a PDF (lib/receiptPdf.ts): the shop on a
-  // Sella-blue band, the client, every item, the total, how it was paid.
-  const subtotal = data.lines.reduce((sum, l) => sum + lineTotal(l.unitPrice, l.quantity), 0);
-  const detail = brand?.detail || data.shopPhone || "";
-  const status = STAMP[data.paymentStatus];
-  // Same status colours as the PDF: green paid, amber part-paid, red credit.
-  const pillColor = data.paymentStatus === "paid" ? "#15803D" : status.color;
+function ReceiptQr({ text }: { text: string }) {
+  const path = useMemo(() => {
+    const qr = qrModules(text);
+    let d = "";
+    for (let r = 0; r < qr.size; r++) {
+      for (let c = 0; c < qr.size; c++) {
+        if (!qr.dark(r, c)) continue;
+        let run = 1;
+        while (c + run < qr.size && qr.dark(r, c + run)) run++;
+        d += `M${c} ${r}h${run}v1h-${run}z`;
+        c += run - 1;
+      }
+    }
+    return { d, size: qr.size };
+  }, [text]);
   return (
-    <div className="bg-white text-[13px] leading-snug text-slate-700">
-      {/* Shop band */}
-      <div
-        className="relative flex items-start gap-3 px-5 pb-4 pt-5 text-white"
-        style={{ background: "linear-gradient(120deg, #0B3FCC 0%, #1D4ED8 55%, #3B82F6 100%)" }}
-      >
-        <div
-          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-white/25 bg-white/15 text-sm font-bold"
-          aria-hidden
-        >
-          {shopInitials(data.shopName)}
-        </div>
-        <div className="min-w-0 flex-1 pr-12">
-          <p className="font-['Sora',Inter,system-ui,sans-serif] text-[17px] font-bold leading-tight tracking-[-0.01em]">
-            {data.shopName}
-          </p>
-          {brand?.headline ? <p className="mt-0.5 truncate text-[11px] text-blue-100">{brand.headline}</p> : null}
-          {detail ? <p className="mt-0.5 truncate text-[11px] text-blue-100/90">{detail}</p> : null}
-        </div>
-        <span className="absolute right-4 top-5 rounded-md border border-white/30 bg-white/20 px-2 py-0.5 text-[10px] font-bold tracking-wider">
-          {ui("RESI", "RECEIPT")}
-        </span>
-      </div>
+    <svg viewBox={`0 0 ${path.size} ${path.size}`} className="block h-[91px] w-[91px]" shapeRendering="crispEdges" aria-hidden>
+      <path d={path.d} fill="#000" />
+    </svg>
+  );
+}
 
-      {/* Client and receipt */}
-      <div className="flex items-start justify-between gap-3 border-b border-slate-200 bg-slate-50 px-5 py-3">
-        <div className="min-w-0">
-          <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">{ui("Umukiriya", "Customer")}</p>
-          <p className="truncate font-semibold text-slate-900">{clientDisplayName(data.customerName)}</p>
-          {data.customerPhone ? <p className="text-[11px] text-slate-600">{data.customerPhone}</p> : null}
-        </div>
-        <div className="shrink-0 text-right">
-          <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">{ui("Resi No.", "Receipt No.")}</p>
-          <p className="font-semibold text-slate-900">{data.receiptNumber}</p>
-          <p className="text-[11px] text-slate-600">{formatDateTime(data.createdAt)}</p>
-        </div>
-      </div>
+/** Width of `text` in mm at 1 pt Helvetica, so the screen picks the same title size as the PDF. */
+function helveticaWidthMmAt1pt(text: string): number {
+  if (typeof document === "undefined") return 0;
+  const ctx = document.createElement("canvas").getContext("2d");
+  if (!ctx) return 0;
+  ctx.font = `100px ${THERMAL_FONT}`;
+  return (ctx.measureText(text).width / 100) * (25.4 / 72);
+}
 
-      <div className="px-5 pb-5 pt-4">
-        {/* Items */}
-        <div className="grid grid-cols-[1fr_auto_auto] gap-x-3 whitespace-nowrap border-b-[1.5px] border-slate-200 pb-2 text-[9.5px] font-bold uppercase tracking-[0.06em] text-slate-500">
-          <span>{ui("Igicuruzwa", "Item")}</span>
-          <span className="text-center">{ui("Umubare", "Qty")}</span>
-          <span className="text-right">{ui("Amafaranga", "Amount")}</span>
-        </div>
-        <ul>
-          {data.lines.map((l, i) => (
-            <li key={i} className="grid grid-cols-[1fr_auto_auto] items-baseline gap-x-3 border-b border-slate-100 py-2.5">
-              <span className="min-w-0">
-                <span className="block font-semibold text-slate-900">{l.name}</span>
-                <span className="text-[11px] tabular-nums text-slate-500">{formatCurrency(l.unitPrice)}</span>
-              </span>
-              <span className="text-center tabular-nums text-slate-600">×{l.quantity}</span>
-              <span className="text-right font-bold tabular-nums text-slate-900">
-                {formatCurrency(lineTotal(l.unitPrice, l.quantity))}
-              </span>
-            </li>
+function ReceiptSheet({ data, brand, stamp }: { data: ReceiptData; brand: BrandParts; stamp?: ReactNode }) {
+  const c = useMemo(() => thermalReceiptContent(data, brand), [data, brand]);
+  const titlePx = useMemo(() => titleFontPt(helveticaWidthMmAt1pt(c.title)) * 1.5, [c.title]);
+  return (
+    <div className="bg-white px-[21px] pb-[34px] pt-[30px] text-[15px] text-black" style={{ fontFamily: THERMAL_FONT }}>
+      <p className="break-words text-center font-normal" style={{ fontSize: titlePx, lineHeight: 1.1 }}>
+        {c.title}
+      </p>
+      {c.headline ? <p className="mt-1 truncate text-center text-[12.5px] leading-[16px]">{c.headline}</p> : null}
+
+      <div className="mt-[19px]">
+        <ThermalRows rows={c.shop} />
+      </div>
+      <DashRule />
+      <ThermalRows rows={c.client} />
+      <DashRule />
+
+      <ul className="space-y-[8px] pb-[11px] leading-[17.5px]">
+        {c.items.map((item, i) => (
+          <li key={i}>
+            <p className="break-words">{item.name}</p>
+            <div className="flex items-start justify-between gap-3 tabular-nums">
+              <span className="whitespace-pre">{item.priceQty}</span>
+              <span className="shrink-0">{item.amount}</span>
+            </div>
+          </li>
+        ))}
+      </ul>
+      <DashRule />
+      <ThermalRows rows={c.totals} tight />
+      <DashRule />
+
+      {/* QR in the middle; the status stamp lands in the free space beside it */}
+      <div className="relative flex justify-center py-[2px]">
+        <ReceiptQr text={c.qrText} />
+        {stamp ? (
+          <div className="pointer-events-none absolute right-[-6px] top-1/2 z-10 -translate-y-1/2 scale-[0.86]">{stamp}</div>
+        ) : null}
+      </div>
+      <DashRule />
+
+      {c.servedBy ? (
+        <>
+          <ThermalRows rows={[{ label: "Served By", value: c.servedBy }]} />
+          <DashRule />
+        </>
+      ) : null}
+
+      {c.notes.length ? (
+        <div className="mt-[14px] space-y-0.5 text-center text-[12.5px] leading-[16.5px]">
+          {c.notes.map((n, i) => (
+            <p key={i}>{n}</p>
           ))}
-        </ul>
-
-        {data.discountAmount ? (
-          <div className="mt-3 space-y-1">
-            <Row tone="muted" label={ui("Igiteranyo", "Subtotal")} value={formatCurrency(subtotal)} />
-            <Row tone="muted" label={ui("Igabanyirizwa", "Discount")} value={`-${formatCurrency(data.discountAmount)}`} />
-          </div>
-        ) : null}
-
-        {/* Total */}
-        <div className="mt-3 rounded-2xl border border-blue-200 bg-blue-50 px-4 py-3">
-          <div className="flex items-center justify-between gap-2">
-            <p className="text-[10px] font-bold uppercase tracking-wider text-[#1D4ED8]">{ui("Yose hamwe", "Total")}</p>
-            <span
-              className="whitespace-nowrap rounded-full px-2 py-0.5 text-[9.5px] font-bold uppercase tracking-wide"
-              style={{ color: pillColor, backgroundColor: `color-mix(in srgb, ${pillColor} 12%, white)` }}
-            >
-              {ui(status.rw, status.en)}
-            </span>
-          </div>
-          <p className="mt-1 whitespace-nowrap text-right font-['Sora',Inter,system-ui,sans-serif] text-[22px] font-extrabold tabular-nums tracking-[-0.02em] text-[#0B3FCC]">
-            {formatCurrency(data.total)}
-          </p>
         </div>
+      ) : null}
 
-        {/* Payment */}
-        <div className="mt-3 space-y-1">
-          {data.payments
-            .filter((p) => p.amount > 0)
-            .map((p, i) => (
-              <Row
-                key={i}
-                label={
-                  <span>
-                    {labelMethod(p.method)}
-                    {p.referenceNumber ? <span className="ml-1 font-mono text-[11px] text-slate-400">{p.referenceNumber}</span> : null}
-                  </span>
-                }
-                value={formatCurrency(p.amount)}
-              />
-            ))}
-          {data.cashTendered && data.changeDue ? <Row tone="muted" label={ui("Amafaranga yatanzwe", "Cash given")} value={formatCurrency(data.cashTendered)} /> : null}
-          {data.changeDue ? <Row tone="muted" label={ui("Garura", "Change")} value={formatCurrency(data.changeDue)} /> : null}
-          {data.remaining > 0 ? (
-            <Row tone="debt" label={ui("Asigaye kwishyurwa", "Balance due")} value={formatCurrency(data.remaining)} />
-          ) : null}
-        </div>
-
-        {data.queuedOffline ? (
-          <p className="mt-3 text-center text-[11px] text-amber-700">
-            {ui("Yabitswe nta interineti · izahuzwa", "Saved offline · will sync")}
-          </p>
-        ) : null}
-
-        {/* Foot: thank-you on the left, the status stamp inked over the right, nothing important underneath it */}
-        <div className="mt-4 flex items-center gap-3 border-t border-dashed border-slate-300 pt-3">
-          <div className="min-w-0 flex-1 text-[12px] font-semibold leading-snug text-slate-800">
-            {brand?.footerLines.length ? (
-              brand.footerLines.map((line, i) => <p key={i}>{line}</p>)
-            ) : (
-              <p>{data.thankYouMessage || ui(`Murakoze guhaha kuri ${data.shopName}!`, `Thank you for shopping at ${data.shopName}!`)}</p>
-            )}
-          </div>
-          <div className="relative h-[4.75rem] w-[5.75rem] shrink-0">
-            {stamp ? <div className="pointer-events-none absolute -top-5 right-0 z-10">{stamp}</div> : null}
-          </div>
-        </div>
-
-        {/* Brand line: the Sella logo and where it comes from */}
-        <div className="mt-2 flex items-center justify-between gap-3 border-t border-dashed border-slate-300 pt-3">
-          <img src={BRAND.publicGlassHorizontal} alt="Sella" className="block h-6 w-auto select-none" draggable={false} />
-          <span className="font-mono text-[9.5px] font-medium tracking-tight text-slate-500">Powered by {accountHost()}</span>
-        </div>
+      {/* Sella line */}
+      <div className="mt-[24px] flex items-center justify-center gap-[7px]">
+        <span className="font-mono text-[11px] font-bold tracking-tight">Powered by</span>
+        <img src={BRAND.publicGlassHorizontal} alt="Sella" className="block h-[20px] w-auto select-none" draggable={false} />
       </div>
     </div>
   );

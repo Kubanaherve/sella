@@ -174,10 +174,10 @@ export function GlassDocPreviewModal({
           </button>
         </div>
 
-        <div className="relative z-10 flex min-h-0 flex-1 flex-col overflow-hidden px-2.5 py-2">
+        <div className="relative z-10 flex min-h-0 flex-auto flex-col overflow-hidden px-2.5 py-2">
           <div
             className={cn(
-              "flex w-full min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border border-slate-200/80 dark:border-white/10 bg-muted dark:bg-slate-900/60",
+              "flex w-full min-h-0 flex-auto flex-col overflow-hidden rounded-2xl border border-slate-200/80 dark:border-white/10 bg-muted dark:bg-slate-900/60",
               showLoader || (!pages.length && !rasterError && !children)
                 ? "min-h-[12rem] items-center justify-center"
                 : wide
@@ -202,11 +202,11 @@ export function GlassDocPreviewModal({
                 )}
               >
                 {pages.map((src, i) => (
-                  <div key={i} className="flex h-full w-full shrink-0 snap-center items-center justify-center p-2">
+                  <div key={i} className="relative h-full w-full shrink-0 snap-center">
                     <img
                       src={src}
                       alt={`${title} · page ${i + 1}`}
-                      className="sella-doc-page block max-h-full max-w-full rounded-xl bg-white object-contain shadow-[0_10px_30px_rgba(23,32,51,0.08)]"
+                      className="sella-doc-page absolute inset-0 m-auto block max-h-[calc(100%-1rem)] max-w-[calc(100%-1rem)] rounded-xl bg-white object-contain shadow-[0_10px_30px_rgba(23,32,51,0.08)]"
                       draggable={false}
                     />
                   </div>
