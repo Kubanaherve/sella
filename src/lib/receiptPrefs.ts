@@ -20,7 +20,7 @@ const DEFAULTS: ReceiptPrefs = {
   allowPrint: true,
   allowWhatsApp: true,
   allowSms: true,
-  autoSendWhatsApp: false,
+  autoSendWhatsApp: true,
   autoSendSms: false,
   showAnimation: true,
   thankYouMessage: "Murakoze kuduhitamo! Thank you for shopping with us.",

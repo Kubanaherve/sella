@@ -32,6 +32,8 @@ type Props = {
   brand?: BrandParts;
   /** Open WhatsApp on this client's chat with the receipt. Called straight from the tap. */
   onShare: (phone: string) => void;
+  /** Called once when the receipt has finished printing (or the cashier skipped). */
+  onPrinted?: () => void;
   onPrint: () => void;
   /** Leave to the full options panel (PDF, SMS, EBM helper). */
   onMore: () => void;
@@ -643,7 +645,7 @@ function useElementSize<T extends HTMLElement>() {
   return [ref, size] as const;
 }
 
-export function ReceiptPrinter({ data, brand = null, onShare, onPrint, onMore, onDone }: Props) {
+export function ReceiptPrinter({ data, brand = null, onShare, onPrinted, onPrint, onMore, onDone }: Props) {
   const reduce = useReducedMotion() ?? false;
   const [lowPower] = useState(isLowPowerDevice);
   const [phase, setPhase] = useState<Phase>(reduce ? "ready" : "printing");
@@ -680,6 +682,18 @@ export function ReceiptPrinter({ data, brand = null, onShare, onPrint, onMore, o
     player.addEventListener("ended", onEnded);
     return () => player.removeEventListener("ended", onEnded);
   }, [layout]);
+
+  const printedFired = useRef(false);
+  const onPrintedRef = useRef(onPrinted);
+  onPrintedRef.current = onPrinted;
+  const printedTimer = useRef<number | undefined>(undefined);
+  useEffect(() => {
+    if (phase === "printing" || printedFired.current) return;
+    printedFired.current = true;
+    // Let the stamp settle before another app takes the screen.
+    printedTimer.current = window.setTimeout(() => onPrintedRef.current?.(), 450);
+  }, [phase]);
+  useEffect(() => () => window.clearTimeout(printedTimer.current), []);
 
   /** Jump to the finished receipt: the animation never holds the cashier up. */
   const skip = useCallback(() => {

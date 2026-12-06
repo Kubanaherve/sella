@@ -175,7 +175,17 @@ export default function ReceiptSettingsPage() {
             key={key}
             className="sella-list-card flex min-h-11 items-center justify-between gap-3 p-3.5 sm:p-4"
           >
-            <span className="text-sm font-medium text-foreground">{label}</span>
+            <span className="min-w-0">
+              <span className="block text-sm font-medium text-foreground">{label}</span>
+              {key === "autoSendWhatsApp" ? (
+                <span className="mt-0.5 block text-xs text-muted-foreground">
+                  {ui(
+                    "Muri app ya Sella: resi irangiye gucapwa, WhatsApp ifunguka ku mukiriya PDF yometseho. Ukanda Send gusa.",
+                    "In the Sella app: once the receipt prints, WhatsApp opens on the client's chat with the PDF attached. You just tap Send."
+                  )}
+                </span>
+              ) : null}
+            </span>
             <Switch
               checked={Boolean(prefs[key])}
               onCheckedChange={(v) => update({ [key]: v })}

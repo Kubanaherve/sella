@@ -216,14 +216,20 @@ export function SaleComplete({ data: saleData, onClose }: Props) {
   };
 
   // Auto-send: the app can hand the PDF to WhatsApp without a tap. Browsers cannot.
-  useEffect(() => {
-    if (!hadPhone || !Capacitor.isNativePlatform()) return;
+  // Runs once per sale; a second run would message the customer again.
+  const autoSent = useRef(false);
+  const autoSend = () => {
+    if (autoSent.current || !hadPhone || !Capacitor.isNativePlatform()) return;
+    autoSent.current = true;
     if (prefs.autoSendWhatsApp && prefs.allowWhatsApp) {
       void sendPdfToClient();
     } else if (prefs.autoSendSms && prefs.allowSms) {
       shareSms();
     }
-    // Send once when the receipt opens. Re-running when prefs change would message the customer again.
+  };
+  // With the printer animation, send when the paper is out; otherwise right away.
+  useEffect(() => {
+    if (!printerStage) autoSend();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -285,6 +291,7 @@ export function SaleComplete({ data: saleData, onClose }: Props) {
             data={data}
             brand={brandParts}
             onShare={() => void sendPdfToClient()}
+            onPrinted={autoSend}
             onPrint={printReceipt}
             onMore={() => setPrinterStage(false)}
             onDone={onClose}
