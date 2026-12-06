@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { formatCurrency, labels } from "@/lib/kinyarwanda";
+import { Capacitor } from "@capacitor/core";
+import { Input } from "@/components/ui/input";
+import { clientDisplayName, formatCurrency, labels } from "@/lib/kinyarwanda";
 import {
   buildWhatsAppReceiptMessage,
   receiptPdfBlob,
@@ -8,9 +10,9 @@ import {
 } from "@/lib/receipt";
 import { getReceiptPrefs } from "@/lib/receiptPrefs";
 import { ThermalReceipt } from "@/components/sale/ThermalReceipt";
-import { phoneToWhatsAppDigits } from "@/lib/phone";
+import { normalizePhoneE164 } from "@/lib/phone";
 import { printPdfBlob } from "@/lib/sharePdf";
-import { sendPdfToWhatsApp, whatsAppChatUrl } from "@/lib/whatsappPdfShare";
+import { sendPdfToWhatsApp } from "@/lib/whatsappPdfShare";
 import { ReceiptPrinter } from "@/components/sale/ReceiptPrinter";
 import { GlassDocPreviewModal } from "@/components/GlassDocPreviewModal";
 import { EbmCopyCard } from "@/components/receipt/EbmCopyCard";
@@ -20,7 +22,7 @@ import { useAppLanguage } from "@/i18n/useAppLanguage";
 import { brandingToPdfParts } from "@/lib/receiptBranding";
 import { notify } from "@/lib/notify";
 import { ui } from "@/lib/uiLang";
-import { CheckCircle2, FileText, Loader2, Printer, X } from "lucide-react";
+import { CheckCircle2, FileText, Loader2, Printer, ReceiptText, X } from "lucide-react";
 import { WhatsAppIcon, SmsIcon } from "@/components/icons/MessagingIcons";
 
 type Props = {
@@ -32,15 +34,26 @@ export function SaleComplete({ data: saleData, onClose }: Props) {
   useAppLanguage();
   const prefs = useMemo(() => getReceiptPrefs(), []);
   const { active: branding } = useReceiptBranding();
+  // The receipt goes to the number taken at checkout. No number means the client
+  // did not want one; "Need a receipt?" lets the owner add it here instead.
+  const hadPhone = Boolean(saleData.customerPhone?.trim());
+  const [askReceipt, setAskReceipt] = useState(false);
+  const [phoneDraft, setPhoneDraft] = useState("");
+  const draftE164 = normalizePhoneE164(phoneDraft);
+  const receiptPhone = hadPhone ? saleData.customerPhone ?? null : draftE164 || null;
+  const wantsReceipt = hadPhone || askReceipt;
   // Pro shops print their own header, footer, and stamp. Normal shops get the standard receipt.
-  const data = useMemo<ReceiptData>(() => ({ ...saleData, branding }), [saleData, branding]);
+  const data = useMemo<ReceiptData>(
+    () => ({ ...saleData, customerPhone: receiptPhone, branding }),
+    [saleData, receiptPhone, branding]
+  );
   const brandParts = useMemo(
     () => (branding ? brandingToPdfParts(branding, data.shopName, data.remaining <= 0) : null),
     [branding, data.shopName, data.remaining]
   );
 
   // The printed-receipt moment opens first; "More" drops to the full options panel.
-  const [printerStage, setPrinterStage] = useState(() => prefs.enabled && prefs.showAnimation);
+  const [printerStage, setPrinterStage] = useState(() => hadPhone && prefs.enabled && prefs.showAnimation);
   const [showPrinter, setShowPrinter] = useState(false);
   const [printerPlay, setPrinterPlay] = useState(false);
   const [pdfPreviewOpen, setPdfPreviewOpen] = useState(false);
@@ -54,7 +67,10 @@ export function SaleComplete({ data: saleData, onClose }: Props) {
   // straight from a tap, so the file has to be ready when the button is pressed.
   const readyBlob = useRef<{ key: string; blob: Blob } | null>(null);
   const building = useRef<Promise<Blob> | null>(null);
-  const dataKey = useMemo(() => JSON.stringify({ r: data.receiptNumber, b: data.branding ?? null }), [data]);
+  const dataKey = useMemo(
+    () => JSON.stringify({ r: data.receiptNumber, p: data.customerPhone, b: data.branding ?? null }),
+    [data]
+  );
 
   const fileName = `sella-receipt-${data.receiptNumber}.pdf`;
 
@@ -81,13 +97,13 @@ export function SaleComplete({ data: saleData, onClose }: Props) {
   }, [data, dataKey]);
 
   useEffect(() => {
-    if (!prefs.enabled || !prefs.allowPdf) return;
+    if (!prefs.enabled || !prefs.allowPdf || !wantsReceipt) return;
     // Let the popup finish its 200ms entrance first. Budget phones stay smooth.
     const timer = window.setTimeout(() => {
       void buildBlob().catch(() => undefined);
     }, 450);
     return () => window.clearTimeout(timer);
-  }, [buildBlob, prefs.enabled, prefs.allowPdf]);
+  }, [buildBlob, prefs.enabled, prefs.allowPdf, wantsReceipt]);
 
   useEffect(() => {
     return () => {
@@ -138,15 +154,6 @@ export function SaleComplete({ data: saleData, onClose }: Props) {
     void openPdfPreview();
   };
 
-  const shareWhatsAppText = () => {
-    const msg = buildWhatsAppReceiptMessage(data);
-    const digits = data.customerPhone ? phoneToWhatsAppDigits(data.customerPhone) : "";
-    const url = digits
-      ? `https://wa.me/${digits}?text=${encodeURIComponent(msg)}`
-      : `https://wa.me/?text=${encodeURIComponent(msg)}`;
-    window.open(url, "_blank");
-  };
-
   /** One tap: the actual PDF goes to the client on WhatsApp. */
   const sendPdfToClient = async () => {
     if (!prefs.enabled || !prefs.allowPdf || !prefs.allowWhatsApp) {
@@ -156,6 +163,10 @@ export function SaleComplete({ data: saleData, onClose }: Props) {
       return;
     }
     if (sending) return;
+    if (!data.customerPhone) {
+      notify.message(ui("Shyiramo nimero y'umukiriya", "Enter the client's number"));
+      return;
+    }
     setSending(true);
     try {
       const blob = await buildBlob();
@@ -167,7 +178,7 @@ export function SaleComplete({ data: saleData, onClose }: Props) {
         text: buildWhatsAppReceiptMessage(data),
       });
       if (outcome === "shared") {
-        notify.success(ui("Resi yoherejwe", "Receipt shared"));
+        notify.success(ui("Resi yoherejwe", "Receipt sent"));
       } else if (outcome === "fallback") {
         notify.info(
           ui(
@@ -183,21 +194,6 @@ export function SaleComplete({ data: saleData, onClose }: Props) {
     }
   };
 
-  /** One tap: opens WhatsApp straight on the client's chat with the receipt filled in. */
-  const shareToClient = (phone: string) => {
-    if (!prefs.allowWhatsApp) {
-      notify.message(ui("Kohereza kuri WhatsApp birahagaritswe", "WhatsApp sharing is turned off in settings"));
-      return;
-    }
-    const a = document.createElement("a");
-    a.href = whatsAppChatUrl(phone, buildWhatsAppReceiptMessage(data));
-    a.target = "_blank";
-    a.rel = "noopener noreferrer";
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-  };
-
   const shareSms = () => {
     if (!prefs.allowSms) {
       notify.message(ui("Kohereza kuri SMS birahagaritswe", "SMS sharing is turned off in settings"));
@@ -211,15 +207,15 @@ export function SaleComplete({ data: saleData, onClose }: Props) {
     window.location.href = url;
   };
 
-  // Automatic message dispatch if configured in receipt preferences
+  // Auto-send: the app can hand the PDF to WhatsApp without a tap. Browsers cannot.
   useEffect(() => {
-    if (!data.customerPhone) return;
+    if (!hadPhone || !Capacitor.isNativePlatform()) return;
     if (prefs.autoSendWhatsApp && prefs.allowWhatsApp) {
-      shareWhatsAppText();
+      void sendPdfToClient();
     } else if (prefs.autoSendSms && prefs.allowSms) {
       shareSms();
     }
-    // Send once when the receipt opens. Re-running when prefs change would text the customer again.
+    // Send once when the receipt opens. Re-running when prefs change would message the customer again.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -271,7 +267,7 @@ export function SaleComplete({ data: saleData, onClose }: Props) {
     }
   };
 
-  const sendLabel = ui("Ohereza PDF kuri WhatsApp", "Send PDF to Client");
+  const sendLabel = ui("Ohereza resi kuri WhatsApp", "Send receipt on WhatsApp");
 
   return (
     <>
@@ -279,7 +275,7 @@ export function SaleComplete({ data: saleData, onClose }: Props) {
         <ReceiptPrinter
           data={data}
           brand={brandParts}
-          onShare={shareToClient}
+          onShare={() => void sendPdfToClient()}
           onPrint={printReceipt}
           onMore={() => setPrinterStage(false)}
           onDone={onClose}
@@ -347,7 +343,7 @@ export function SaleComplete({ data: saleData, onClose }: Props) {
                   ) : null}
                 </div>
               ) : null}
-              <p className="font-semibold text-foreground">{data.customerName}</p>
+              <p className="font-semibold text-foreground">{clientDisplayName(data.customerName)}</p>
               {data.customerPhone ? (
                 <p className="text-xs text-muted-foreground">{data.customerPhone}</p>
               ) : null}
@@ -387,51 +383,75 @@ export function SaleComplete({ data: saleData, onClose }: Props) {
               />
             )}
 
-            <Button
-              type="button"
-              onClick={() => void sendPdfToClient()}
-              disabled={sending}
-              className="h-12 w-full gap-2 rounded-xl bg-[#25D366] text-sm font-semibold text-white shadow-[0_8px_20px_rgba(37,211,102,0.28)] hover:bg-[#1FB955]"
-            >
-              {sending ? (
-                <Loader2 size={18} className="animate-spin" />
-              ) : (
-                <WhatsAppIcon size={20} className="shrink-0 text-white" />
-              )}
-              <span className="truncate">{sendLabel}</span>
-            </Button>
-            <p className="-mt-1 text-center text-xs text-muted-foreground">
-              {ui(
-                "Umukiriya yakira PDF nyayo kuri WhatsApp ukanze rimwe.",
-                "The client gets the real PDF on WhatsApp in 1 tap."
-              )}
-            </p>
+            {wantsReceipt ? (
+              <>
+                {!hadPhone && (
+                  <Input
+                    autoFocus
+                    value={phoneDraft}
+                    onChange={(e) => setPhoneDraft(e.target.value)}
+                    inputMode="tel"
+                    autoComplete="tel"
+                    placeholder={ui("Nimero ya WhatsApp 07X…", "WhatsApp number 07X…")}
+                    aria-label={ui("Nimero y'umukiriya", "Client number")}
+                    className="h-12 rounded-xl text-base"
+                  />
+                )}
+                <Button
+                  type="button"
+                  onClick={() => void sendPdfToClient()}
+                  disabled={sending || !data.customerPhone}
+                  className="h-12 w-full gap-2 rounded-xl bg-[#25D366] text-sm font-semibold text-white shadow-[0_8px_20px_rgba(37,211,102,0.28)] hover:bg-[#1FB955] disabled:opacity-50"
+                >
+                  {sending ? (
+                    <Loader2 size={18} className="animate-spin" />
+                  ) : (
+                    <WhatsAppIcon size={20} className="shrink-0 text-white" />
+                  )}
+                  <span className="truncate">{sendLabel}</span>
+                </Button>
 
-            <div className="grid grid-cols-3 gap-2">
+                <div className="grid grid-cols-3 gap-2">
+                  <Button
+                    variant="outline"
+                    className="h-11 gap-1.5 rounded-xl px-2 text-sm"
+                    onClick={generateWithAnim}
+                  >
+                    <FileText size={15} /> PDF
+                  </Button>
+                  <Button
+                    variant="outline"
+                    className="h-11 gap-1.5 rounded-xl px-2 text-sm"
+                    onClick={printReceipt}
+                  >
+                    <Printer size={15} /> {labels.print}
+                  </Button>
+                  <Button
+                    variant="outline"
+                    className="h-11 gap-1.5 rounded-xl px-2 text-sm"
+                    onClick={shareSms}
+                    disabled={!data.customerPhone}
+                  >
+                    <SmsIcon size={16} className="shrink-0" /> SMS
+                  </Button>
+                </div>
+              </>
+            ) : (
               <Button
+                type="button"
                 variant="outline"
-                className="h-11 gap-1.5 rounded-xl px-2 text-sm"
-                onClick={generateWithAnim}
+                onClick={() => setAskReceipt(true)}
+                className="h-12 w-full gap-2 rounded-xl text-sm font-semibold"
               >
-                <FileText size={15} /> {ui("Reba PDF", "Preview")}
+                <ReceiptText size={18} /> {ui("Ukeneye resi?", "Need a receipt?")}
               </Button>
-              <Button
-                variant="outline"
-                className="h-11 gap-1.5 rounded-xl px-2 text-sm"
-                onClick={printReceipt}
-              >
-                <Printer size={15} /> {labels.print}
-              </Button>
-              <Button
-                variant="outline"
-                className="h-11 gap-1.5 rounded-xl border-primary/30 bg-primary/10 px-2 text-sm font-medium text-primary hover:bg-primary/20"
-                onClick={shareSms}
-              >
-                <SmsIcon size={16} className="shrink-0 text-primary" /> SMS
-              </Button>
-            </div>
+            )}
 
             <EbmCopyCard data={data} />
+
+            <Button type="button" onClick={onClose} className="h-12 w-full rounded-xl text-sm font-semibold">
+              {ui("Byarangiye", "Done")}
+            </Button>
           </div>
         </div>
       </div>

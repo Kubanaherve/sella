@@ -60,7 +60,7 @@ async function ensureBrandFontsLoaded(): Promise<void> {
   }
 }
 
-async function svgToPngDataUrl(svg: string): Promise<string> {
+async function svgToJpegDataUrl(svg: string): Promise<string> {
   await ensureBrandFontsLoaded();
   const blob = new Blob([svg], { type: "image/svg+xml;charset=utf-8" });
   const url = URL.createObjectURL(blob);
@@ -80,7 +80,9 @@ async function svgToPngDataUrl(svg: string): Promise<string> {
     ctx.fillStyle = "#edf0fa";
     ctx.fillRect(0, 0, canvas.width, canvas.height);
     ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-    return canvas.toDataURL("image/png");
+    // JPEG keeps the receipt sharp at a fraction of the size. A PNG page here
+    // made a ~9 MB PDF, too heavy to send on WhatsApp over mobile data.
+    return canvas.toDataURL("image/jpeg", 0.9);
   } finally {
     URL.revokeObjectURL(url);
   }
@@ -93,14 +95,15 @@ export async function blueGlassSvgPagesToPdf(pages: string[]): Promise<jsPDF> {
     orientation: "portrait",
     unit: "mm",
     format: [BLUE_GLASS_PAGE.widthMm, BLUE_GLASS_PAGE.heightMm],
+    compress: true,
   });
 
   for (let i = 0; i < pages.length; i++) {
     if (i > 0) doc.addPage([BLUE_GLASS_PAGE.widthMm, BLUE_GLASS_PAGE.heightMm]);
-    const png = await svgToPngDataUrl(pages[i]);
+    const jpeg = await svgToJpegDataUrl(pages[i]);
     doc.addImage(
-      png,
-      "PNG",
+      jpeg,
+      "JPEG",
       0,
       0,
       BLUE_GLASS_PAGE.widthMm,

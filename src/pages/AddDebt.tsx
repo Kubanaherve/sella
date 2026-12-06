@@ -90,6 +90,14 @@ const NewSalePage: React.FC = () => {
   const [saving, setSaving] = useState(false);
   const [complete, setComplete] = useState<ReceiptData | null>(null);
 
+  // Typing a saved customer's number fills in their name.
+  useEffect(() => {
+    const digits = customerPhone.replace(/\D/g, "").slice(-9);
+    if (digits.length < 9 || customerName.trim()) return;
+    const match = customers.find((c) => (c.phone || "").replace(/\D/g, "").slice(-9) === digits);
+    if (match) setCustomerName(match.name);
+  }, [customerPhone, customers, customerName]);
+
   const loadInventory = async () => {
     setLoadingInv(true);
     try {
@@ -187,7 +195,8 @@ const NewSalePage: React.FC = () => {
 
   useBarcodeScanner({
     onScan: handleBarcodeScanned,
-    enabled: step === "cart",
+    // Off while the receipt is open: its phone field must get every key.
+    enabled: step === "cart" && !complete,
   });
 
   const merchandise = useMemo(
@@ -612,6 +621,48 @@ const NewSalePage: React.FC = () => {
         <main className="sella-checkout flex-1 min-h-0 overflow-y-auto overscroll-contain px-3 py-3 space-y-4 pb-4">
           <section className="sella-list-card p-3 space-y-2">
             <h2 className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
+              {ui("Umukiriya", "Customer")}
+            </h2>
+            <Input
+              placeholder={ui("Nimero ya WhatsApp 07X…", "WhatsApp number 07X…")}
+              value={customerPhone}
+              onChange={(e) => setCustomerPhone(e.target.value)}
+              inputMode="tel"
+              autoComplete="tel"
+              aria-label={ui("Nimero y'umukiriya", "Customer phone")}
+            />
+            <p className="text-[11px] leading-snug text-muted-foreground">
+              {remaining > 0
+                ? ui("Ngombwa ku ideni. Resi ijya kuri iyi nimero.", "Required for credit. The receipt goes to this number.")
+                : ui("Si ngombwa. Shyiramo nimero niba ashaka resi.", "Optional. Add a number if they want a receipt.")}
+            </p>
+            <CustomerAutocomplete
+              value={customerName}
+              onChange={setCustomerName}
+              onSelect={(c) => {
+                setCustomerName(c.name);
+                setCustomerPhone(c.phone || "");
+              }}
+              suggestions={customers}
+              placeholder={labels.customerName}
+            />
+            {remaining > 0 && (
+              <div>
+                <label className="text-xs text-muted-foreground">
+                  {labels.dueDate}
+                </label>
+                <Input
+                  type="date"
+                  value={dueDate}
+                  onChange={(e) => setDueDate(e.target.value)}
+                  className="mt-1"
+                />
+              </div>
+            )}
+          </section>
+
+          <section className="sella-list-card p-3 space-y-2">
+            <h2 className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
               {ui("Agatebo", "Cart")}
             </h2>
             {cart.map((c) => (
@@ -646,40 +697,6 @@ const NewSalePage: React.FC = () => {
             </div>
           </section>
 
-          <section className="sella-list-card p-3 space-y-2">
-            <h2 className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
-              {ui("Umukiriya", "Customer")} {remaining > 0 ? ui("(ngombwa)", "(required)") : ui("(si ngombwa)", "(optional)")}
-            </h2>
-            <CustomerAutocomplete
-              value={customerName}
-              onChange={setCustomerName}
-              onSelect={(c) => {
-                setCustomerName(c.name);
-                setCustomerPhone(c.phone || "");
-              }}
-              suggestions={customers}
-              placeholder={labels.customerName}
-            />
-            <Input
-              placeholder={ui("Telefone 07X…", "Phone 07X…")}
-              value={customerPhone}
-              onChange={(e) => setCustomerPhone(e.target.value)}
-              inputMode="tel"
-            />
-            {remaining > 0 && (
-              <div>
-                <label className="text-xs text-muted-foreground">
-                  {labels.dueDate}
-                </label>
-                <Input
-                  type="date"
-                  value={dueDate}
-                  onChange={(e) => setDueDate(e.target.value)}
-                  className="mt-1"
-                />
-              </div>
-            )}
-          </section>
 
           <section className="sella-list-card p-3 space-y-3">
             <div className="flex items-center justify-between">

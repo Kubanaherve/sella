@@ -29,6 +29,12 @@
         </provider>
     </application>
 
+    <!-- Lets the app see WhatsApp to send a receipt PDF straight to a client's chat. -->
+    <queries>
+        <package android:name="com.whatsapp" />
+        <package android:name="com.whatsapp.w4b" />
+    </queries>
+
     <!-- Permissions -->
 
     <uses-permission android:name="android.permission.INTERNET" />

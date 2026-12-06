@@ -15,6 +15,7 @@ public class MainActivity extends BridgeActivity {
 
     @Override
     public void onCreate(Bundle savedInstanceState) {
+        registerPlugin(WhatsAppSharePlugin.class);
         super.onCreate(savedInstanceState);
         // Splash and the first web frame are black. Light icons until the app asks otherwise.
         applySystemBars(true);

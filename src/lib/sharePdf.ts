@@ -10,6 +10,17 @@ async function blobToBase64(blob: Blob): Promise<string> {
   return btoa(binary);
 }
 
+/** Write a PDF to the app cache (native only) and return its file URI. */
+export async function writePdfToCache(blob: Blob, fileName: string): Promise<string> {
+  const written = await Filesystem.writeFile({
+    path: `share/${fileName}`,
+    data: await blobToBase64(blob),
+    directory: Directory.Cache,
+    recursive: true,
+  });
+  return written.uri;
+}
+
 /** Trigger a resilient browser PDF download with delayed blob URL cleanup (iOS/Safari safe). */
 export function savePdfBlob(blob: Blob, fileName: string): void {
   const url = URL.createObjectURL(blob);
@@ -44,17 +55,11 @@ export async function sharePdfBlob(opts: {
 
   if (Capacitor.isNativePlatform()) {
     try {
-      const base64 = await blobToBase64(blob);
-      const written = await Filesystem.writeFile({
-        path: `share/${fileName}`,
-        data: base64,
-        directory: Directory.Cache,
-        recursive: true,
-      });
+      const uri = await writePdfToCache(blob, fileName);
       await Share.share({
         title,
         text,
-        files: [written.uri],
+        files: [uri],
         dialogTitle: title,
       });
       return "shared";

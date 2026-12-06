@@ -1,6 +1,13 @@
-import { Capacitor } from "@capacitor/core";
+import { Capacitor, registerPlugin } from "@capacitor/core";
 import { phoneToWhatsAppDigits } from "@/lib/phone";
-import { sharePdfBlob } from "@/lib/sharePdf";
+import { sharePdfBlob, writePdfToCache } from "@/lib/sharePdf";
+
+type WhatsAppSharePlugin = {
+  sendFile(opts: { path: string; phone?: string; text?: string; mimeType?: string }): Promise<{ app: string; direct: boolean }>;
+};
+
+/** Android only: opens WhatsApp on the client's chat with the file attached. */
+const WhatsAppShare = registerPlugin<WhatsAppSharePlugin>("WhatsAppShare");
 
 export type PdfShareOutcome = "shared" | "fallback" | "cancelled";
 
@@ -42,7 +49,9 @@ function isAbort(err: unknown): boolean {
 /**
  * Send a real PDF file to a client on WhatsApp in one tap.
  *
- * 1. Phones and supported browsers: `navigator.share({ files })` hands the
+ * 0. Android app with a client number: WhatsApp opens on that client's chat
+ *    with the PDF attached. The owner taps Send once.
+ * 1. iPhone and supported browsers: `navigator.share({ files })` hands the
  *    actual `.pdf` to the share sheet, so the client receives the file.
  * 2. Desktop browsers that cannot share files: download the PDF and open
  *    `wa.me` with the itemized summary so the owner only attaches the file.
@@ -58,6 +67,17 @@ export async function sendPdfToWhatsApp(opts: {
   text: string;
 }): Promise<PdfShareOutcome> {
   const { blob, fileName, phone, title, text } = opts;
+
+  const digits = phone ? phoneToWhatsAppDigits(phone) : "";
+  if (Capacitor.getPlatform() === "android" && digits) {
+    try {
+      const path = await writePdfToCache(blob, fileName);
+      await WhatsAppShare.sendFile({ path, phone: digits, text, mimeType: "application/pdf" });
+      return "shared";
+    } catch {
+      // No WhatsApp, or an older build without the plugin: use the share sheet.
+    }
+  }
 
   if (Capacitor.isNativePlatform()) {
     const result = await sharePdfBlob({ blob, fileName, title, text });

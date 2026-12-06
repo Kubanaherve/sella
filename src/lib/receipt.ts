@@ -1,7 +1,7 @@
-import { formatCurrency } from "@/lib/kinyarwanda";
+import { formatCurrency, isWalkInClient } from "@/lib/kinyarwanda";
 import type { PaymentMethod } from "@/db/types";
 import { toRwf } from "@/lib/money";
-import { brandingToPdfParts, type ReceiptBranding } from "@/lib/receiptBranding";
+import type { ReceiptBranding } from "@/lib/receiptBranding";
 
 export type ReceiptLine = {
   name: string;
@@ -72,7 +72,7 @@ export function buildWhatsAppReceiptMessage(data: ReceiptData): string {
     .join("\n");
 
   return [
-    `Hello ${data.customerName || "customer"}!`,
+    isWalkInClient(data.customerName) ? "Hello!" : `Hello ${data.customerName.trim()}!`,
     "",
     `Thank you for shopping at ${data.shopName}.`,
     "",
@@ -116,31 +116,11 @@ export function labelMethod(m: PaymentMethod): string {
 }
 
 async function buildReceiptDoc(data: ReceiptData) {
-  const { buildBlueGlassReceiptPdf } = await import("@/lib/blueGlass/buildDocs");
-  const primary = data.payments[0];
-  const payment = toRwf(data.paid);
-  const previousBalance = toRwf(data.remaining) + payment;
-  return buildBlueGlassReceiptPdf({
-    shopName: data.shopName,
-    shopPhone: data.shopPhone,
-    shopEmail: data.shopEmail,
-    shopLocation: data.branding?.address || "Kigali, Rwanda",
-    receiptNumber: data.receiptNumber,
-    invoiceNumber: data.receiptNumber,
-    createdAt: data.createdAt,
-    customerName: data.customerName,
-    customerPhone: data.customerPhone,
-    customerLocation: "Kigali, Rwanda",
-    method: primary ? labelMethod(primary.method) : "Payment",
-    reference: primary?.referenceNumber || data.receiptNumber,
-    previousBalance,
-    payment,
-    thankYouMessage: data.thankYouMessage,
-    branding: data.branding ? brandingToPdfParts(data.branding, data.shopName, toRwf(data.remaining) <= 0) : null,
-  });
+  const { buildShopReceiptPdf } = await import("@/lib/receiptPdf");
+  return buildShopReceiptPdf(data);
 }
 
-/** Blue-glass receipt PDF matching the official Sella HTML reference. */
+/** The shop receipt PDF: shop name, client, items, totals, payment. */
 export async function downloadReceiptPdf(data: ReceiptData): Promise<string> {
   const filename = `sella-receipt-${data.receiptNumber}.pdf`;
   const doc = await buildReceiptDoc(data);

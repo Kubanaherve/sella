@@ -2,11 +2,11 @@ import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type 
 import { motion, useAnimationControls, useReducedMotion, type PanInfo } from "framer-motion";
 import { ArrowLeft, ChevronDown, MoreHorizontal, Printer, Send } from "lucide-react";
 import { WhatsAppIcon } from "@/components/icons/MessagingIcons";
-import { formatCurrency, formatDateTime } from "@/lib/kinyarwanda";
+import { clientDisplayName, formatCurrency, formatDateTime } from "@/lib/kinyarwanda";
 import { lineTotal } from "@/lib/money";
 import { applyNativeChrome } from "@/lib/nativeChrome";
 import { normalizePhoneE164 } from "@/lib/phone";
-import { labelMethod, shopAccentFromName, shopInitials, type ReceiptData } from "@/lib/receipt";
+import { labelMethod, shopInitials, type ReceiptData } from "@/lib/receipt";
 import { ui } from "@/lib/uiLang";
 import { cn } from "@/lib/utils";
 
@@ -116,119 +116,140 @@ function Row({ label, value, strong, tone }: { label: ReactNode; value: ReactNod
 }
 
 function ReceiptSheet({ data, brand, stamp }: { data: ReceiptData; brand: BrandParts; stamp?: ReactNode }) {
-  const accent = shopAccentFromName(data.shopName);
+  // Same receipt the client gets as a PDF (lib/receiptPdf.ts): the shop on a
+  // Sella-blue band, the client, every item, the total, how it was paid.
   const subtotal = data.lines.reduce((sum, l) => sum + lineTotal(l.unitPrice, l.quantity), 0);
+  const detail = brand?.detail || data.shopPhone || "";
+  const status = STAMP[data.paymentStatus];
+  // Same status colours as the PDF: green paid, amber part-paid, red credit.
+  const pillColor = data.paymentStatus === "paid" ? "#15803D" : status.color;
   return (
-    <div className="bg-white px-5 pb-5 pt-6 text-[13px] leading-snug text-slate-700">
-      {/* Shop */}
-      <div className="flex flex-col items-center text-center">
+    <div className="bg-white text-[13px] leading-snug text-slate-700">
+      {/* Shop band */}
+      <div
+        className="relative flex items-start gap-3 px-5 pb-4 pt-5 text-white"
+        style={{ background: "linear-gradient(120deg, #0B3FCC 0%, #1D4ED8 55%, #3B82F6 100%)" }}
+      >
         <div
-          className="flex h-10 w-10 items-center justify-center rounded-xl text-sm font-bold text-white"
-          style={{ background: accent }}
+          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-white/25 bg-white/15 text-sm font-bold"
           aria-hidden
         >
           {shopInitials(data.shopName)}
         </div>
-        <p className="mt-2 font-['Sora',Inter,system-ui,sans-serif] text-[17px] font-bold tracking-[-0.01em] text-slate-900">
-          {data.shopName}
-        </p>
-        {brand?.headline ? <p className="text-xs font-medium text-[#1D4ED8]">{brand.headline}</p> : null}
-        {brand?.detail ? <p className="text-[11px] text-slate-500">{brand.detail}</p> : null}
-        {!brand?.detail && data.shopPhone ? <p className="text-[11px] text-slate-500">{data.shopPhone}</p> : null}
+        <div className="min-w-0 flex-1 pr-12">
+          <p className="font-['Sora',Inter,system-ui,sans-serif] text-[17px] font-bold leading-tight tracking-[-0.01em]">
+            {data.shopName}
+          </p>
+          {brand?.headline ? <p className="mt-0.5 truncate text-[11px] text-blue-100">{brand.headline}</p> : null}
+          {detail ? <p className="mt-0.5 truncate text-[11px] text-blue-100/90">{detail}</p> : null}
+        </div>
+        <span className="absolute right-4 top-5 rounded-md border border-white/30 bg-white/20 px-2 py-0.5 text-[10px] font-bold tracking-wider">
+          {ui("RESI", "RECEIPT")}
+        </span>
       </div>
 
-      <div className="mt-4 flex justify-between text-[11px] text-slate-500">
-        <span className="font-mono tracking-tight">#{data.receiptNumber}</span>
-        <span>{formatDateTime(data.createdAt)}</span>
-      </div>
-
-      <div className="my-3 border-t border-dashed border-slate-300" />
-
-      <Row
-        label={<span className="text-slate-500">{ui("Umukiriya", "Customer")}</span>}
-        value={
-          <span className="font-medium text-slate-900">
-            {data.customerName || ui("Umukiriya wanyuze", "Walk-in customer")}
-          </span>
-        }
-      />
-      {data.customerPhone ? <Row tone="muted" label="" value={data.customerPhone} /> : null}
-
-      <div className="my-3 border-t border-dashed border-slate-300" />
-
-      <ul className="space-y-2">
-        {data.lines.map((l, i) => (
-          <li key={i}>
-            <Row label={<span className="text-slate-900">{l.name}</span>} value={formatCurrency(lineTotal(l.unitPrice, l.quantity))} />
-            <p className="text-[11px] text-slate-500 tabular-nums">
-              {l.quantity} × {formatCurrency(l.unitPrice)}
-            </p>
-          </li>
-        ))}
-      </ul>
-
-      <div className="my-3 border-t border-dashed border-slate-300" />
-
-      <div className="space-y-1">
-        {data.discountAmount ? (
-          <>
-            <Row tone="muted" label={ui("Igiteranyo", "Subtotal")} value={formatCurrency(subtotal)} />
-            <Row tone="muted" label={ui("Igabanyirizwa", "Discount")} value={`-${formatCurrency(data.discountAmount)}`} />
-          </>
-        ) : null}
-        <div className="flex items-baseline justify-between pt-1">
-          <span className="font-['Sora',Inter,system-ui,sans-serif] text-sm font-bold text-slate-900">
-            {ui("YOSE", "TOTAL")}
-          </span>
-          <span className="font-['Sora',Inter,system-ui,sans-serif] text-xl font-bold tabular-nums text-slate-900">
-            {formatCurrency(data.total)}
-          </span>
+      {/* Client and receipt */}
+      <div className="flex items-start justify-between gap-3 border-b border-slate-200 bg-slate-50 px-5 py-3">
+        <div className="min-w-0">
+          <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">{ui("Umukiriya", "Customer")}</p>
+          <p className="truncate font-semibold text-slate-900">{clientDisplayName(data.customerName)}</p>
+          {data.customerPhone ? <p className="text-[11px] text-slate-600">{data.customerPhone}</p> : null}
+        </div>
+        <div className="shrink-0 text-right">
+          <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">{ui("Resi No.", "Receipt No.")}</p>
+          <p className="font-semibold text-slate-900">{data.receiptNumber}</p>
+          <p className="text-[11px] text-slate-600">{formatDateTime(data.createdAt)}</p>
         </div>
       </div>
 
-      <div className="mt-3 space-y-1">
-        {data.payments.map((p, i) => (
-          <Row
-            key={i}
-            label={
-              <span>
-                {labelMethod(p.method)}
-                {p.referenceNumber ? <span className="ml-1 font-mono text-[11px] text-slate-400">{p.referenceNumber}</span> : null}
+      <div className="px-5 pb-5 pt-4">
+        {/* Items */}
+        <div className="grid grid-cols-[1fr_auto_auto] gap-x-3 whitespace-nowrap border-b-[1.5px] border-slate-200 pb-2 text-[9.5px] font-bold uppercase tracking-[0.06em] text-slate-500">
+          <span>{ui("Igicuruzwa", "Item")}</span>
+          <span className="text-center">{ui("Umubare", "Qty")}</span>
+          <span className="text-right">{ui("Amafaranga", "Amount")}</span>
+        </div>
+        <ul>
+          {data.lines.map((l, i) => (
+            <li key={i} className="grid grid-cols-[1fr_auto_auto] items-baseline gap-x-3 border-b border-slate-100 py-2.5">
+              <span className="min-w-0">
+                <span className="block font-semibold text-slate-900">{l.name}</span>
+                <span className="text-[11px] tabular-nums text-slate-500">{formatCurrency(l.unitPrice)}</span>
               </span>
-            }
-            value={formatCurrency(p.amount)}
-          />
-        ))}
-        {data.cashTendered && data.changeDue ? <Row tone="muted" label={ui("Amafaranga yatanzwe", "Cash tendered")} value={formatCurrency(data.cashTendered)} /> : null}
-        {data.changeDue ? <Row tone="muted" label={ui("Garura", "Change")} value={formatCurrency(data.changeDue)} /> : null}
-        {data.remaining > 0 ? (
-          <Row tone="debt" label={ui("Asigaye kwishyura", "Balance due")} value={formatCurrency(data.remaining)} />
+              <span className="text-center tabular-nums text-slate-600">×{l.quantity}</span>
+              <span className="text-right font-bold tabular-nums text-slate-900">
+                {formatCurrency(lineTotal(l.unitPrice, l.quantity))}
+              </span>
+            </li>
+          ))}
+        </ul>
+
+        {data.discountAmount ? (
+          <div className="mt-3 space-y-1">
+            <Row tone="muted" label={ui("Igiteranyo", "Subtotal")} value={formatCurrency(subtotal)} />
+            <Row tone="muted" label={ui("Igabanyirizwa", "Discount")} value={`-${formatCurrency(data.discountAmount)}`} />
+          </div>
         ) : null}
-      </div>
 
-      {data.queuedOffline ? (
-        <p className="mt-3 text-center text-[11px] text-amber-700">
-          {ui("Yabitswe nta interineti · izahuzwa", "Saved offline · will sync")}
-        </p>
-      ) : null}
+        {/* Total */}
+        <div className="mt-3 rounded-2xl border border-blue-200 bg-blue-50 px-4 py-3">
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-[10px] font-bold uppercase tracking-wider text-[#1D4ED8]">{ui("Yose hamwe", "Total")}</p>
+            <span
+              className="whitespace-nowrap rounded-full px-2 py-0.5 text-[9.5px] font-bold uppercase tracking-wide"
+              style={{ color: pillColor, backgroundColor: `color-mix(in srgb, ${pillColor} 12%, white)` }}
+            >
+              {ui(status.rw, status.en)}
+            </span>
+          </div>
+          <p className="mt-1 whitespace-nowrap text-right font-['Sora',Inter,system-ui,sans-serif] text-[22px] font-extrabold tabular-nums tracking-[-0.02em] text-[#0B3FCC]">
+            {formatCurrency(data.total)}
+          </p>
+        </div>
 
-      {/* Where the status stamp lands */}
-      <div className="flex h-[7.25rem] items-center justify-center">{stamp}</div>
+        {/* Payment */}
+        <div className="mt-3 space-y-1">
+          {data.payments
+            .filter((p) => p.amount > 0)
+            .map((p, i) => (
+              <Row
+                key={i}
+                label={
+                  <span>
+                    {labelMethod(p.method)}
+                    {p.referenceNumber ? <span className="ml-1 font-mono text-[11px] text-slate-400">{p.referenceNumber}</span> : null}
+                  </span>
+                }
+                value={formatCurrency(p.amount)}
+              />
+            ))}
+          {data.cashTendered && data.changeDue ? <Row tone="muted" label={ui("Amafaranga yatanzwe", "Cash given")} value={formatCurrency(data.cashTendered)} /> : null}
+          {data.changeDue ? <Row tone="muted" label={ui("Garura", "Change")} value={formatCurrency(data.changeDue)} /> : null}
+          {data.remaining > 0 ? (
+            <Row tone="debt" label={ui("Asigaye kwishyurwa", "Balance due")} value={formatCurrency(data.remaining)} />
+          ) : null}
+        </div>
 
-      <div className="mb-4 border-t border-dashed border-slate-300" />
+        {data.queuedOffline ? (
+          <p className="mt-3 text-center text-[11px] text-amber-700">
+            {ui("Yabitswe nta interineti · izahuzwa", "Saved offline · will sync")}
+          </p>
+        ) : null}
 
-      <div className="text-center text-[12px] text-slate-500">
-        {brand?.footerLines.length ? (
-          brand.footerLines.map((line, i) => <p key={i}>{line}</p>)
-        ) : (
-          <p>{data.thankYouMessage || ui("Murakoze guhaha!", "Thank you for shopping with us!")}</p>
-        )}
-      </div>
+        {/* Where the status stamp lands */}
+        <div className="flex h-[7.25rem] items-center justify-center">{stamp}</div>
 
-      <div className="mt-4 flex items-center justify-center gap-1.5 text-[11px] text-slate-400">
-        <span>Powered by</span>
-        <img src="/brand/sella-brand/assets/sella-mark-glass-light.svg" alt="" className="h-3.5 w-3.5" draggable={false} />
-        <span className="font-semibold text-slate-600">Sella</span>
+        <div className="mb-4 border-t border-dashed border-slate-300" />
+
+        <div className="text-center text-[12px] font-semibold text-slate-800">
+          {brand?.footerLines.length ? (
+            brand.footerLines.map((line, i) => <p key={i}>{line}</p>)
+          ) : (
+            <p>{data.thankYouMessage || ui(`Murakoze guhaha kuri ${data.shopName}!`, `Thank you for shopping at ${data.shopName}!`)}</p>
+          )}
+        </div>
+
+        <p className="mt-3 text-center text-[11px] text-slate-400">{ui("Resi yakozwe na Sella", "Receipt made with Sella")}</p>
       </div>
     </div>
   );
@@ -448,8 +469,8 @@ export function ReceiptPrinter({ data, brand = null, onShare, onPrint, onMore, o
     await printer.start({ y: [18, 0], opacity: [0, 1], scale: [0.97, 1], transition: { duration: 0.7, ease: EASE_OUT } });
     if (mine !== run.current) return;
     setPhase("feed");
-    // A steady thermal feed: longer receipts take longer, never rushed. Weak phones get a short one.
-    const feed = lowPower ? 1.6 : Math.min(9, Math.max(5.5, paperH / 75));
+    // A steady thermal feed: longer receipts take a little longer, but the cashier never waits long.
+    const feed = lowPower ? 1.4 : Math.min(4.5, Math.max(2.8, paperH / 160));
     // Near-constant speed like a real thermal head; only the first and last moments soften.
     const ease: [number, number, number, number] = [0.12, 0, 0.88, 1];
     if (!lowPower) void bend.start({ rotateX: 0, transition: { duration: feed * 1.05, ease } });

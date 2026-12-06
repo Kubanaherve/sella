@@ -46,6 +46,12 @@ export function useBarcodeScanner({
         return;
       }
 
+      // Phone fields are typed by people, never scanned.
+      const target = event.target as HTMLInputElement | null;
+      if (target && (target.type === "tel" || target.inputMode === "tel")) {
+        return;
+      }
+
       const now = Date.now();
       const interval = now - lastKeyTimeRef.current;
       lastKeyTimeRef.current = now;

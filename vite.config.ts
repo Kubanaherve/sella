@@ -307,6 +307,16 @@ export default defineConfig(({ mode }) => ({
           if (id.includes("/node_modules/jspdf-autotable/")) {
             return "vendor-jspdf-autotable";
           }
+          // Small helpers shared by app code and jspdf (Vite's lazy-load helper
+          // among them). Inside vendor-jspdf they made every app start
+          // download the whole 400 KB PDF library.
+          if (
+            id.includes("vite/preload-helper") ||
+            id.includes("/node_modules/@babel/runtime/") ||
+            id.includes("/node_modules/tslib/")
+          ) {
+            return "vendor-helpers";
+          }
           if (id.includes("/node_modules/jspdf/")) {
             return "vendor-jspdf";
           }
