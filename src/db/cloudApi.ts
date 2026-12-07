@@ -150,7 +150,8 @@ export async function updateClientContact(
 
 export async function findOrCreateClient(name: string, phone?: string | null): Promise<Client> {
   const user_id = await uid();
-  const trimmed = name.trim();
+  // Collapse repeated spaces so "Jean  Claude" and "Jean Claude" are one customer.
+  const trimmed = name.replace(/\s+/g, " ").trim();
   const { data: existingRows, error: listErr } = await sb()
     .from("clients")
     .select("*")

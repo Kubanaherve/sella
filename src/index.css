@@ -2474,3 +2474,17 @@ input[type="time"]::-webkit-date-and-time-value {
   overflow: hidden;
   text-overflow: ellipsis;
 }
+
+/* ── Keyboard-aware fixed layers (see src/lib/keyboardBehavior.ts) ─────── */
+/* Full-screen overlays that hold bottom sheets stop at the keyboard's top
+   edge, so the sheet and its Confirm button sit above the keyboard. */
+.sella-overlay.fixed {
+  bottom: var(--sella-keyboard-inset, 0px);
+  transition: bottom 180ms ease-out;
+}
+html.sella-keyboard-open .sella-overlay.fixed > .sella-sheet-glass {
+  max-height: calc(100% - max(0.5rem, env(safe-area-inset-top, 0px))) !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .sella-overlay.fixed { transition: none; }
+}

@@ -648,13 +648,39 @@ const NewSalePage: React.FC = () => {
         </main>
       ) : (
         <main className="sella-checkout flex-1 min-h-0 overflow-y-auto overscroll-contain px-3 py-3 space-y-4 pb-4">
-          <section className="sella-list-card p-3 space-y-2">
+          {/* overflow-visible + z-index: the customer suggestions drop over the cards below. */}
+          <section className="sella-list-card relative z-20 !overflow-visible p-3 space-y-2">
             <h2 className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
               {ui("Umukiriya", "Customer")}
             </h2>
+            <label htmlFor="checkout-customer-name" className="block text-sm font-medium text-foreground">
+              {ui("Izina ry'umukiriya", "Customer name")}
+              {remaining > 0 && <span className="ml-0.5 text-destructive" aria-hidden="true">*</span>}
+            </label>
+            <CustomerAutocomplete
+              id="checkout-customer-name"
+              value={customerName}
+              onChange={setCustomerName}
+              onSelect={(c) => {
+                setCustomerName(c.name);
+                setCustomerPhone(c.phone || "");
+              }}
+              suggestions={customers}
+              placeholder={labels.customerName}
+              aria-label={labels.customerName}
+              invalid={missingField === "name"}
+            />
+            {missingField === "name" && (
+              <p className="text-[11px] font-medium leading-snug text-destructive">{labels.customerRequired}</p>
+            )}
+            <label htmlFor="checkout-customer-phone" className="block pt-1 text-sm font-medium text-foreground">
+              {ui("Telefone", "Phone")}
+              {remaining > 0 && <span className="ml-0.5 text-destructive" aria-hidden="true">*</span>}
+            </label>
             <Input
               ref={phoneInputRef}
               id="checkout-customer-phone"
+              type="tel"
               placeholder={ui("Nimero ya WhatsApp 07X…", "WhatsApp number 07X…")}
               value={customerPhone}
               onChange={(e) => setCustomerPhone(e.target.value)}
@@ -673,28 +699,13 @@ const NewSalePage: React.FC = () => {
                 ? ui("Ngombwa ku ideni. Resi ijya kuri iyi nimero.", "Required for credit. The receipt goes to this number.")
                 : ui("Si ngombwa. Shyiramo nimero niba ashaka resi.", "Optional. Add a number if they want a receipt.")}
             </p>
-            <CustomerAutocomplete
-              id="checkout-customer-name"
-              value={customerName}
-              onChange={setCustomerName}
-              onSelect={(c) => {
-                setCustomerName(c.name);
-                setCustomerPhone(c.phone || "");
-              }}
-              suggestions={customers}
-              placeholder={labels.customerName}
-              aria-label={labels.customerName}
-              invalid={missingField === "name"}
-            />
-            {missingField === "name" && (
-              <p className="text-[11px] font-medium leading-snug text-destructive">{labels.customerRequired}</p>
-            )}
             {remaining > 0 && (
               <div>
-                <label className="text-xs text-muted-foreground">
+                <label htmlFor="checkout-due-date" className="text-xs text-muted-foreground">
                   {labels.dueDate}
                 </label>
                 <Input
+                  id="checkout-due-date"
                   type="date"
                   value={dueDate}
                   onChange={(e) => setDueDate(e.target.value)}

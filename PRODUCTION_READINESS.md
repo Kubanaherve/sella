@@ -436,3 +436,23 @@ Still unverified or blocked:
 - No store submission or direct production rollout was run. GitHub recorded
   no deployment after the authorized `main` push; external hosting must still
   be checked, and the live legal URLs currently fail.
+
+---
+
+## 12. Round 3 — customer entry and keyboard (8 December 2026)
+
+| # | Finding | Fix |
+|---|---|---|
+| N18 | Checkout asked for the phone before the customer name | Name first (with label), then phone (`type="tel"`), required marks on credit sales |
+| N19 | Customer suggestions were substring-only, case-sensitive to spacing/accents, no phone search, max 5, no keyboard use | `src/lib/customerSearch.ts`: ranked name/word/phone matching; `CustomerAutocomplete` is an ARIA combobox with arrow keys, Return, Escape, a "New customer" hint; 7 tests incl. 10,000 customers |
+| N20 | Checkout suggestion list was clipped by its card (`overflow-hidden`), showing 2 rows | Customer card allows overflow |
+| N21 | Customers screen: no search, rendered every row with an animation; adding an existing name silently replaced its phone | Search by name/phone, pages of 100, similar-name hint while typing, Save becomes Update, replacing a different phone asks first, phone must be 9 digits after the prefix |
+| N22 | "Jean  Claude" and "Jean Claude" became two customers | Names are stored with single spaces (cloud + local) |
+| N23 | On iOS, fixed bottom sheets and centred dialogs did not move above the keyboard (`resize: body` only shrinks the body) | Keyboard height → `--sella-keyboard-inset` / `--sella-vvh` (Capacitor events on iOS, `visualViewport` on the web); overlays stop at the keyboard, dialogs centre in the visible area and scroll; the focused field is re-revealed when the keyboard finishes opening |
+| N24 | Inputs had a grey offset ring and no hover/invalid styling | Visible border + inner shadow before focus, brand border + soft halo on focus, `aria-invalid` red border, disabled fill, reduced-motion safe |
+
+Verified in Chromium at 375 px on a local shop with 1,204 customers: search "jean" → 4 ranked results, "0788 333" → Jean Pierre, add-form recognises "jean  claude", checkout Arrow+Return picks Jean Claude and fills the phone, add-product sheet with a simulated 300 px keyboard ends at the keyboard edge with Confirm visible. `npm run verify` passes (58 files, 370 tests).
+
+Not verified: real iOS/Android keyboards (needs a device or simulator run), VoiceOver/TalkBack.
+
+Noted for the owner: cloud staff PINs are hashed with bcrypt (cost 10, unique salt) in `pin_credentials`, not PBKDF2; the privacy policy says "PBKDF2-derived PIN". bcrypt is an accepted choice, but the policy wording should match.

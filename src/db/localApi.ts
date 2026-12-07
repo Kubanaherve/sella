@@ -308,7 +308,8 @@ export async function recordCashSale(input: {
 
 export async function findOrCreateClient(name: string, phone?: string | null): Promise<Client> {
   const profileId = await requireProfileId();
-  const trimmed = name.trim();
+  // Collapse repeated spaces so "Jean  Claude" and "Jean Claude" are one customer.
+  const trimmed = name.replace(/\s+/g, " ").trim();
   const all = await db.clients
     .filter((c) => ownedByProfile(c, profileId))
     .toArray();
