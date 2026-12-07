@@ -19,6 +19,7 @@ import {
   Receipt,
   HandCoins,
   Plus,
+  Wallet,
 } from "lucide-react";
 import { toast } from "sonner";
 import { BRAND } from "@/lib/brand";
@@ -30,6 +31,7 @@ import { hapticLight } from "@/lib/haptics";
 import { hourInKigali } from "@/lib/dates";
 import { personName } from "@/lib/rememberedAccounts";
 import { ListPageSkeleton } from "@/components/ListPageSkeleton";
+import { StatCard, StatGrid } from "@/components/ui/stat-card";
 import { cn } from "@/lib/utils";
 import { useAppLanguage } from "@/i18n/useAppLanguage";
 import { ClosingShiftCard } from "@/components/pro/ClosingShiftCard";
@@ -530,20 +532,27 @@ const DashboardPage = () => {
             </div>
 
             <div className="sella-dash-col">
-              <div className="grid grid-cols-2 gap-3" style={{ order: 2 }}>
-                <button type="button" onClick={() => navigate("/debts")} className="sella-stat sella-press text-left">
-                  <p className="sella-caption mb-0.5 truncate">{labels.totalUnpaid}</p>
-                  <p className={cn("truncate whitespace-nowrap text-[17px] font-semibold tabular-nums sm:text-xl", stats.totalUnpaid > 0 ? "text-rose-700 dark:text-rose-300" : "text-foreground")}>
-                    {formatCurrency(stats.totalUnpaid)}
-                  </p>
-                </button>
-                <button type="button" onClick={() => navigate("/clients")} className="sella-stat sella-press text-left">
-                  <p className="sella-caption mb-0.5 flex items-center gap-1.5">
-                    <Users size={12} aria-hidden />
-                    {labels.customers}
-                  </p>
-                  <p className="text-[17px] font-semibold text-foreground tabular-nums sm:text-xl">{stats.totalCustomers}</p>
-                </button>
+              <div style={{ order: 2 }}>
+                <StatGrid label={ui("Incamake", "Summary")}>
+                  <StatCard
+                    icon={Wallet}
+                    tone="red"
+                    alert={stats.totalUnpaid > 0}
+                    label={labels.totalUnpaid}
+                    value={Math.round(stats.totalUnpaid).toLocaleString("en-US")}
+                    unit="FRW"
+                    title={formatCurrency(stats.totalUnpaid)}
+                    onClick={() => navigate("/debts")}
+                    aria-label={`${labels.totalUnpaid}: ${formatCurrency(stats.totalUnpaid)}`}
+                  />
+                  <StatCard
+                    icon={Users}
+                    label={labels.customers}
+                    value={stats.totalCustomers.toLocaleString("en-US")}
+                    onClick={() => navigate("/clients")}
+                    aria-label={`${labels.customers}: ${stats.totalCustomers}`}
+                  />
+                </StatGrid>
               </div>
 
               {/* Collect next: biggest open Ideni first */}

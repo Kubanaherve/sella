@@ -2489,9 +2489,600 @@ html.sella-keyboard-open .sella-overlay.fixed > .sella-sheet-glass {
   .sella-overlay.fixed { transition: none; }
 }
 
-/* Inventory rows: let the browser skip layout/paint for rows far off screen,
-   so long lists (thousands of products) scroll smoothly. */
+/* ── Inventory (scoped to .sella-inv-page) ─────────────────────────────
+   One quiet white surface: no cards, hairline separators, small type with a
+   clear hierarchy (label 13 · figure 18–22 · row name 15 · meta 13). */
+.sella-inv-body > * + * { margin-top: 1rem; }
+.sella-inv-body > .sella-inv-list-section { margin-top: 0.375rem; }
+.sella-inv-pills {
+  scrollbar-width: none;
+  /* Soft right edge says "scroll for more" instead of a hard cut. */
+  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 1.5rem), transparent);
+  mask-image: linear-gradient(to right, #000 calc(100% - 1.5rem), transparent);
+  padding-right: 1.5rem !important;
+}
+.sella-inv-pills::-webkit-scrollbar { display: none; }
+
+.sella-inv-summary {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: 1.5rem;
+  padding: 0.25rem 0.25rem 0;
+}
+.sella-inv-label {
+  font-size: 0.8125rem;
+  line-height: 1.2rem;
+  color: hsl(var(--muted-foreground));
+}
+.sella-inv-figure {
+  margin-top: 0.125rem;
+  font-size: clamp(1.0625rem, 5.2vw, 1.25rem);
+  line-height: 1.2;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  font-variant-numeric: tabular-nums;
+  color: hsl(var(--foreground));
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.sella-inv-sub {
+  margin-top: 0.125rem;
+  font-size: 0.75rem;
+  line-height: 1.1rem;
+  color: hsl(var(--muted-foreground));
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sella-inv-search {
+  height: 2.625rem;
+  border-color: transparent;
+  background: hsl(var(--muted) / 0.7);
+  box-shadow: none;
+  font-size: 15px;
+}
+.sella-inv-search:hover { border-color: transparent; }
+.sella-inv-search:focus-visible { background: hsl(var(--background)); }
+
+.sella-inv-pill {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 0.375rem;
+  height: 2rem;
+  padding: 0 0.75rem;
+  border-radius: 9999px;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: hsl(var(--muted-foreground));
+  background: hsl(var(--muted) / 0.6);
+  transition: background-color 150ms ease, color 150ms ease;
+  position: relative;
+}
+/* 32 px pill, 44 px tap area. */
+.sella-inv-pill::after { content: ""; position: absolute; inset: -6px -2px; }
+.sella-inv-pill.is-active {
+  background: hsl(var(--primary) / 0.1);
+  color: hsl(var(--primary));
+  font-weight: 600;
+}
+.dark .sella-inv-pill.is-active { background: hsl(var(--primary) / 0.22); color: #9ec4ff; }
+
+.sella-inv-list { margin: 0 -0.25rem; }
 .sella-inv-row {
+  position: relative;
+  /* Let the browser skip layout/paint for rows far off screen (thousands of products). */
   content-visibility: auto;
   contain-intrinsic-size: auto 64px;
+}
+.sella-inv-row + .sella-inv-row::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 3.75rem;
+  right: 0.25rem;
+  height: 1px;
+  background: hsl(var(--border) / 0.7);
+}
+.sella-inv-row-btn {
+  display: flex;
+  width: 100%;
+  min-height: 4rem;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.625rem 0.25rem;
+  text-align: left;
+  border-radius: 0.875rem;
+  transition: background-color 120ms ease;
+}
+.sella-inv-row-btn:hover { background: hsl(var(--muted) / 0.5); }
+.sella-inv-row-btn:active { background: hsl(var(--muted)); }
+
+.sella-inv-badge {
+  flex-shrink: 0;
+  padding: 0.0625rem 0.4375rem;
+  border-radius: 0.375rem;
+  font-size: 0.6875rem;
+  line-height: 1.05rem;
+  font-weight: 500;
+}
+.sella-inv-badge.is-low { background: rgb(245 158 11 / 0.12); color: rgb(180 83 9); }
+.sella-inv-badge.is-out { background: rgb(239 68 68 / 0.1); color: rgb(185 28 28); }
+.dark .sella-inv-badge.is-low { color: rgb(251 191 36); }
+.dark .sella-inv-badge.is-out { color: rgb(248 113 113); }
+
+.sella-inv-group {
+  margin-bottom: 0.25rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: hsl(var(--muted-foreground) / 0.85);
+}
+.sella-inv-step {
+  display: flex;
+  width: 2.75rem;
+  height: 2.75rem;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  border-radius: 0.75rem;
+  background: hsl(var(--foreground) / 0.06);
+  color: hsl(var(--foreground));
+  transition: background-color 120ms ease;
+}
+.sella-inv-step:hover { background: hsl(var(--foreground) / 0.09); }
+.sella-inv-step:active { background: hsl(var(--foreground) / 0.12); }
+
+html.sella-desktop .sella-inv-body {
+  max-width: 52rem;
+}
+html.sella-desktop .sella-inv-summary {
+  grid-template-columns: repeat(2, minmax(0, 18rem));
+}
+
+
+/* ══════════════════════════════════════════════════════════════════════
+   SELLA GLASS SYSTEM
+   One set of tokens for every translucent surface. Three strengths:
+     soft    (alpha .80)  cards, lists, stat cards — mostly opaque, calm
+     bar     (alpha .72)  header, tab bar — content shows through softly
+     strong  (alpha .92)  modals, dropdowns — text over glass stays crisp
+   Glass needs something behind it: the shell paints a quiet ambient wash.
+   Unlayered on purpose so it overrides the older @layer component styles.
+   ══════════════════════════════════════════════════════════════════════ */
+:root {
+  --g-rgb: 255 255 255;
+  --g-soft: 0.8;
+  --g-bar: 0.72;
+  --g-strong: 0.92;
+  --g-hairline: rgba(15, 23, 42, 0.07);
+  --g-edge: inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  --g-shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.04), 0 4px 14px -6px rgba(15, 23, 42, 0.08);
+  --g-shadow-lg: 0 2px 6px rgba(15, 23, 42, 0.05), 0 24px 60px -16px rgba(15, 23, 42, 0.28);
+  --g-blur: saturate(180%) blur(20px);
+  --g-radius: 1rem;
+  --sella-bg: #F3F6FB;
+}
+.dark {
+  --g-rgb: 17 22 34;
+  --g-soft: 0.74;
+  --g-bar: 0.7;
+  --g-strong: 0.94;
+  --g-hairline: rgba(255, 255, 255, 0.08);
+  --g-edge: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  --g-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3), 0 8px 24px -10px rgba(0, 0, 0, 0.55);
+  --g-shadow-lg: 0 30px 80px -20px rgba(0, 0, 0, 0.75);
+  --sella-bg: #050914;
+}
+
+/* Ambient backdrop: two faint brand-blue washes behind everything. */
+.sella-app-shell { background: transparent; isolation: isolate; }
+.sella-app-shell::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(48rem 28rem at 0% -8%, rgba(29, 78, 216, 0.09), transparent 62%),
+    radial-gradient(36rem 24rem at 100% 4%, rgba(14, 165, 233, 0.07), transparent 60%),
+    var(--sella-bg);
+}
+.dark .sella-app-shell::before {
+  background:
+    radial-gradient(48rem 28rem at 0% -8%, rgba(37, 99, 235, 0.16), transparent 62%),
+    radial-gradient(36rem 24rem at 100% 4%, rgba(14, 165, 233, 0.08), transparent 60%),
+    var(--sella-bg);
+}
+
+/* Soft surfaces skip backdrop-filter: over the smooth ambient wash it looks
+   the same, and a blur on every list row is expensive on phones. */
+.sella-glass,
+.sella-list-card,
+.sella-stat,
+.sella-stat-card,
+.sella-group {
+  background: rgb(var(--g-rgb) / var(--g-soft));
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  border: 1px solid var(--g-hairline);
+  box-shadow: var(--g-edge), var(--g-shadow-sm);
+}
+.dark .sella-list-card,
+.dark .sella-stat,
+.dark .sella-group {
+  background: rgb(var(--g-rgb) / var(--g-soft));
+  border: 1px solid var(--g-hairline);
+  box-shadow: var(--g-edge), var(--g-shadow-sm);
+}
+.sella-glass-strong,
+.sella-popup-glass,
+.sella-sheet-glass,
+.sella-modal-panel {
+  background: rgb(var(--g-rgb) / var(--g-strong)) !important;
+  -webkit-backdrop-filter: saturate(180%) blur(28px);
+  backdrop-filter: saturate(180%) blur(28px);
+  border: 1px solid var(--g-hairline) !important;
+  box-shadow: var(--g-edge), var(--g-shadow-lg) !important;
+}
+/* Without backdrop-filter, translucency only hurts legibility. */
+@supports not ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
+  :root { --g-soft: 0.97; --g-bar: 0.97; --g-strong: 1; }
+  .dark { --g-soft: 0.97; --g-bar: 0.97; --g-strong: 1; }
+}
+
+/* Dim + blur behind every overlay. */
+.sella-overlay {
+  background: rgba(15, 23, 42, 0.32) !important;
+  -webkit-backdrop-filter: blur(10px) saturate(120%);
+  backdrop-filter: blur(10px) saturate(120%);
+}
+.dark .sella-overlay { background: rgba(2, 6, 18, 0.6) !important; }
+
+/* Desktop shell: same hairline as the phone header and tab bar. */
+html.sella-desktop .sella-desktop-sidebar { border-right: 1px solid var(--g-hairline); }
+html.sella-desktop .sella-desktop-topbar { border-bottom: 1px solid var(--g-hairline); }
+html.sella-desktop .sella-desktop-sidebar-foot { border-top-color: var(--g-hairline); }
+
+/* ── Header: a glass bar, hairline only ─────────────────────────────── */
+.sella-app-header {
+  background: rgb(var(--g-rgb) / var(--g-bar)) !important;
+  -webkit-backdrop-filter: var(--g-blur);
+  backdrop-filter: var(--g-blur);
+  border-bottom: 1px solid var(--g-hairline) !important;
+  box-shadow: none !important;
+}
+.sella-inv-page .sella-app-header { border-bottom-color: var(--g-hairline); }
+
+/* ── Tab bar: floating liquid-glass dock with a sliding selection ───── */
+.sella-tabbar {
+  background: rgb(var(--g-rgb) / var(--g-bar)) !important;
+  -webkit-backdrop-filter: saturate(190%) blur(24px);
+  backdrop-filter: saturate(190%) blur(24px);
+  border: 1px solid var(--g-hairline) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.75),
+    inset 0 -1px 0 rgba(15, 23, 42, 0.03),
+    0 12px 32px -10px rgba(15, 23, 42, 0.22),
+    0 2px 6px rgba(15, 23, 42, 0.05) !important;
+  border-radius: 1.5rem !important;
+  overflow: hidden;
+}
+.dark .sella-tabbar {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 16px 40px -12px rgba(0, 0, 0, 0.8) !important;
+}
+.sella-tab { position: relative; z-index: 1; font-size: 10.5px; color: hsl(var(--muted-foreground)); }
+.sella-tab-active,
+.dark .sella-tab-active {
+  background: transparent !important;
+  box-shadow: none !important;
+  color: hsl(var(--primary)) !important;
+  font-weight: 600;
+}
+.dark .sella-tab-active { color: #9EC4FF !important; }
+/* The selection pill: one element that slides between tabs. */
+.sella-tab-indicator {
+  position: absolute;
+  z-index: 0;
+  top: 0.3rem;
+  bottom: 0.3rem;
+  left: 0.3rem;
+  width: calc((100% - 0.6rem - (var(--tab-count) - 1) * 0.2rem) / var(--tab-count));
+  transform: translateX(calc(var(--tab-index) * (100% + 0.2rem)));
+  border-radius: 1.1rem;
+  background: hsl(var(--primary) / 0.1);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7), inset 0 0 0 1px hsl(var(--primary) / 0.08);
+  transition: transform 320ms var(--sella-ease);
+  pointer-events: none;
+}
+.dark .sella-tab-indicator {
+  background: rgba(96, 165, 250, 0.16);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+/* Content scrolling under the dock is softened, never hidden: a short blurred fade. */
+.sella-tabbar-scrim {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 49;
+  height: calc(6.5rem + var(--sella-safe-bottom));
+  pointer-events: none;
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  -webkit-mask-image: linear-gradient(to top, #000 35%, transparent);
+  mask-image: linear-gradient(to top, #000 35%, transparent);
+  background: linear-gradient(to top, rgb(var(--g-rgb) / 0.5), transparent);
+}
+html.sella-keyboard-open .sella-tabbar,
+html.sella-keyboard-open .sella-tabbar-scrim { display: none; }
+
+/* ── Type: one compact scale ───────────────────────────────────────── */
+.sella-title { font-size: 1.0625rem; letter-spacing: -0.015em; }
+@media (min-width: 640px) { .sella-title { font-size: 1.1875rem; } }
+.sella-section-title { font-size: 0.9375rem; }
+
+/* ── Stat cards (src/components/ui/stat-card.tsx) ─────────────────── */
+.sella-stat-grid { display: grid; gap: 0.625rem; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.sella-stat-grid.cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.sella-stat-grid.wide-2nd { grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr); }
+/* Sales: total, received, unpaid side by side when the column itself is wide
+   (a container query: the body is capped at 480 px on tablets). */
+html.sella-desktop .sella-sales-kpis { display: block; }
+.sella-sales-kpis { container-type: inline-size; }
+@container (min-width: 600px) {
+  .sella-stat-grid.sella-sales-stats { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 1fr); }
+  .sella-stat-grid.sella-sales-stats > .span-2 { grid-column: auto; }
+}
+@media (min-width: 768px) {
+  .sella-stat-grid.md-cols-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+.sella-stat-card {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 0.125rem;
+  border-radius: var(--g-radius);
+  padding: 0.75rem 0.875rem;
+  text-align: left;
+  transition: transform 140ms var(--sella-ease), box-shadow 140ms ease, border-color 140ms ease;
+}
+button.sella-stat-card:active { transform: scale(0.985); }
+button.sella-stat-card:hover { border-color: hsl(var(--primary) / 0.18); }
+.sella-stat-card[aria-pressed="true"] {
+  border-color: hsl(var(--primary) / 0.45);
+  box-shadow: var(--g-edge), 0 0 0 3px hsl(var(--primary) / 0.1), var(--g-shadow-sm);
+}
+.sella-stat-card.span-2 { grid-column: span 2 / span 2; }
+.sella-stat-card__label {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 0.375rem;
+  font-size: 0.75rem;
+  line-height: 1rem;
+  font-weight: 500;
+  color: hsl(var(--muted-foreground));
+}
+.sella-stat-card__label > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sella-stat-card__icon {
+  display: inline-flex;
+  height: 1.375rem;
+  width: 1.375rem;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  border-radius: 0.4375rem;
+  background: hsl(var(--primary) / 0.1);
+  color: hsl(var(--primary));
+}
+.sella-stat-card__value {
+  margin-top: 0.25rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: clamp(1.0625rem, 4.8vw, 1.25rem);
+  line-height: 1.2;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  font-variant-numeric: tabular-nums;
+  color: hsl(var(--foreground));
+}
+.sella-stat-card.cols-compact .sella-stat-card__value,
+.sella-stat-grid.cols-3 .sella-stat-card__value { font-size: 1.0625rem; }
+.sella-stat-card__value.is-long { font-size: clamp(0.9375rem, 4.3vw, 1.125rem); }
+.sella-stat-card__value.is-xlong { font-size: clamp(0.875rem, 3.9vw, 1.0625rem); }
+.sella-stat-card__unit { margin-left: 0.25rem; font-size: 0.6em; font-weight: 500; color: hsl(var(--muted-foreground)); }
+.sella-stat-card__sub {
+  /* Up to two lines: a long figure wraps instead of losing digits. */
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  font-size: 0.6875rem;
+  line-height: 1rem;
+  color: hsl(var(--muted-foreground));
+  font-variant-numeric: tabular-nums;
+}
+.sella-stat-card.tone-amber .sella-stat-card__icon { background: rgb(245 158 11 / 0.14); color: rgb(180 83 9); }
+.sella-stat-card.tone-red .sella-stat-card__icon { background: rgb(239 68 68 / 0.12); color: rgb(185 28 28); }
+.sella-stat-card.tone-green .sella-stat-card__icon { background: rgb(16 185 129 / 0.12); color: rgb(4 120 87); }
+.sella-stat-card.tone-slate .sella-stat-card__icon { background: rgb(100 116 139 / 0.12); color: rgb(71 85 105); }
+.sella-stat-card.tone-red .sella-stat-card__value.is-alert { color: rgb(190 18 60); }
+.dark .sella-stat-card.tone-amber .sella-stat-card__icon { color: rgb(251 191 36); }
+.dark .sella-stat-card.tone-red .sella-stat-card__icon { color: rgb(248 113 113); }
+.dark .sella-stat-card.tone-green .sella-stat-card__icon { color: rgb(52 211 153); }
+.dark .sella-stat-card.tone-slate .sella-stat-card__icon { color: rgb(148 163 184); }
+.dark .sella-stat-card.tone-red .sella-stat-card__value.is-alert { color: rgb(253 164 175); }
+
+/* Brand hero (dashboard): blue liquid glass — one controlled gradient, a sheen, a light edge. */
+.glass-card-dark {
+  background:
+    radial-gradient(120% 90% at 100% 0%, rgba(255, 255, 255, 0.18), transparent 55%),
+    linear-gradient(150deg, #1E40AF 0%, #1D4ED8 55%, #2563EB 100%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.14) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.28),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.08),
+    0 16px 36px -14px rgba(29, 78, 216, 0.5) !important;
+  border-radius: 1.125rem !important;
+}
+.dark .glass-card-dark {
+  background:
+    radial-gradient(120% 90% at 100% 0%, rgba(96, 165, 250, 0.18), transparent 55%),
+    linear-gradient(150deg, #0F1E46 0%, #132A63 100%) !important;
+  border-color: rgba(147, 197, 253, 0.14) !important;
+}
+
+/* ── Centered product modal (Inventory) ────────────────────────────── */
+.sella-center-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  padding-top: max(1rem, env(safe-area-inset-top, 0px));
+}
+.sella-center-modal {
+  position: relative;
+  display: flex;
+  width: 100%;
+  max-width: 26rem;
+  max-height: calc(100% - 0.5rem);
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: 1.375rem;
+  animation: sella-center-in 220ms var(--sella-ease) both;
+}
+.sella-center-modal.is-wide { max-width: 30rem; }
+@keyframes sella-center-in {
+  from { opacity: 0; transform: translateY(8px) scale(0.97); }
+  to { opacity: 1; transform: none; }
+}
+.sella-view-swap { animation: sella-view-in 220ms var(--sella-ease) both; }
+@keyframes sella-view-in {
+  from { opacity: 0; transform: translateX(10px); }
+  to { opacity: 1; transform: none; }
+}
+.sella-view-swap.is-back { animation-name: sella-view-back; }
+@keyframes sella-view-back {
+  from { opacity: 0; transform: translateX(-10px); }
+  to { opacity: 1; transform: none; }
+}
+.sella-close-btn {
+  display: inline-flex;
+  height: 2.75rem;
+  width: 2.75rem;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9999px;
+  color: hsl(var(--muted-foreground));
+}
+.sella-close-btn > span {
+  display: inline-flex;
+  height: 1.875rem;
+  width: 1.875rem;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9999px;
+  background: hsl(var(--foreground) / 0.06);
+  transition: background-color 140ms ease;
+}
+.sella-close-btn:hover > span { background: hsl(var(--foreground) / 0.1); }
+.sella-detail-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; }
+.sella-detail {
+  min-width: 0;
+  border-radius: 0.75rem;
+  background: hsl(var(--foreground) / 0.035);
+  padding: 0.5rem 0.75rem;
+}
+.sella-detail dt { font-size: 0.6875rem; line-height: 1rem; color: hsl(var(--muted-foreground)); }
+.sella-detail dd {
+  margin-top: 0.0625rem;
+  overflow-wrap: anywhere;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: hsl(var(--foreground));
+  font-variant-numeric: tabular-nums;
+}
+.sella-detail.span-2 { grid-column: span 2 / span 2; }
+@media (max-width: 359px) {
+  .sella-detail-grid { grid-template-columns: minmax(0, 1fr); }
+  .sella-detail.span-2 { grid-column: auto; }
+}
+/* The two headline figures in the product modal: remaining stock and price. */
+.sella-detail-figure {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 0.125rem;
+  border-radius: 0.875rem;
+  background: hsl(var(--foreground) / 0.035);
+  padding: 0.625rem 0.75rem;
+}
+.sella-detail-figure > span { font-size: 0.6875rem; line-height: 1rem; color: hsl(var(--muted-foreground)); }
+.sella-detail-figure > strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 1.1875rem;
+  line-height: 1.5rem;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  font-variant-numeric: tabular-nums;
+  color: hsl(var(--foreground));
+}
+.sella-detail-figure > strong.is-low { color: rgb(180 83 9); }
+.sella-detail-figure > strong.is-out { color: rgb(190 18 60); }
+.dark .sella-detail-figure > strong.is-low { color: rgb(251 191 36); }
+.dark .sella-detail-figure > strong.is-out { color: rgb(253 164 175); }
+.sella-detail-figure > strong small {
+  margin-left: 0.25rem;
+  font-size: 0.6875rem;
+  font-weight: 500;
+  color: hsl(var(--muted-foreground));
+}
+.sella-inv-badge.is-ok { background: rgb(16 185 129 / 0.1); color: rgb(4 120 87); }
+.dark .sella-inv-badge.is-ok { color: rgb(52 211 153); }
+/* Keep the modal clear of the home indicator. */
+.sella-center-overlay { padding-bottom: max(1rem, env(safe-area-inset-bottom, 0px)); }
+html.sella-keyboard-open .sella-center-overlay { padding-bottom: 0.5rem; }
+/* Three alert cards on a phone: the icon tile becomes a tone dot so the labels fit. */
+@media (max-width: 639px) {
+  .sella-stat-grid.cols-3 { gap: 0.5rem; }
+  .sella-stat-grid.cols-3 .sella-stat-card { padding: 0.625rem 0.6875rem; }
+  .sella-stat-grid.cols-3 .sella-stat-card__icon {
+    height: 0.4375rem;
+    width: 0.4375rem;
+    border-radius: 9999px;
+    background: currentColor;
+  }
+  .sella-stat-grid.cols-3 .sella-stat-card__icon svg { display: none; }
+}
+/* 320–359 px phones: every stat card uses the dot, alert labels step down. */
+@media (max-width: 359px) {
+  .sella-stat-card__icon {
+    height: 0.4375rem;
+    width: 0.4375rem;
+    border-radius: 9999px;
+    background: currentColor;
+  }
+  .sella-stat-card__icon svg { display: none; }
+  .sella-stat-grid.cols-3 .sella-stat-card__label { gap: 0.3125rem; font-size: 0.6875rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sella-tab-indicator,
+  .sella-stat-card { transition: none; }
+  .sella-center-modal,
+  .sella-view-swap { animation: none; }
 }

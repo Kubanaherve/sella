@@ -8,23 +8,27 @@ import {
   listItemIdsSoldSince,
   updateInventoryItem,
 } from "@/db/api";
-import type { InventoryItem as DbInventoryItem, InventoryUpdatePatch } from "@/db/types";
+import type { InventoryItem as DbInventoryItem, InventoryUpdatePatch, InventoryWriteInput } from "@/db/types";
 import { useAuth } from "@/contexts/AuthContext";
 import { WriteGate } from "@/components/WriteGate";
 import { notify } from "@/lib/notify";
 import { ui } from "@/lib/uiLang";
 import { useAppLanguage } from "@/i18n/useAppLanguage";
 import {
-  Trash2,
   Plus,
-  Minus,
-  TrendingUp,
   Search,
   X,
   PackageOpen,
   Upload,
   ShieldCheck,
   ChevronRight,
+  ChevronDown,
+  ArrowDownUp,
+  Boxes,
+  Wallet,
+  TrendingDown,
+  PackageX,
+  Snail,
 } from "lucide-react";
 import { useCashierMode } from "@/hooks/useCashierMode";
 import { useOwnerPin } from "@/hooks/useOwnerPin";
@@ -32,107 +36,26 @@ import { PageHeader } from "@/components/PageHeader";
 import { EmptyState } from "@/components/EmptyState";
 import { ListPageSkeleton } from "@/components/ListPageSkeleton";
 import { Input } from "@/components/ui/input";
-import { pastelForName, DEFAULT_MIN_STOCK } from "@/lib/uiTheme";
-import { INVENTORY_UNITS } from "@/lib/inventoryUnits";
+import { StatCard, StatGrid } from "@/components/ui/stat-card";
+import { ProductModal, stockStatusLabel } from "@/components/inventory/ProductModal";
+import { pastelForName } from "@/lib/uiTheme";
 import { slowMoverCutoffIso } from "@/lib/slowMovers";
 import {
   buildSearchIndex,
   filterInventory,
   inventoryCategories,
-  parsePrice,
-  parseWholeQuantity,
   stockStatus,
   summarizeInventory,
   type InventorySort,
   type StatusFilter,
-  type StockStatus,
 } from "@/lib/inventoryView";
 import { cn } from "@/lib/utils";
-import { hapticLight } from "@/lib/haptics";
 
 type InventoryItem = DbInventoryItem;
 
 const PAGE = 80;
 const fmtQty = (n: number) => Math.max(0, n).toLocaleString("en-US");
 const unitShort = (u?: string | null) => (u && u !== "pcs" ? u : "");
-
-const selectClass =
-  "h-11 w-full min-w-0 rounded-xl border border-input bg-background px-3 text-sm text-foreground shadow-[inset_0_1px_2px_rgba(15,23,42,0.05)] transition-[border-color,box-shadow] hover:border-foreground/25 focus-visible:outline-none focus-visible:border-primary focus-visible:ring-4 focus-visible:ring-primary/15";
-const labelClass = "mb-1.5 block text-sm font-medium text-foreground";
-
-const STATUS_STYLE: Record<StockStatus, { text: string; dot: string }> = {
-  out: { text: "text-red-700 dark:text-red-400", dot: "bg-red-500" },
-  low: { text: "text-amber-700 dark:text-amber-400", dot: "bg-amber-500" },
-  ok: { text: "text-foreground", dot: "bg-emerald-500" },
-};
-
-function statusLabel(s: StockStatus): string {
-  if (s === "out") return ui("Byashize", "Out of stock");
-  if (s === "low") return ui("Bike", "Low");
-  return ui("Hariho", "In stock");
-}
-
-interface ProductDraft {
-  name: string;
-  quantity: string;
-  minQuantity: string;
-  sellingPrice: string;
-  costPrice: string;
-  category: string;
-  unit: string;
-  sku: string;
-  barcode: string;
-  variant: string;
-  minOrder: string;
-}
-
-const EMPTY_DRAFT: ProductDraft = {
-  name: "",
-  quantity: "",
-  minQuantity: "",
-  sellingPrice: "",
-  costPrice: "",
-  category: "",
-  unit: "pcs",
-  sku: "",
-  barcode: "",
-  variant: "",
-  minOrder: "",
-};
-
-function draftFromItem(item: InventoryItem): ProductDraft {
-  return {
-    name: item.item_name,
-    quantity: String(item.quantity),
-    minQuantity: item.min_quantity == null ? "" : String(item.min_quantity),
-    sellingPrice: String(item.selling_price),
-    costPrice: String(item.cost_price),
-    category: item.category || "",
-    unit: item.unit || "pcs",
-    sku: item.sku || "",
-    barcode: item.barcode || "",
-    variant: item.variant_label || "",
-    minOrder: item.min_order_qty == null ? "" : String(item.min_order_qty),
-  };
-}
-
-type DraftErrors = Partial<Record<"name" | "quantity" | "minQuantity" | "sellingPrice" | "costPrice" | "minOrder", true>>;
-
-function validateDraft(d: ProductDraft, needCost: boolean) {
-  const errors: DraftErrors = {};
-  const quantity = parseWholeQuantity(d.quantity);
-  const sellingPrice = parsePrice(d.sellingPrice);
-  const costPrice = needCost ? parsePrice(d.costPrice) : 0;
-  const minQuantity = d.minQuantity.trim() ? parseWholeQuantity(d.minQuantity) : null;
-  const minOrder = d.minOrder.trim() ? parseWholeQuantity(d.minOrder) : null;
-  if (!d.name.trim()) errors.name = true;
-  if (quantity == null) errors.quantity = true;
-  if (sellingPrice == null) errors.sellingPrice = true;
-  if (costPrice == null) errors.costPrice = true;
-  if (d.minQuantity.trim() && minQuantity == null) errors.minQuantity = true;
-  if (d.minOrder.trim() && (minOrder == null || minOrder < 1)) errors.minOrder = true;
-  return { errors, quantity, sellingPrice, costPrice, minQuantity, minOrder };
-}
 
 const InventoryPage: React.FC = () => {
   useAppLanguage();
@@ -152,11 +75,8 @@ const InventoryPage: React.FC = () => {
   const [sort, setSort] = useState<InventorySort>("recent");
   const [visibleLimit, setVisibleLimit] = useState(PAGE);
 
-  // One sheet for both adding and editing: `sheet` is "new", an item id, or null.
+  // The product modal: "new", an item id, or null when closed.
   const [sheet, setSheet] = useState<string | null>(null);
-  const [draft, setDraft] = useState<ProductDraft>(EMPTY_DRAFT);
-  const [errors, setErrors] = useState<DraftErrors>({});
-  const [saving, setSaving] = useState(false);
 
   const fetchItems = useCallback(async () => {
     setIsLoading(true);
@@ -221,28 +141,10 @@ const InventoryPage: React.FC = () => {
   const editingItem = sheet && sheet !== "new" ? items.find((i) => i.id === sheet) ?? null : null;
   const filtersActive = Boolean(searchQuery.trim()) || status !== "all" || category !== "all";
 
-  const openNew = () => {
-    setDraft(EMPTY_DRAFT);
-    setErrors({});
-    setSheet("new");
-  };
-  const openItem = (item: InventoryItem) => {
-    setDraft(draftFromItem(item));
-    setErrors({});
-    setSheet(item.id);
-  };
-  const closeSheet = () => {
-    if (saving) return;
-    setSheet(null);
-  };
-  const setField = (field: keyof ProductDraft, value: string) => {
-    setDraft((d) => ({ ...d, [field]: value }));
-    if (field in errors) setErrors((e) => ({ ...e, [field]: undefined }));
-  };
-  const stepQuantity = (delta: number) => {
-    const current = parseWholeQuantity(draft.quantity) ?? 0;
-    setField("quantity", String(Math.max(0, current + delta)));
-  };
+  const openNew = () => setSheet("new");
+  const openItem = (item: InventoryItem) => setSheet(item.id);
+  const closeSheet = useCallback(() => setSheet(null), []);
+  const toggleStatus = (next: StatusFilter) => setStatus((cur) => (cur === next ? "all" : next));
 
   const toggleCashierMode = async () => {
     if (isCashierMode) {
@@ -260,74 +162,29 @@ const InventoryPage: React.FC = () => {
     }
   };
 
-  const handleSave = async () => {
-    if (saving) return;
-    if (!canWrite) {
-      notify.error(ui("Subscription yarangiye — jya kuri Billing wishyure.", "Subscription expired — open Billing to renew."), {
-        persistent: true,
-      });
-      return;
-    }
-    // In cashier mode the cost price is hidden on edits, so it is never sent.
-    const hideCost = isCashierMode && sheet !== "new";
-    const v = validateDraft(draft, !hideCost);
-    if (Object.keys(v.errors).length) {
-      setErrors(v.errors);
-      notify.error(
-        v.errors.quantity
-          ? ui("Umubare ugomba kuba umubare wuzuye (0, 1, 2…)", "Quantity must be a whole number (0, 1, 2…)")
-          : ui("Uzuza neza ahagaragara umutuku", "Fix the fields marked in red")
-      );
-      return;
-    }
-    setSaving(true);
+  const handleCreate = async (input: InventoryWriteInput) => {
+    const data = await addInventoryItem(input);
+    setItems((prev) => [data, ...prev]);
+  };
+
+  // Optimistic: the list and the open modal show the change at once; rolled back on failure.
+  const handleUpdate = async (id: string, patch: InventoryUpdatePatch) => {
+    let previous: InventoryItem | undefined;
+    setItems((prev) =>
+      prev.map((i) => {
+        if (i.id !== id) return i;
+        previous = i;
+        return { ...i, ...patch, updated_at: new Date().toISOString() };
+      })
+    );
     try {
-      if (sheet === "new") {
-        const data = await addInventoryItem({
-          item_name: draft.name.trim(),
-          quantity: v.quantity!,
-          selling_price: v.sellingPrice!,
-          cost_price: v.costPrice!,
-          min_quantity: v.minQuantity,
-          category: draft.category.trim() || null,
-          unit: (draft.unit || "pcs") as InventoryItem["unit"],
-          sku: draft.sku.trim() || null,
-          barcode: draft.barcode.trim() || null,
-          variant_label: draft.variant.trim() || null,
-          min_order_qty: v.minOrder,
-        });
-        setItems((prev) => [data, ...prev]);
-        notify.success(ui("Ikintu cyongewe muri stock", "Item added to stock"));
-      } else if (editingItem) {
-        const patch: InventoryUpdatePatch = {
-          item_name: draft.name.trim(),
-          quantity: v.quantity!,
-          selling_price: v.sellingPrice!,
-          min_quantity: v.minQuantity,
-          category: draft.category.trim() || null,
-          unit: (draft.unit || "pcs") as InventoryItem["unit"],
-          barcode: draft.barcode.trim() || null,
-        };
-        if (!hideCost) patch.cost_price = v.costPrice!;
-        const previous = items;
-        setItems((prev) => prev.map((i) => (i.id === editingItem.id ? { ...i, ...patch } : i)));
-        try {
-          await updateInventoryItem(editingItem.id, patch);
-        } catch (err) {
-          setItems(previous);
-          throw err;
-        }
-        notify.success(ui("Byahinduwe neza", "Updated"));
-      }
-      void hapticLight();
-      setSheet(null);
+      await updateInventoryItem(id, patch);
     } catch (err) {
-      notify.fromError(
-        err,
-        sheet === "new" ? ui("Habaye ikosa mu kongera ikintu", "Could not add the item") : ui("Habaye ikosa mu guhindura", "Could not update")
-      );
-    } finally {
-      setSaving(false);
+      if (previous) {
+        const restore = previous;
+        setItems((prev) => prev.map((i) => (i.id === id ? restore : i)));
+      }
+      throw err;
     }
   };
 
@@ -336,38 +193,29 @@ const InventoryPage: React.FC = () => {
       notify.error(ui("Subscription yarangiye", "Subscription expired"));
       return;
     }
-    if (!window.confirm(ui(`Gusiba "${item.item_name}" mu bubiko?`, `Delete "${item.item_name}" from stock?`))) return;
-    const previous = items;
+    if (!window.confirm(ui(`Gusiba "${item.item_name}" mu bubiko? Ntibisubirwaho.`, `Delete "${item.item_name}" from stock? This can't be undone.`))) return;
     setItems((prev) => prev.filter((i) => i.id !== item.id));
     setSheet(null);
     try {
       await deleteInventoryItem(item.id);
       notify.success(ui("Byasibwe", "Deleted"));
     } catch (err) {
-      setItems(previous);
+      setItems((prev) => (prev.some((i) => i.id === item.id) ? prev : [item, ...prev]));
       notify.fromError(err, ui("Habaye ikosa mu gusiba", "Could not delete"));
     }
   };
 
-  const statusTiles: { key: Exclude<StatusFilter, "all">; label: string; count: number; tone: string }[] = [
-    { key: "low", label: ui("Bike", "Low"), count: summary.low, tone: "bg-amber-500" },
-    { key: "out", label: ui("Byashize", "Out"), count: summary.out, tone: "bg-red-500" },
-    { key: "slow", label: ui("Bitagurwa", "Slow"), count: summary.slow, tone: "bg-slate-400" },
-  ];
-
-  const sellNum = parsePrice(draft.sellingPrice);
-  const costNum = parsePrice(draft.costPrice);
-  const showMargin = sellNum != null && costNum != null && !(isCashierMode && sheet !== "new");
-  const unitMargin = showMargin ? sellNum! - costNum! : 0;
-  const originalQty = editingItem?.quantity ?? null;
-  const draftQty = parseWholeQuantity(draft.quantity);
+  const statusFilterLabel: Record<Exclude<StatusFilter, "all">, string> = {
+    low: ui("Bike", "Low stock"),
+    out: ui("Byashize", "Out of stock"),
+    slow: ui("Bitagurwa", "Slow sellers"),
+  };
 
   return (
-    <div className="sella-page">
+    <div className="sella-page sella-inv-page">
       {ownerPinDialog}
       <PageHeader
         title={labels.inventoryTitle}
-        subtitle={ui(`Ubwoko ${summary.products.toLocaleString("en-US")}`, `${summary.products.toLocaleString("en-US")} products`)}
         hideBack
         right={
           <div className="flex items-center gap-1 shrink-0">
@@ -375,99 +223,108 @@ const InventoryPage: React.FC = () => {
               type="button"
               onClick={() => void toggleCashierMode()}
               className={cn(
-                "h-11 min-w-11 px-2.5 rounded-xl text-xs flex items-center justify-center gap-1.5 transition-all",
+                "flex h-11 w-11 items-center justify-center rounded-full transition-colors",
                 isCashierMode
-                  ? "bg-amber-500/20 text-amber-700 dark:text-amber-300 border border-amber-300/50"
-                  : "sella-btn-glass"
+                  ? "bg-amber-500/15 text-amber-700 dark:text-amber-300"
+                  : "text-muted-foreground hover:bg-muted"
               )}
               title={isCashierMode ? ui("Gukuraho Cashier Mode", "Turn off Cashier Mode") : ui("Gushyiraho Cashier Mode (Hisha margin)", "Turn on Cashier Mode (hides margins)")}
               aria-label={isCashierMode ? ui("Gukuraho Cashier Mode", "Turn off Cashier Mode") : ui("Gushyiraho Cashier Mode", "Turn on Cashier Mode")}
               aria-pressed={isCashierMode}
             >
-              <ShieldCheck size={16} aria-hidden="true" />
-              <span className="hidden sm:inline">{isCashierMode ? "Cashier" : "Owner"}</span>
+              <ShieldCheck size={19} strokeWidth={1.8} aria-hidden="true" />
             </button>
             <button
               type="button"
               onClick={openNew}
-              className="sella-btn-glass-solid h-11 min-w-11 px-3 rounded-xl text-xs"
+              className="relative flex h-9 items-center gap-1 rounded-full bg-primary pl-2.5 pr-3.5 text-[13px] font-semibold text-primary-foreground transition-opacity active:opacity-80 after:absolute after:-inset-1 after:content-['']"
               aria-label={ui("Ongeraho igicuruzwa", "Add item")}
             >
-              <Plus size={16} strokeWidth={2.5} aria-hidden="true" />
-              <span className="hidden min-[372px]:inline">{ui("Ongeraho", "Add")}</span>
+              <Plus size={16} strokeWidth={2.4} aria-hidden="true" />
+              {ui("Ongeraho", "Add")}
             </button>
           </div>
         }
       />
 
-      <div className="sella-page-body space-y-3">
+      <div className="sella-page-body sella-inv-body">
         {!canWrite && <WriteGate actionLabel={ui("Guhindura ububiko", "Edit stock")} />}
 
-        {/* Summary: what the stock is worth, and what needs attention. */}
+        {/* Real totals only: what is in stock and what it is worth, then the three stock alerts (tap to filter). */}
         {(items.length > 0 || !isLoading) && (
-          <section className="sella-list-card p-4" aria-label={ui("Incamake y'ububiko", "Stock summary")}>
-            <p className="sella-overline">{ui("Agaciro k'ububiko", "Stock value")}</p>
-            <p className="mt-1 break-words text-[clamp(1.375rem,7.2vw,1.75rem)] font-semibold leading-tight tracking-tight tabular-nums text-foreground">
-              {formatCurrency(summary.sellValue)}
-            </p>
-            {isCashierMode ? (
-              <p className="mt-0.5 text-xs text-muted-foreground tabular-nums">
-                {ui(`Ibintu ${fmtQty(summary.units)} mu bubiko`, `${fmtQty(summary.units)} units in stock`)}
-              </p>
-            ) : (
-              <dl className="mt-2 grid grid-cols-2 gap-3 text-xs">
-                <div className="min-w-0">
-                  <dt className="text-muted-foreground">{ui("Kurangura", "Cost")}</dt>
-                  <dd className="truncate font-semibold tabular-nums text-foreground">{formatCurrency(summary.costValue)}</dd>
-                </div>
-                <div className="min-w-0">
-                  <dt className="text-muted-foreground">
-                    {ui("Inyungu", "Profit")} · {summary.margin.toFixed(1)}%
-                  </dt>
-                  <dd
-                    className={cn(
-                      "truncate font-semibold tabular-nums",
-                      summary.profit < 0 ? "text-red-700 dark:text-red-400" : "text-emerald-700 dark:text-emerald-400"
-                    )}
-                  >
-                    {formatCurrency(summary.profit)}
-                  </dd>
-                </div>
-              </dl>
-            )}
-            <div className="mt-3 grid grid-cols-3 gap-2">
-              {statusTiles.map((t) => (
-                <button
-                  key={t.key}
-                  type="button"
-                  onClick={() => setStatus(status === t.key ? "all" : t.key)}
-                  aria-pressed={status === t.key}
-                  className={cn(
-                    "min-h-14 rounded-xl border px-3 py-2 text-left transition-colors",
-                    status === t.key
-                      ? "border-primary bg-primary/10"
-                      : "border-border/80 bg-muted/40 hover:bg-muted"
+          <div className="space-y-2.5">
+            <StatGrid wideSecond label={ui("Incamake y'ububiko", "Stock summary")}>
+              <StatCard
+                icon={Boxes}
+                label={ui("Ibicuruzwa", "Products")}
+                value={summary.products.toLocaleString("en-US")}
+                sub={ui(`${fmtQty(summary.units)} mu bubiko`, `${fmtQty(summary.units)} units in stock`)}
+              />
+              <StatCard
+                icon={Wallet}
+                tone="green"
+                label={ui("Agaciro k'ububiko", "Stock value")}
+                value={Math.round(summary.sellValue).toLocaleString("en-US")}
+                unit="FRW"
+                title={formatCurrency(summary.sellValue)}
+                sub={
+                  isCashierMode ? (
+                    ui("Ku giciro cyo kugurisha", "At selling price")
+                  ) : (
+                    <span title={ui(`Kurangura ${formatCurrency(summary.costValue)}`, `Cost ${formatCurrency(summary.costValue)}`)}>
+                      {ui("Inyungu", "Profit")}{" "}
+                      <span className={summary.profit < 0 ? "text-red-600 dark:text-red-400" : "text-emerald-700 dark:text-emerald-400"}>
+                        {Math.round(summary.profit).toLocaleString("en-US")}
+                      </span>{" "}
+                      · {summary.margin.toFixed(1)}%
+                    </span>
+                  )
+                }
+              />
+            </StatGrid>
+            {items.length > 0 && (
+              <StatGrid columns={3} label={ui("Uko ububiko buhagaze", "Stock alerts")}>
+                <StatCard
+                  icon={TrendingDown}
+                  tone="amber"
+                  label={ui("Bike", "Low")}
+                  value={summary.low.toLocaleString("en-US")}
+                  onClick={() => toggleStatus("low")}
+                  pressed={status === "low"}
+                  aria-label={ui(`Bike: ${summary.low}. Kanda urebe ibi gusa`, `Low stock: ${summary.low}. Show only these`)}
+                />
+                <StatCard
+                  icon={PackageX}
+                  tone="red"
+                  alert={summary.out > 0}
+                  label={ui("Byashize", "Out")}
+                  value={summary.out.toLocaleString("en-US")}
+                  onClick={() => toggleStatus("out")}
+                  pressed={status === "out"}
+                  aria-label={ui(`Byashize: ${summary.out}. Kanda urebe ibi gusa`, `Out of stock: ${summary.out}. Show only these`)}
+                />
+                <StatCard
+                  icon={Snail}
+                  tone="slate"
+                  label={ui("Bitagurwa", "Slow")}
+                  value={summary.slow.toLocaleString("en-US")}
+                  onClick={() => toggleStatus("slow")}
+                  pressed={status === "slow"}
+                  aria-label={ui(
+                    `Bitagurwa: ${summary.slow}. Kanda urebe ibi gusa`,
+                    `Slow sellers (no sale in 30 days): ${summary.slow}. Show only these`
                   )}
-                >
-                  <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                    <span className={cn("h-2 w-2 rounded-full", t.tone)} aria-hidden="true" />
-                    {t.label}
-                  </span>
-                  <span className="mt-0.5 block text-lg font-semibold leading-tight tabular-nums text-foreground">
-                    {t.count.toLocaleString("en-US")}
-                  </span>
-                </button>
-              ))}
-            </div>
-          </section>
+                />
+              </StatGrid>
+            )}
+          </div>
         )}
 
-        {/* Search, filter, sort */}
         {items.length > 0 && (
-          <section className="space-y-2" aria-label={ui("Shakisha no gutoranya", "Search and filter")}>
+          <section aria-label={ui("Shakisha", "Search")}>
             <div className="relative">
               <Search
-                size={17}
+                size={16}
                 aria-hidden="true"
                 className="pointer-events-none absolute left-3 top-1/2 z-10 -translate-y-1/2 text-muted-foreground"
               />
@@ -478,7 +335,7 @@ const InventoryPage: React.FC = () => {
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 enterKeyHint="search"
-                className="pl-10 pr-11"
+                className="sella-inv-search pl-9 pr-10"
               />
               {searchQuery && (
                 <button
@@ -487,64 +344,74 @@ const InventoryPage: React.FC = () => {
                   className="absolute right-0.5 top-1/2 z-10 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-lg text-muted-foreground"
                   aria-label={ui("Siba ibyo washakishije", "Clear search")}
                 >
-                  <X size={16} />
-                </button>
-              )}
-            </div>
-            <div className="grid grid-cols-2 gap-2">
-              <select
-                className={selectClass}
-                value={category}
-                onChange={(e) => setCategory(e.target.value)}
-                aria-label={ui("Icyiciro", "Category")}
-              >
-                <option value="all">{ui("Ibyiciro byose", "All categories")}</option>
-                {categories.map((c) => (
-                  <option key={c} value={c}>
-                    {c}
-                  </option>
-                ))}
-              </select>
-              <select
-                className={selectClass}
-                value={sort}
-                onChange={(e) => setSort(e.target.value as InventorySort)}
-                aria-label={ui("Gutondeka", "Sort")}
-              >
-                <option value="recent">{ui("Bishya mbere", "Newest first")}</option>
-                <option value="name">{ui("Izina (A–Z)", "Name (A–Z)")}</option>
-                <option value="stock">{ui("Bike mbere", "Lowest stock first")}</option>
-                <option value="value">{ui("Agaciro kanini mbere", "Highest value first")}</option>
-              </select>
-            </div>
-            <div className="flex min-h-6 items-center justify-between gap-2 px-1">
-              <p className="sella-overline" aria-live="polite">
-                {filtersActive
-                  ? ui(
-                      `${filteredItems.length.toLocaleString("en-US")} kuri ${items.length.toLocaleString("en-US")}`,
-                      `${filteredItems.length.toLocaleString("en-US")} of ${items.length.toLocaleString("en-US")}`
-                    )
-                  : ui(`Ibicuruzwa ${items.length.toLocaleString("en-US")}`, `${items.length.toLocaleString("en-US")} products`)}
-              </p>
-              {filtersActive && (
-                <button
-                  type="button"
-                  className="min-h-9 px-1 text-xs font-semibold text-primary"
-                  onClick={() => {
-                    setSearchQuery("");
-                    setStatus("all");
-                    setCategory("all");
-                  }}
-                >
-                  {ui("Kuraho filters", "Clear filters")}
+                  <X size={15} />
                 </button>
               )}
             </div>
           </section>
         )}
 
-        {/* Product list */}
-        <section aria-label={ui("Ibicuruzwa", "Products")}>
+        <section className="sella-inv-list-section" aria-label={ui("Ibicuruzwa", "Products")}>
+          {items.length > 0 && (
+            <div className="flex items-center justify-between gap-2">
+              {/* Category reads as a heading; tapping it opens the native picker. */}
+              <div className="flex min-w-0 items-center gap-2">
+                <label className="relative flex min-h-11 min-w-0 items-center gap-1 text-[13px] font-medium text-muted-foreground">
+                  <span className="truncate">{category === "all" ? ui("Ibyiciro byose", "All categories") : category}</span>
+                  <ChevronDown size={14} className="shrink-0" aria-hidden="true" />
+                  <select
+                    className="absolute inset-0 cursor-pointer opacity-0"
+                    value={category}
+                    onChange={(e) => setCategory(e.target.value)}
+                    aria-label={ui("Icyiciro", "Category")}
+                  >
+                    <option value="all">{ui("Ibyiciro byose", "All categories")}</option>
+                    {categories.map((c) => (
+                      <option key={c} value={c}>
+                        {c}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                {status !== "all" && (
+                  <button
+                    type="button"
+                    onClick={() => setStatus("all")}
+                    className="sella-inv-pill is-active shrink-0 !h-7 !px-2.5 !text-xs"
+                    aria-label={ui(`Kuraho filter: ${statusFilterLabel[status]}`, `Clear filter: ${statusFilterLabel[status]}`)}
+                  >
+                    {statusFilterLabel[status]}
+                    <X size={12} strokeWidth={2.4} aria-hidden="true" />
+                  </button>
+                )}
+              </div>
+              <div className="flex shrink-0 items-center gap-1">
+                <span className="text-xs tabular-nums text-muted-foreground" aria-live="polite">
+                  {filtersActive
+                    ? `${filteredItems.length.toLocaleString("en-US")} / ${items.length.toLocaleString("en-US")}`
+                    : ""}
+                </span>
+                <label
+                  className="relative flex h-11 w-11 items-center justify-center rounded-full text-muted-foreground hover:bg-muted"
+                  title={ui("Gutondeka", "Sort")}
+                >
+                  <ArrowDownUp size={17} strokeWidth={1.8} aria-hidden="true" className={sort !== "recent" ? "text-primary" : undefined} />
+                  <select
+                    className="absolute inset-0 cursor-pointer opacity-0"
+                    value={sort}
+                    onChange={(e) => setSort(e.target.value as InventorySort)}
+                    aria-label={ui("Gutondeka", "Sort")}
+                  >
+                    <option value="recent">{ui("Bishya mbere", "Newest first")}</option>
+                    <option value="name">{ui("Izina (A–Z)", "Name (A–Z)")}</option>
+                    <option value="stock">{ui("Bike mbere", "Lowest stock first")}</option>
+                    <option value="value">{ui("Agaciro kanini mbere", "Highest value first")}</option>
+                  </select>
+                </label>
+              </div>
+            </div>
+          )}
+
           {isLoading && items.length === 0 ? (
             <ListPageSkeleton rows={6} />
           ) : filteredItems.length === 0 ? (
@@ -556,12 +423,20 @@ const InventoryPage: React.FC = () => {
                   ? ui("Hindura filter cyangwa ibyo washakishije.", "Change the filter or search.")
                   : ui("Ongeraho ibicuruzwa cyangwa kuzana CSV/Excel.", "Add items or import a CSV/Excel file.")
               }
-              actionLabel={filtersActive ? undefined : ui("Ongeraho ikintu", "Add an item")}
-              onAction={filtersActive ? undefined : openNew}
+              actionLabel={filtersActive ? ui("Kuraho filters", "Clear filters") : ui("Ongeraho ikintu", "Add an item")}
+              onAction={
+                filtersActive
+                  ? () => {
+                      setSearchQuery("");
+                      setStatus("all");
+                      setCategory("all");
+                    }
+                  : openNew
+              }
             />
           ) : (
             <>
-              <ul className="sella-list-card divide-y divide-border/70">
+              <ul className="sella-inv-list">
                 {filteredItems.slice(0, visibleLimit).map((item) => {
                   const pastel = pastelForName(item.item_name);
                   const s = stockStatus(item);
@@ -571,54 +446,48 @@ const InventoryPage: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => openItem(item)}
-                        className="flex min-h-16 w-full items-center gap-3 px-3 py-2.5 text-left transition-colors hover:bg-muted/50 active:bg-muted"
-                        aria-label={`${item.item_name}, ${statusLabel(s)}, ${fmtQty(item.quantity)} ${unit}`}
+                        className="sella-inv-row-btn"
+                        aria-label={`${item.item_name}, ${stockStatusLabel(s)}, ${fmtQty(item.quantity)} ${unit}`}
                       >
                         <span
-                          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-sm font-semibold"
+                          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-[13px] font-semibold"
                           style={{ background: pastel.bg, color: pastel.fg }}
                           aria-hidden="true"
                         >
                           {item.item_name.trim().slice(0, 1).toUpperCase() || "?"}
                         </span>
                         <span className="min-w-0 flex-1">
-                          <span className="block truncate text-[15px] font-medium leading-snug text-foreground">
-                            {item.item_name}
+                          <span className="flex min-w-0 items-center gap-1.5">
+                            <span className="truncate text-[15px] font-medium leading-5 text-foreground">{item.item_name}</span>
+                            {s !== "ok" && <span className={cn("sella-inv-badge", `is-${s}`)}>{stockStatusLabel(s)}</span>}
                           </span>
-                          <span className="block truncate text-xs text-muted-foreground tabular-nums">
-                            {[formatCurrency(item.selling_price), item.category?.trim(), item.variant_label]
-                              .filter(Boolean)
-                              .join(" · ")}
+                          <span className="mt-0.5 block truncate text-[13px] leading-[18px] text-muted-foreground">
+                            <span className="tabular-nums">{Math.round(item.selling_price).toLocaleString("en-US")} FRW</span>
+                            {item.category?.trim() ? ` · ${item.category.trim()}` : ""}
+                            {item.variant_label ? ` · ${item.variant_label}` : ""}
                           </span>
                         </span>
-                        <span className="shrink-0 text-right">
-                          <span className={cn("block text-base font-semibold leading-tight tabular-nums", STATUS_STYLE[s].text)}>
-                            {fmtQty(item.quantity)}
-                            {unit && <span className="ml-0.5 text-xs font-medium text-muted-foreground">{unit}</span>}
-                          </span>
-                          {s !== "ok" && (
-                            <span className={cn("mt-0.5 flex items-center justify-end gap-1 text-[11px] font-medium", STATUS_STYLE[s].text)}>
-                              <span className={cn("h-1.5 w-1.5 rounded-full", STATUS_STYLE[s].dot)} aria-hidden="true" />
-                              {statusLabel(s)}
-                            </span>
+                        <span
+                          className={cn(
+                            "w-16 shrink-0 text-right text-[15px] font-semibold tabular-nums",
+                            s === "out" ? "text-red-600 dark:text-red-400" : s === "low" ? "text-amber-700 dark:text-amber-400" : "text-foreground"
                           )}
+                        >
+                          {fmtQty(item.quantity)}
+                          {unit && <span className="ml-0.5 text-[11px] font-normal text-muted-foreground">{unit}</span>}
                         </span>
-                        <ChevronRight size={16} className="shrink-0 text-muted-foreground/60" aria-hidden="true" />
+                        <ChevronRight size={16} strokeWidth={1.8} className="shrink-0 text-muted-foreground/50" aria-hidden="true" />
                       </button>
                     </li>
                   );
                 })}
               </ul>
               {hasMore && (
-                <div ref={sentinelRef} className="flex justify-center pt-3">
-                  <button
-                    type="button"
-                    onClick={() => setVisibleLimit((n) => n + PAGE)}
-                    className="min-h-11 rounded-xl border border-border bg-card px-5 text-xs font-semibold text-foreground hover:bg-muted/50"
-                  >
+                <div ref={sentinelRef} className="flex justify-center pt-2">
+                  <button type="button" onClick={() => setVisibleLimit((n) => n + PAGE)} className="min-h-11 px-4 text-[13px] font-medium text-primary">
                     {ui(
-                      `Erekana ibindi (${(filteredItems.length - visibleLimit).toLocaleString("en-US")} bisigaye)`,
-                      `Show more (${(filteredItems.length - visibleLimit).toLocaleString("en-US")} remaining)`
+                      `Erekana ibindi · ${(filteredItems.length - visibleLimit).toLocaleString("en-US")}`,
+                      `Show more · ${(filteredItems.length - visibleLimit).toLocaleString("en-US")}`
                     )}
                   </button>
                 </div>
@@ -631,306 +500,28 @@ const InventoryPage: React.FC = () => {
           <button
             type="button"
             onClick={() => navigate("/import-inventory")}
-            className="sella-list-card flex w-full items-center gap-3 border-dashed px-4 py-3.5 text-left"
+            className="mx-auto flex min-h-11 items-center gap-2 px-3 text-[13px] font-medium text-muted-foreground hover:text-foreground"
           >
-            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10 text-primary">
-              <Upload size={18} aria-hidden="true" />
-            </span>
-            <span className="min-w-0">
-              <span className="block text-sm font-semibold text-foreground">{ui("Kuzana CSV / Excel", "Import CSV / Excel")}</span>
-              <span className="block text-xs text-muted-foreground">{ui("Ibicuruzwa byinshi icyarimwe", "Many products at once")}</span>
-            </span>
+            <Upload size={15} strokeWidth={1.8} aria-hidden="true" />
+            {ui("Kuzana CSV / Excel", "Import CSV / Excel")}
           </button>
         )}
       </div>
 
-      {/* Product sheet: add a new product, or view / adjust / edit one. */}
+      {/* Product modal: details first, "Edit item" opens the form. Keyed so each product starts fresh. */}
       {sheet && (sheet === "new" || editingItem) && (
-        <div
-          className="fixed inset-0 z-[80] sella-overlay flex items-end sm:items-center justify-center p-0 sm:p-4"
-          onClick={(e) => {
-            if (e.target === e.currentTarget) closeSheet();
-          }}
-        >
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="inv-sheet-title"
-            className="sella-sheet-glass w-full sm:max-w-md max-h-[92dvh] rounded-t-3xl sm:rounded-3xl"
-            onKeyDown={(e) => {
-              if (e.key === "Escape") closeSheet();
-            }}
-          >
-            <div className="sella-sheet-top flex items-start justify-between gap-3 border-b border-border/70 px-4 pb-3">
-              <div className="min-w-0">
-                <h2 id="inv-sheet-title" className="sella-section-title truncate">
-                  {sheet === "new" ? ui("Igicuruzwa gishya", "New product") : editingItem!.item_name}
-                </h2>
-                <p className="text-xs text-muted-foreground">
-                  {sheet === "new"
-                    ? ui("Izina, umubare n'igiciro birakenewe", "Name, quantity and price are required")
-                    : ui(`Ubu hari ${fmtQty(editingItem!.quantity)} · ${statusLabel(stockStatus(editingItem!))}`, `${fmtQty(editingItem!.quantity)} in stock · ${statusLabel(stockStatus(editingItem!))}`)}
-                </p>
-              </div>
-              <button type="button" onClick={closeSheet} className="sella-modal-close sella-btn-glass" aria-label={ui("Funga", "Close")}>
-                <X size={16} />
-              </button>
-            </div>
-
-            <form
-              id="inv-sheet-form"
-              className="flex-1 space-y-4 overflow-y-auto overscroll-contain px-4 py-4"
-              onSubmit={(e) => {
-                e.preventDefault();
-                void handleSave();
-              }}
-              noValidate
-            >
-              <div>
-                <label htmlFor="inv-name" className={labelClass}>
-                  {ui("Izina", "Name")}
-                  <span className="ml-0.5 text-destructive" aria-hidden="true">*</span>
-                </label>
-                <Input
-                  id="inv-name"
-                  placeholder={ui("Urugero: Umuceri 10 kg", "e.g. Rice 10 kg")}
-                  value={draft.name}
-                  onChange={(e) => setField("name", e.target.value)}
-                  aria-invalid={errors.name || undefined}
-                  autoFocus={sheet === "new"}
-                  autoCapitalize="sentences"
-                  enterKeyHint="next"
-                />
-              </div>
-
-              {/* Stock: a stepper for quick counts plus direct typing. */}
-              <div>
-                <label htmlFor="inv-qty" className={labelClass}>
-                  {sheet === "new" ? ui("Umubare uhari", "Quantity in stock") : ui("Umubare uhari ubu", "Quantity in stock now")}
-                  <span className="ml-0.5 text-destructive" aria-hidden="true">*</span>
-                </label>
-                <div className="flex items-stretch gap-2">
-                  <button
-                    type="button"
-                    onClick={() => stepQuantity(-1)}
-                    className="flex h-11 w-12 shrink-0 items-center justify-center rounded-xl border border-input bg-background text-foreground active:bg-muted"
-                    aria-label={ui("Gabanya umwe", "Decrease by one")}
-                  >
-                    <Minus size={18} />
-                  </button>
-                  <Input
-                    id="inv-qty"
-                    inputMode="numeric"
-                    pattern="[0-9]*"
-                    className="text-center text-lg font-semibold tabular-nums"
-                    value={draft.quantity}
-                    onChange={(e) => setField("quantity", e.target.value)}
-                    aria-invalid={errors.quantity || undefined}
-                    aria-describedby="inv-qty-help"
-                    enterKeyHint="next"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => stepQuantity(1)}
-                    className="flex h-11 w-12 shrink-0 items-center justify-center rounded-xl border border-input bg-background text-foreground active:bg-muted"
-                    aria-label={ui("Ongeraho umwe", "Increase by one")}
-                  >
-                    <Plus size={18} />
-                  </button>
-                </div>
-                <p id="inv-qty-help" className={cn("mt-1 text-xs", errors.quantity ? "text-destructive" : "text-muted-foreground")}>
-                  {errors.quantity
-                    ? ui("Andika umubare wuzuye (0, 1, 2…)", "Enter a whole number (0, 1, 2…)")
-                    : originalQty != null && draftQty != null && draftQty !== originalQty
-                      ? ui(
-                          `Byari ${fmtQty(originalQty)} → ${draftQty > originalQty ? "+" : ""}${draftQty - originalQty}`,
-                          `Was ${fmtQty(originalQty)} → ${draftQty > originalQty ? "+" : ""}${draftQty - originalQty}`
-                        )
-                      : ui("Imibare yuzuye gusa", "Whole numbers only")}
-                </p>
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label htmlFor="inv-unit" className={labelClass}>
-                    {ui("Igipimo", "Unit")}
-                  </label>
-                  <select id="inv-unit" className={selectClass} value={draft.unit} onChange={(e) => setField("unit", e.target.value)}>
-                    {INVENTORY_UNITS.map((u) => (
-                      <option key={u.value} value={u.value}>
-                        {ui(u.labelRw, u.labelEn)}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <div>
-                  <label htmlFor="inv-min" className={labelClass}>
-                    {ui("Menyesha iyo bisigaye", "Alert at or below")}
-                  </label>
-                  <Input
-                    id="inv-min"
-                    inputMode="numeric"
-                    pattern="[0-9]*"
-                    placeholder={String(DEFAULT_MIN_STOCK)}
-                    value={draft.minQuantity}
-                    onChange={(e) => setField("minQuantity", e.target.value)}
-                    aria-invalid={errors.minQuantity || undefined}
-                    enterKeyHint="next"
-                  />
-                </div>
-              </div>
-
-              <div className={cn("grid gap-3", isCashierMode && sheet !== "new" ? "grid-cols-1" : "grid-cols-2")}>
-                <div>
-                  <label htmlFor="inv-sell" className={labelClass}>
-                    {ui("Igiciro cyo kugurisha", "Selling price")}
-                    <span className="ml-0.5 text-destructive" aria-hidden="true">*</span>
-                  </label>
-                  <Input
-                    id="inv-sell"
-                    inputMode="decimal"
-                    placeholder="FRW"
-                    value={draft.sellingPrice}
-                    onChange={(e) => setField("sellingPrice", e.target.value)}
-                    aria-invalid={errors.sellingPrice || undefined}
-                    enterKeyHint="next"
-                  />
-                </div>
-                {!(isCashierMode && sheet !== "new") && (
-                  <div>
-                    <label htmlFor="inv-cost" className={labelClass}>
-                      {ui("Igiciro cyo kurangura", "Cost price")}
-                      <span className="ml-0.5 text-destructive" aria-hidden="true">*</span>
-                    </label>
-                    <Input
-                      id="inv-cost"
-                      inputMode="decimal"
-                      placeholder="FRW"
-                      value={draft.costPrice}
-                      onChange={(e) => setField("costPrice", e.target.value)}
-                      aria-invalid={errors.costPrice || undefined}
-                      enterKeyHint="next"
-                    />
-                  </div>
-                )}
-              </div>
-
-              {showMargin && (
-                <div
-                  className={cn(
-                    "flex items-center justify-between rounded-xl border px-3 py-2.5 text-sm",
-                    unitMargin < 0
-                      ? "border-red-300/60 bg-red-500/10 text-red-700 dark:border-red-400/40 dark:text-red-300"
-                      : "border-emerald-200/60 bg-emerald-500/10 text-emerald-800 dark:border-emerald-400/30 dark:text-emerald-300"
-                  )}
-                  role={unitMargin < 0 ? "alert" : undefined}
-                >
-                  <span className="flex items-center gap-1.5">
-                    <TrendingUp size={14} className={unitMargin < 0 ? "rotate-180" : undefined} aria-hidden="true" />
-                    {unitMargin < 0 ? ui("Igihombo kuri kimwe", "Loss per item") : ui("Inyungu kuri kimwe", "Profit per item")}
-                  </span>
-                  <span className="font-semibold tabular-nums">{formatCurrency(unitMargin)}</span>
-                </div>
-              )}
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label htmlFor="inv-category" className={labelClass}>
-                    {ui("Icyiciro", "Category")}
-                  </label>
-                  <Input
-                    id="inv-category"
-                    list="inv-category-options"
-                    placeholder={ui("Irangi, ibiribwa…", "Paint, grocery…")}
-                    value={draft.category}
-                    onChange={(e) => setField("category", e.target.value)}
-                    enterKeyHint="next"
-                  />
-                  <datalist id="inv-category-options">
-                    {categories.map((c) => (
-                      <option key={c} value={c} />
-                    ))}
-                  </datalist>
-                </div>
-                <div>
-                  <label htmlFor="inv-barcode" className={labelClass}>
-                    {ui("Barikode", "Barcode")}
-                  </label>
-                  <Input
-                    id="inv-barcode"
-                    placeholder={ui("Sikana cyangwa wandike", "Scan or type")}
-                    value={draft.barcode}
-                    onChange={(e) => setField("barcode", e.target.value)}
-                    enterKeyHint={sheet === "new" ? "next" : "done"}
-                  />
-                </div>
-              </div>
-
-              {sheet === "new" && (
-                <details className="group rounded-xl border border-border/70 px-3 py-2">
-                  <summary className="flex min-h-9 cursor-pointer list-none items-center justify-between text-sm font-medium text-foreground">
-                    {ui("Ibindi (si ngombwa)", "More details (optional)")}
-                    <ChevronRight size={16} className="text-muted-foreground transition-transform group-open:rotate-90" aria-hidden="true" />
-                  </summary>
-                  <div className="mt-2 grid grid-cols-2 gap-3 pb-1">
-                    <div>
-                      <label htmlFor="inv-sku" className={labelClass}>SKU</label>
-                      <Input id="inv-sku" placeholder="CEM-50" value={draft.sku} onChange={(e) => setField("sku", e.target.value)} />
-                    </div>
-                    <div>
-                      <label htmlFor="inv-variant" className={labelClass}>
-                        {ui("Ingano / ibara", "Size / colour")}
-                      </label>
-                      <Input
-                        id="inv-variant"
-                        placeholder={ui("10 kg, XL", "50 kg, XL")}
-                        value={draft.variant}
-                        onChange={(e) => setField("variant", e.target.value)}
-                      />
-                    </div>
-                    <div className="col-span-2">
-                      <label htmlFor="inv-minorder" className={labelClass}>
-                        {ui("Umubare muto wo kuranguza", "Minimum wholesale order")}
-                      </label>
-                      <Input
-                        id="inv-minorder"
-                        inputMode="numeric"
-                        pattern="[0-9]*"
-                        value={draft.minOrder}
-                        onChange={(e) => setField("minOrder", e.target.value)}
-                        aria-invalid={errors.minOrder || undefined}
-                      />
-                    </div>
-                  </div>
-                </details>
-              )}
-            </form>
-
-            <div className="flex gap-2 border-t border-border/70 p-4 pb-[max(1rem,var(--sella-safe-bottom))]">
-              {editingItem && !isCashierMode && canWrite && (
-                <button
-                  type="button"
-                  onClick={() => void handleDelete(editingItem)}
-                  className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-red-500/10 text-red-600 active:scale-95 dark:text-red-400"
-                  aria-label={ui(`Siba ${editingItem.item_name}`, `Delete ${editingItem.item_name}`)}
-                >
-                  <Trash2 size={17} />
-                </button>
-              )}
-              <button type="button" onClick={closeSheet} className="sella-btn-glass h-11 flex-1 rounded-xl text-sm">
-                {ui("Bireke", "Cancel")}
-              </button>
-              <button
-                type="submit"
-                form="inv-sheet-form"
-                disabled={saving || !canWrite}
-                className="sella-btn-glass-solid h-11 flex-[1.4] rounded-xl text-sm disabled:opacity-50"
-              >
-                {saving ? "…" : sheet === "new" ? ui("Ongeraho", "Add") : ui("Bika", "Save")}
-              </button>
-            </div>
-          </div>
-        </div>
+        <ProductModal
+          key={sheet}
+          item={sheet === "new" ? null : editingItem}
+          categories={categories}
+          hideCost={isCashierMode}
+          canWrite={canWrite}
+          canDelete={canWrite && !isCashierMode}
+          onClose={closeSheet}
+          onCreate={handleCreate}
+          onUpdate={handleUpdate}
+          onDelete={(item) => void handleDelete(item)}
+        />
       )}
     </div>
   );

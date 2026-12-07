@@ -476,3 +476,51 @@ Logic is in `src/lib/inventoryView.ts` with 7 tests (status, summary, search, fi
 Measured in Chromium (Vite dev server, 375 px) with 5,000 products in a local shop: reading inventory from IndexedDB 33 ms; search keystroke to painted rows 14–34 ms; 80 rows rendered, the next 80 load as the list end scrolls into view; JS heap 24 MB; no horizontal overflow at 320 px. Cold reload to first row was 3.3 s on the unbundled dev server — not measured on a production build or a phone. Edit flow verified: 2.5 rejected and nothing saved, +2 saved 51, stock value and cost totals moved by exactly 2 × price.
 
 Not verified: 10,000 products in the browser (seeding through the real data layer runs at ~38 items/s; 10,000 is covered by the unit timing test), Supabase cloud mode with large inventories, real devices.
+
+## 14. Round 5 — Inventory visual polish (8 December 2026)
+
+Inventory only, modelled on the owner's reference (plain white surface, two figures, quiet list). Styles are scoped to `.sella-inv-*` in `index.css`; no shared component was changed.
+
+- No cards: white page (light mode), header without a bottom border, hairline row separators inset past the avatar.
+- Summary is two plain figures — Products (with units in stock) and Stock value (with profit and margin; cashier mode shows neither). 20 px figures with a smaller "FRW"; a 27,006,396,750 FRW total fits at 375 px without clipping. The reference's trend percentages were not copied: Sella has no data behind them.
+- One row of soft status pills (All · Low · Out · Slow, with counts); 32 px pills with a 44 px tap area; the row fades at the edge instead of cutting off.
+- Category reads as a small "All categories ▾" heading (native picker underneath); sort is a single icon (native picker underneath).
+- Rows: round pastel initial, 15 px name with a small Low / Out tag beside it (as in the reference), 13 px price · category, quantity right-aligned in a fixed 64 px column.
+- Product sheet grouped into Stock / Pricing / Details with 13 px labels, soft-filled 44 px fields, a single margin line instead of a coloured box, quiet Cancel and a trash icon instead of a red block. Name moves to the top when adding.
+- Desktop: the same layout in a centred 52 rem column.
+
+Checked in Chromium at 375 px (light and dark), 1280 px desktop; sheet checked in light and dark. `npm run verify` passes (377 tests).
+
+## 15. Round 6 — glass system, product modal, summary cards (8 December 2026)
+
+Supersedes parts of Round 5: the white Inventory page and the pill row are gone; Inventory now uses the shared glass surfaces and summary cards.
+
+**Design system** (`src/index.css`, "SELLA GLASS SYSTEM" block; `src/components/ui/stat-card.tsx`)
+- Glass tokens (`--g-*`) with three strengths: soft (cards, lists, stat cards — no `backdrop-filter`, so long lists stay cheap), bar (header, tab bar), strong (modals, popups, sheets — 28 px blur). Without `backdrop-filter` support the surfaces become opaque.
+- Overlays dim and blur what is behind them (10 px). Ambient blue wash behind the app shell; no text is blurred.
+- Tab bar: floating liquid-glass dock with a sliding selection indicator, a soft blur scrim under it so list content fades rather than collides, hidden while the keyboard is open. Desktop sidebar and top bar use the same hairline.
+- `StatCard` / `StatGrid`: one card for every summary figure. Long figures step down a size instead of truncating; sub-lines wrap to two lines; on phones the alert cards use a tone dot instead of an icon tile so labels fit at 320 px.
+- Reduced motion: tab indicator, modal and view-swap animations are disabled under `prefers-reduced-motion` (CSS rules; not emulated in a browser).
+
+**Inventory product modal** (`src/components/inventory/ProductModal.tsx`, rules in `src/lib/productDraft.ts`)
+- Tapping a product opens a centred glass modal with only real values: name, stock status, category, remaining quantity, selling price, description (if any), barcode (if any), date added. No empty rows.
+- "Edit item" slides to a separate form: Basics (name, description, category, unit) · Pricing (selling, cost, profit per item) · Stock (quantity, low-stock alert level) · Codes & more (barcode, SKU, size/colour, brand, supplier, minimum wholesale order). Save returns to the info view, which re-renders from the saved item.
+- Cancel, Escape, back and backdrop tap ask "Discard your changes?" when the form is dirty; a tap that starts inside the panel never closes it. Focus moves into the dialog, Tab stays inside it, and focus returns to the row on close.
+- Sella has no expiry-date field and no separate stock-adjustment screen, so neither was invented; quantity stays editable in the form, with the safeguards below.
+
+| # | Bug | Fix |
+|---|---|---|
+| N34 | **Editing a price could overwrite stock.** The edit form always sent the quantity it had loaded; a sale made while the form was open was silently undone | Edits send only changed fields (`buildUpdatePatch`); a price edit never touches quantity. Verified: stock moved 2 → 1 underneath an open form, price saved, stock stayed 1 |
+| N35 | Changing quantity while stock moved elsewhere set a stale absolute value | Save is blocked once with "Stock changed while you were editing: it is now X"; the hint re-bases to "Was X → +n"; a second Save is deliberate |
+| N36 | SKU, size/colour, brand, supplier, description and minimum order could only be set when adding a product | All editable in the edit form (cloud update still checks SKU/barcode uniqueness) |
+| N37 | **Debts: the "customers" count beside the total was the loaded page** (max 50, and filtered by search) while the total was the whole ledger | `summarizeOpenDebts` counts every open debt, distinct customers (same phone counts once) and overdue amount/count by Kigali calendar day |
+| N38 | Two "0 FRW" summary tiles above the "No debts" empty state | Debt summary shows only when something is owed |
+| N39 | Stock value 27,006,396,750 FRW truncated at 375 px; alert labels clipped at 320 px | Adaptive figure size, wider value column, tone dots on phones |
+
+**Summary cards** (real figures only): Inventory (Products, Stock value with profit · margin or "At selling price" in cashier mode, then Low / Out / Slow as tap-to-filter cards with an active-filter chip), Dashboard (Unpaid, Customers), Debts (Total debt with customers · debts, Overdue), Sales (Total sales, Received, Unpaid; three across when the column is wide — a container query, because the page is capped at 480 px on tablets). Staff already shows "N staff · M active" in its header, so no cards were added there.
+
+**Tests:** `product-draft.test.ts` (9: only changed fields sent, price edit omits quantity, cashier mode never sends cost, text clean-up, validation), `debt-summary.test.ts` (2: ledger-wide counts, same person once, Kigali-day overdue). `npm run verify` passes: 61 files, 388 tests, production build.
+
+**Browser checks** (Chromium, Vite dev server, local test shop with 5,000 products): 24 in-app routes at 320, 375, 768 and 1280 px — no horizontal overflow, no off-screen elements, no console errors, no clipped summary figures. Product modal: add (all fields persisted), view, edit, discard prompts (Cancel / Escape / backdrop), validation (blank name, −4 price, 2.5 quantity), cashier mode (cost, margin and delete hidden), delete (confirm, row removed), 320 × 640 (form scrolls, Save/Cancel stay visible), desktop, dark mode. Debts figures reconciled by hand with three seeded test debts (237,000 FRW, 2 customers, 118,500 FRW overdue).
+
+Not verified: real iPhone/Android devices (blur cost, keyboard with the centred modal), Supabase cloud mode, screen readers, reduced motion in an emulator. Three "Test …" debts remain in the local test shop (deleting them needs the owner PIN).
