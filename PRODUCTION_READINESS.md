@@ -456,3 +456,23 @@ Verified in Chromium at 375 px on a local shop with 1,204 customers: search "jea
 Not verified: real iOS/Android keyboards (needs a device or simulator run), VoiceOver/TalkBack.
 
 Noted for the owner: cloud staff PINs are hashed with bcrypt (cost 10, unique salt) in `pin_credentials`, not PBKDF2; the privacy policy says "PBKDF2-derived PIN". bcrypt is an accepted choice, but the policy wording should match.
+
+## 13. Round 4 — Inventory redesign (8 December 2026)
+
+| # | Finding | Fix |
+|---|---|---|
+| N25 | Each product was a ~150 px card with its own price grid and buttons; on a phone about four fit per screen | One list card with 64 px rows: initial, name, price · category, stock with unit and a status label only when low/out. Tap a row to open the product sheet |
+| N26 | "Low" counted out-of-stock items too; out of stock had no filter | `stockStatus` keeps Out and Low separate; summary tiles Low / Out / Slow are the filters, with counts |
+| N27 | 40+ categories became a long chip row next to the status chips | Category dropdown plus a Sort dropdown (newest, A–Z, lowest stock, highest value) and a "x of y" result line with Clear filters |
+| N28 | Edit sheet did not say which product it was editing, labels were not linked to fields, and the close button had no name | Product sheet titled with the product and its current stock; every field labelled; Escape and backdrop tap close it |
+| N29 | Editing quantity "2.5" silently saved 2 (column is `INTEGER`) | `parseWholeQuantity` rejects it with an inline message; stepper (− / +) and a "Was 49 → +2" change line |
+| N30 | No way to set the low-stock alert level outside a CSV import | "Alert at or below" field on add and edit (empty = default 3) |
+| N31 | **Cashier mode leaked cost prices**: the edit sheet showed and saved the cost price | In cashier mode the sheet hides cost, margin and delete, and never sends `cost_price` |
+| N32 | The page loaded inventory twice on every mount | One load, refreshed on `inventoryUpdated` |
+| N33 | Delete confirmation was Kinyarwanda-only and did not name the product | Bilingual, names the product; delete lives in the product sheet (owner mode only) |
+
+Logic is in `src/lib/inventoryView.ts` with 7 tests (status, summary, search, filters, sorting, parsing, 10,000-product timing).
+
+Measured in Chromium (Vite dev server, 375 px) with 5,000 products in a local shop: reading inventory from IndexedDB 33 ms; search keystroke to painted rows 14–34 ms; 80 rows rendered, the next 80 load as the list end scrolls into view; JS heap 24 MB; no horizontal overflow at 320 px. Cold reload to first row was 3.3 s on the unbundled dev server — not measured on a production build or a phone. Edit flow verified: 2.5 rejected and nothing saved, +2 saved 51, stock value and cost totals moved by exactly 2 × price.
+
+Not verified: 10,000 products in the browser (seeding through the real data layer runs at ~38 items/s; 10,000 is covered by the unit timing test), Supabase cloud mode with large inventories, real devices.

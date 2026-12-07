@@ -2488,3 +2488,10 @@ html.sella-keyboard-open .sella-overlay.fixed > .sella-sheet-glass {
 @media (prefers-reduced-motion: reduce) {
   .sella-overlay.fixed { transition: none; }
 }
+
+/* Inventory rows: let the browser skip layout/paint for rows far off screen,
+   so long lists (thousands of products) scroll smoothly. */
+.sella-inv-row {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 64px;
+}
