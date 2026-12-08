@@ -857,31 +857,37 @@ export function ReceiptPrinter({ data, brand = null, onShare, onPrinted, onPrint
               >
                 {askPhone ? (
                   <form
-                    className="mb-3 flex gap-2"
+                    className="mb-3"
                     onSubmit={(e) => {
                       e.preventDefault();
                       sendToDraft();
                     }}
                   >
-                    <input
-                      autoFocus
-                      type="tel"
-                      inputMode="tel"
-                      autoComplete="tel"
-                      enterKeyHint="send"
-                      placeholder={ui("Nimero y'umukiriya 07…", "Customer number 07…")}
-                      value={phoneDraft}
-                      onChange={(e) => setPhoneDraft(e.target.value)}
-                      className="h-12 min-w-0 flex-1 rounded-xl border border-white/20 bg-white/10 px-3.5 text-[16px] text-white outline-none placeholder:text-white/45 focus:ring-2 focus:ring-white/40"
-                    />
-                    <button
-                      type="submit"
-                      disabled={!normalizePhoneE164(phoneDraft)}
-                      className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#25D366] text-white disabled:opacity-40"
-                      aria-label={ui("Ohereza", "Send")}
-                    >
-                      <Send size={18} />
-                    </button>
+                    <label htmlFor="receipt-whatsapp-phone" className="mb-1.5 block text-xs font-medium text-white/80">
+                      {ui("Nimero ya WhatsApp y'umukiriya", "Customer's WhatsApp number")}
+                    </label>
+                    <div className="flex gap-2">
+                      <input
+                        id="receipt-whatsapp-phone"
+                        autoFocus
+                        type="tel"
+                        inputMode="tel"
+                        autoComplete="tel"
+                        enterKeyHint="send"
+                        placeholder="0788 123 456"
+                        value={phoneDraft}
+                        onChange={(e) => setPhoneDraft(e.target.value)}
+                        className="h-12 min-w-0 flex-1 rounded-xl border border-white/20 bg-white/10 px-3.5 text-[16px] text-white outline-none placeholder:text-white/45 focus:ring-2 focus:ring-white/40"
+                      />
+                      <button
+                        type="submit"
+                        disabled={!normalizePhoneE164(phoneDraft)}
+                        className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#25D366] text-white disabled:opacity-40"
+                        aria-label={ui("Ohereza", "Send")}
+                      >
+                        <Send size={18} />
+                      </button>
+                    </div>
                   </form>
                 ) : null}
 

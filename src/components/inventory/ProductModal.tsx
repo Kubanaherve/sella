@@ -326,7 +326,7 @@ export function ProductModal({
                   <Input
                     id="pm-name"
                     className={fieldClass}
-                    placeholder={ui("Urugero: Umuceri 10 kg", "e.g. Rice 10 kg")}
+                    placeholder={ui("Andika izina (urugero: Umuceri 10 kg)", "Enter product name (e.g. Rice 10 kg)")}
                     value={draft.name}
                     onChange={(e) => setField("name", e.target.value)}
                     aria-invalid={errors.name || undefined}
@@ -416,6 +416,7 @@ export function ProductModal({
                       pattern="[0-9]*"
                       className={cn(fieldClass, "text-center text-base font-semibold tabular-nums")}
                       value={draft.quantity}
+                      placeholder={ui("Andika umubare", "Enter quantity")}
                       onChange={(e) => setField("quantity", e.target.value)}
                       aria-invalid={errors.quantity || undefined}
                       aria-describedby="pm-qty-help"
@@ -468,7 +469,7 @@ export function ProductModal({
                     <Input
                       id="pm-barcode"
                       className={cn(fieldClass, "font-mono")}
-                      placeholder={ui("Sikana / andika", "Scan or type")}
+                      placeholder={ui("Sikana cyangwa andika barikode", "Scan or enter barcode")}
                       value={draft.barcode}
                       onChange={(e) => setField("barcode", e.target.value)}
                       autoCapitalize="off"
@@ -723,10 +724,11 @@ function PricingFields({
             id="pm-sell"
             inputMode="decimal"
             className={cn(fieldClass, "tabular-nums")}
-            placeholder="0"
+            placeholder={ui("Andika igiciro", "Enter selling price")}
             value={draft.sellingPrice}
             onChange={(e) => setField("sellingPrice", e.target.value)}
             aria-invalid={errors.sellingPrice || undefined}
+            aria-describedby={errors.sellingPrice ? "pm-price-error" : undefined}
             enterKeyHint="next"
           />
         </div>
@@ -739,17 +741,18 @@ function PricingFields({
               id="pm-cost"
               inputMode="decimal"
               className={cn(fieldClass, "tabular-nums")}
-              placeholder="0"
+              placeholder={ui("Andika igiciro", "Enter cost price")}
               value={draft.costPrice}
               onChange={(e) => setField("costPrice", e.target.value)}
               aria-invalid={errors.costPrice || undefined}
+              aria-describedby={errors.costPrice ? "pm-price-error" : undefined}
               enterKeyHint="next"
             />
           </div>
         )}
       </div>
       {(errors.sellingPrice || errors.costPrice) && (
-        <p className="text-xs text-destructive">{ui("Andika igiciro (0 cyangwa hejuru)", "Enter a price (0 or more)")}</p>
+        <p id="pm-price-error" role="alert" className="text-xs text-destructive">{ui("Andika igiciro (0 cyangwa hejuru)", "Enter a price (0 or more)")}</p>
       )}
       {showMargin && (
         <div role={unitMargin < 0 ? "alert" : undefined} className="rounded-xl bg-foreground/[0.035] px-3 py-2">

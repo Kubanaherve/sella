@@ -1,5 +1,6 @@
 import { Capacitor } from "@capacitor/core";
 import { getSupabase } from "@/integrations/supabase/client";
+import { parseEdgeError, type ParsedEdgeError } from "@/lib/edgeError";
 import { getAnnualPriceRwf, getMonthlyPriceRwf } from "@/lib/entitlements";
 import type { ProductPlan } from "@/lib/planCatalog";
 
@@ -408,11 +409,40 @@ export async function confirmTestPayment(
   };
 }
 
-export async function deleteAccountRemote() {
+/** Message for a failed delete-account call, in the shop's language. */
+export function deleteAccountErrorMessage(parsed: ParsedEdgeError, rw: boolean): string {
+  const t = (kin: string, en: string) => (rw ? kin : en);
+  switch (parsed.status) {
+    case 400:
+    case 401:
+      return t("PIN siyo. Ongera ugerageze.", "Incorrect PIN. Try again.");
+    case 429: {
+      const minutes = Math.max(1, Math.ceil((parsed.retryAfterSeconds || 900) / 60));
+      return t(
+        `Wagerageje PIN inshuro nyinshi. Ongera ugerageze nyuma y'iminota ${minutes}.`,
+        `Too many PIN attempts. Try again in ${minutes} minutes.`
+      );
+    }
+    case 403:
+      return t("Konti z'abakozi zisibwa na nyiri ubucuruzi.", "Staff accounts are removed by the shop owner.");
+    case 409:
+      return t("Nta PIN iri kuri iyi konti. Banza usubize PIN.", "No PIN is set for this account. Reset your PIN first.");
+    default:
+      return t(
+        "Gusiba konti ntibyarangiye. Nta kindi cyasibwe; ongera ugerageze.",
+        "Account deletion did not finish. Please try again."
+      );
+  }
+}
+
+/** Delete the signed-in owner's account. The server re-checks the owner PIN. */
+export async function deleteAccountRemote(pin: string, rw: boolean) {
   const sb = getSupabase();
-  const { data, error } = await sb.functions.invoke("delete-account", { body: {} });
-  if (error) throw error;
-  if (data?.error) throw new Error(data.error);
+  const { data, error } = await sb.functions.invoke("delete-account", { body: { pin } });
+  if (error) throw new Error(deleteAccountErrorMessage(await parseEdgeError(error), rw));
+  if (data?.error || !data?.success) {
+    throw new Error(deleteAccountErrorMessage({ message: String(data?.error || "") }, rw));
+  }
   return data;
 }
 

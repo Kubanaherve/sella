@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { Field } from "@/components/ui/field";
 import { useNavigate } from "react-router-dom";
 import { cn } from "@/lib/utils";
 import { clientDisplayName, formatCurrency, formatDateRw, formatDateTime } from "@/lib/kinyarwanda";
@@ -447,16 +448,18 @@ const ReportsPage = () => {
           <p className="text-xs text-muted-foreground">
             {ui("Ibi bizasiba amateka ya raporo y'igurisha kugirango utangire bushya.", "This clears your sales report history so you can start fresh.")}
           </p>
-          <input
-            type="password"
-            inputMode="numeric"
-            maxLength={4}
-            autoComplete="off"
-            placeholder={ui("PIN y'umuyobozi", "Owner PIN")}
-            value={clearPin}
-            onChange={(e) => setClearPin(e.target.value.replace(/\D/g, "").slice(0, 4))}
-            className="sella-input-glass w-full rounded-xl px-3 py-2 text-sm"
-          />
+          <Field label={ui("PIN y'umuyobozi (imibare 4)", "Owner PIN (4 digits)")} required>
+            <input
+              type="password"
+              inputMode="numeric"
+              maxLength={4}
+              autoComplete="off"
+              placeholder={ui("Andika PIN", "Enter PIN")}
+              value={clearPin}
+              onChange={(e) => setClearPin(e.target.value.replace(/\D/g, "").slice(0, 4))}
+              className="sella-input-glass w-full rounded-xl px-3 py-2 text-sm"
+            />
+          </Field>
           <div className="flex gap-2">
             <Button
               onClick={handleClearSalesReportHistory}

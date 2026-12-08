@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Trash2 } from "lucide-react";
 import { Input } from "@/components/ui/input";
+import { Field } from "@/components/ui/field";
 import { ProLockCard } from "@/components/pro/ProLockCard";
 import { useEbmPrefs } from "@/hooks/useEbmPrefs";
 import { useAppLanguage } from "@/i18n/useAppLanguage";
@@ -116,24 +117,30 @@ export function EbmSettingsEditor() {
           </ul>
         )}
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-          <Input
-            value={name}
-            maxLength={60}
-            placeholder={ui("Izina", "Name")}
-            onChange={(e) => setName(e.target.value)}
-          />
-          <Input
-            value={phone}
-            inputMode="tel"
-            placeholder={ui("Telefone", "Phone")}
-            onChange={(e) => setPhone(e.target.value)}
-          />
-          <Input
-            value={tin}
-            inputMode="numeric"
-            placeholder="TIN (9)"
-            onChange={(e) => setTin(cleanTin(e.target.value))}
-          />
+          <Field label={ui("Izina ry'umuguzi", "Buyer name")}>
+            <Input
+              value={name}
+              maxLength={60}
+              placeholder={ui("Andika izina ry'umuguzi", "Enter buyer's name")}
+              onChange={(e) => setName(e.target.value)}
+            />
+          </Field>
+          <Field label={ui("Telefone", "Phone")}>
+            <Input
+              value={phone}
+              inputMode="tel"
+              placeholder="0788 123 456"
+              onChange={(e) => setPhone(e.target.value)}
+            />
+          </Field>
+          <Field label={ui("TIN (imibare 9)", "TIN (9 digits)")}>
+            <Input
+              value={tin}
+              inputMode="numeric"
+              placeholder="123456789"
+              onChange={(e) => setTin(cleanTin(e.target.value))}
+            />
+          </Field>
         </div>
         <button
           type="button"

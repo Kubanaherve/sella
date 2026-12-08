@@ -3,6 +3,8 @@ import { createPortal } from "react-dom";
 import { Check, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Field } from "@/components/ui/field";
+import { ui } from "@/lib/uiLang";
 import {
   AmexLogo,
   MastercardLogo,
@@ -252,68 +254,76 @@ export default function CardCheckoutModal({
 
         {/* Compact fields under card (still inside popup only) */}
         <div className="relative z-10 space-y-2.5">
-          <Input
-            inputMode="numeric"
-            autoComplete="cc-number"
-            placeholder="Card number"
-            className="input-glow font-mono tracking-wider h-11"
-            value={formatCardNumber(card.number, brand)}
-            onFocus={() => setFlipped(false)}
-            onChange={(e) => {
-              const max = brand === "amex" ? 15 : 16;
-              patch({
-                number: e.target.value.replace(/\D/g, "").slice(0, max),
-              });
-            }}
-          />
-          <Input
-            autoComplete="cc-name"
-            placeholder="Name on card"
-            className="input-glow uppercase h-11"
-            value={card.name}
-            onFocus={() => setFlipped(false)}
-            onChange={(e) => patch({ name: e.target.value.slice(0, 40) })}
-          />
-          <div className="grid grid-cols-2 gap-2.5">
+          <Field label={ui("Nimero y'ikarita", "Card number")} required>
             <Input
               inputMode="numeric"
-              autoComplete="cc-exp"
-              placeholder="MM/YY"
-              className="input-glow font-mono h-11"
-              value={
-                card.expiryMonth
-                  ? formatExpiry(
-                      `${card.expiryMonth}${card.expiryYear.slice(-2)}`
-                    )
-                  : ""
-              }
+              autoComplete="cc-number"
+              placeholder="1234 5678 9012 3456"
+              className="input-glow font-mono tracking-wider h-11"
+              value={formatCardNumber(card.number, brand)}
               onFocus={() => setFlipped(false)}
               onChange={(e) => {
-                const digits = e.target.value.replace(/\D/g, "").slice(0, 4);
+                const max = brand === "amex" ? 15 : 16;
                 patch({
-                  expiryMonth: digits.slice(0, 2),
-                  expiryYear: digits.slice(2, 4)
-                    ? `20${digits.slice(2, 4)}`
-                    : "",
+                  number: e.target.value.replace(/\D/g, "").slice(0, max),
                 });
               }}
             />
+          </Field>
+          <Field label={ui("Izina riri ku ikarita", "Name on card")} required>
             <Input
-              inputMode="numeric"
-              autoComplete="cc-csc"
-              placeholder={brand === "amex" ? "CVC (4)" : "CVC"}
-              className="input-glow font-mono tracking-[0.3em] h-11"
-              value={card.cvv}
-              onFocus={() => setFlipped(true)}
-              onBlur={() => setFlipped(false)}
-              onChange={(e) =>
-                patch({
-                  cvv: e.target.value
-                    .replace(/\D/g, "")
-                    .slice(0, brand === "amex" ? 4 : 4),
-                })
-              }
+              autoComplete="cc-name"
+              placeholder={ui("Izina riri ku ikarita", "Name as printed on the card")}
+              className="input-glow uppercase h-11"
+              value={card.name}
+              onFocus={() => setFlipped(false)}
+              onChange={(e) => patch({ name: e.target.value.slice(0, 40) })}
             />
+          </Field>
+          <div className="grid grid-cols-2 gap-2.5">
+            <Field label={ui("Itariki irangiriraho", "Expiry (MM/YY)")} required>
+              <Input
+                inputMode="numeric"
+                autoComplete="cc-exp"
+                placeholder="MM/YY"
+                className="input-glow font-mono h-11"
+                value={
+                  card.expiryMonth
+                    ? formatExpiry(
+                        `${card.expiryMonth}${card.expiryYear.slice(-2)}`
+                      )
+                    : ""
+                }
+                onFocus={() => setFlipped(false)}
+                onChange={(e) => {
+                  const digits = e.target.value.replace(/\D/g, "").slice(0, 4);
+                  patch({
+                    expiryMonth: digits.slice(0, 2),
+                    expiryYear: digits.slice(2, 4)
+                      ? `20${digits.slice(2, 4)}`
+                      : "",
+                  });
+                }}
+              />
+            </Field>
+            <Field label={ui("Kode y'umutekano (CVC)", "Security code (CVC)")} required>
+              <Input
+                inputMode="numeric"
+                autoComplete="cc-csc"
+                placeholder={brand === "amex" ? "1234" : "123"}
+                className="input-glow font-mono tracking-[0.3em] h-11"
+                value={card.cvv}
+                onFocus={() => setFlipped(true)}
+                onBlur={() => setFlipped(false)}
+                onChange={(e) =>
+                  patch({
+                    cvv: e.target.value
+                      .replace(/\D/g, "")
+                      .slice(0, brand === "amex" ? 4 : 4),
+                  })
+                }
+              />
+            </Field>
           </div>
           {error && <p className="text-xs text-destructive">{error}</p>}
         </div>

@@ -1,5 +1,9 @@
 import { getSessionProfile, verifyProfilePin } from "@/db/localApi";
 import { getSupabase, hasSupabaseConfig, isCloudMode } from "@/integrations/supabase/client";
+import { PinLockedError } from "@/lib/pinLockout";
+import { notify } from "@/lib/notify";
+
+const LOCKED_MESSAGE = "Wagerageje PIN inshuro nyinshi. Ongera ugerageze nyuma y'iminota 15.";
 
 const PIN_ERROR = "PIN y'umuyobozi sibyo";
 
@@ -13,7 +17,15 @@ export async function verifyOwnerPin(pin: string): Promise<boolean> {
 
   const localProfile = await getSessionProfile();
   if (localProfile?.pin_hash) {
-    return verifyProfilePin(localProfile.id, code);
+    try {
+      return await verifyProfilePin(localProfile.id, code);
+    } catch (err) {
+      if (err instanceof PinLockedError) {
+        notify.error(err.message);
+        return false;
+      }
+      throw err;
+    }
   }
 
   if (!isCloudMode() || !hasSupabaseConfig()) return false;
@@ -30,6 +42,8 @@ export async function verifyOwnerPin(pin: string): Promise<boolean> {
     p_pin: code,
   });
   if (pinError) return false;
+  // The server counts wrong PINs too (8 per 15 minutes) and answers "locked".
+  if (data === "locked") notify.error(LOCKED_MESSAGE);
   return data === "ok";
 }
 

@@ -131,6 +131,9 @@ export default function CustomerOrdersPage() {
           <div className="relative flex-1">
             <Search className="absolute left-3.5 top-3 text-muted-foreground" size={16} />
             <Input
+              type="search"
+              aria-label="Nimero ya komande (Order number)"
+              autoCapitalize="characters"
               value={searchKey}
               onChange={(e) => setSearchKey(e.target.value)}
               placeholder="Andika nimero ya komande (ORD-...)"

@@ -216,10 +216,10 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({ isOpen, onClose })
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <label className="text-muted-foreground block mb-1 font-medium">
+                    <label htmlFor="checkout-modal-customer-name" className="text-muted-foreground block mb-1 font-medium">
                       Amazina yose / Full Name *
                     </label>
-                    <Input
+                    <Input id="checkout-modal-customer-name"
                       value={customerName}
                       onChange={(e) => setCustomerName(e.target.value)}
                       placeholder="e.g. Jean Claude Munyaneza"
@@ -229,11 +229,11 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({ isOpen, onClose })
                   </div>
 
                   <div>
-                    <label className="text-muted-foreground block mb-1 font-medium flex items-center gap-1">
+                    <label htmlFor="checkout-modal-customer-phone" className="text-muted-foreground block mb-1 font-medium flex items-center gap-1">
                       <Phone size={12} />
                       Telefone (MTN cyangwa Airtel) *
                     </label>
-                    <Input
+                    <Input id="checkout-modal-customer-phone"
                       type="tel"
                       value={customerPhone}
                       onChange={(e) => setCustomerPhone(e.target.value)}
@@ -284,11 +284,11 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({ isOpen, onClose })
 
                 {deliveryType === "delivery" && (
                   <div className="pt-1">
-                    <label className="text-muted-foreground block mb-1 font-medium flex items-center gap-1">
+                    <label htmlFor="checkout-modal-delivery-address" className="text-muted-foreground block mb-1 font-medium flex items-center gap-1">
                       <MapPin size={12} />
                       Aderesi n'Aho Iduka Rizakugezaho *
                     </label>
-                    <Input
+                    <Input id="checkout-modal-delivery-address"
                       value={deliveryAddress}
                       onChange={(e) => setDeliveryAddress(e.target.value)}
                       placeholder="Akarere (e.g. Gasabo, Kicukiro), Umurenge, Inzu/Inzira"
@@ -332,10 +332,10 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({ isOpen, onClose })
 
               {/* Order Notes */}
               <div>
-                <label className="text-muted-foreground block mb-1 font-medium">
+                <label htmlFor="checkout-modal-notes" className="text-muted-foreground block mb-1 font-medium">
                   Ibyifuzo Byihariye / Special Order Notes
                 </label>
-                <Input
+                <Input id="checkout-modal-notes"
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
                   placeholder="Urugero: Muzantelefone mbere yo kuza, cyangwa ibara ryeru gusa"

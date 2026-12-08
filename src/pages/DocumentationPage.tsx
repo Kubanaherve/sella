@@ -307,6 +307,8 @@ export default function DocumentationPage() {
             <div className="relative">
               <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 dark:text-white/40" />
               <Input
+                type="search"
+                aria-label="Search the guide"
                 placeholder="Search guide..."
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}

@@ -274,13 +274,16 @@ export default function ImportInventoryPage() {
             </div>
 
             <div className="glass-card p-0 overflow-hidden divide-y">
-              {sheet.headers.map((header) => (
+              {sheet.headers.map((header, idx) => (
                 <div
                   key={header}
                   className="flex items-center gap-3 px-3 py-2.5"
                 >
-                  <p className="flex-1 text-sm font-medium truncate">{header}</p>
+                  <label htmlFor={`import-map-${idx}`} className="flex-1 text-sm font-medium truncate">
+                    {header}
+                  </label>
                   <select
+                    id={`import-map-${idx}`}
                     className="h-9 rounded-lg border border-border/80 dark:border-white/10 bg-white/70 dark:bg-white/10 text-foreground text-xs px-2 max-w-[48%] backdrop-blur-md"
                     value={mapping[header] || "skip"}
                     onChange={(e) =>

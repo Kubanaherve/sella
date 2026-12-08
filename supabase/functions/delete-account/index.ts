@@ -1,59 +1,68 @@
+/**
+ * Permanently delete the signed-in shop owner's account and business data.
+ *
+ * Requires the owner's PIN in the body (`{ pin }`), checked on the server with
+ * the owner-PIN lockout (8 tries / 15 min). Staff (cashier) logins are refused:
+ * the shop owner removes staff. Every delete is checked; the login is removed
+ * only after all data is gone, so a failure can be retried.
+ */
 import { corsHeaders, json } from "../_shared/cors.ts";
+import { ownerPinDeps } from "../_shared/pinAuth.ts";
 import { adminClient } from "../_shared/supabaseAdmin.ts";
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
+import { isStaffIdentity, ownerPinAttempt } from "../_shared/ownerPinGate.ts";
+import {
+  listAllPaths,
+  removeInBatches,
+  runDeletionSteps,
+  USER_SCOPED_TABLES,
+  type DeletionStep,
+} from "../_shared/accountDeletion.ts";
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
 
   try {
-    const authHeader = req.headers.get("Authorization") || "";
-    const supabaseUrl = Deno.env.get("SUPABASE_URL") || "";
-    const anon = Deno.env.get("SUPABASE_ANON_KEY") || "";
-    const userClient = createClient(supabaseUrl, anon, {
-      global: { headers: { Authorization: authHeader } },
-    });
-    const { data: userData } = await userClient.auth.getUser();
-    if (!userData.user) return json({ error: "Unauthorized" }, 401);
+    const jwt = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
+    if (!jwt) return json({ error: "Unauthorized" }, 401);
 
-    const userId = userData.user.id;
+    let body: Record<string, unknown> = {};
+    try {
+      body = await req.json();
+    } catch {
+      /* empty body: PIN check below fails */
+    }
+    const pin = String(body.pin ?? "").trim();
+    if (!/^\d{4}$/.test(pin)) return json({ error: "Enter your 4-digit PIN to delete the account" }, 400);
+
     const sb = adminClient();
+    const { data: userData, error: userErr } = await sb.auth.getUser(jwt);
+    if (userErr || !userData.user) return json({ error: "Unauthorized" }, 401);
+    const user = userData.user;
+    const userId = user.id;
 
-    const userScopedTables = [
-      "debt_items",
-      "payments",
-      "sales",
-      "debts",
-      "clients",
-      "inventory_items",
-      "app_settings",
-      "subscription_payments",
-      "user_subscriptions",
-      "devices",
-      "billing_notifications",
-      "sale_refunds",
-      "financial_audit_log",
-      "profiles",
-    ];
-
-    for (const table of userScopedTables) {
-      await sb.from(table).delete().eq("user_id", userId);
-    }
-
-    const { data: orderRows } = await sb
-      .from("marketplace_orders")
+    const { data: staffRow, error: staffErr } = await sb
+      .from("shop_staff")
       .select("id")
-      .eq("user_id", userId);
-    const orderIds = (orderRows || []).map((r) => r.id);
-    if (orderIds.length > 0) {
-      await sb.from("marketplace_order_items").delete().in("order_id", orderIds);
+      .eq("auth_user_id", userId)
+      .limit(1)
+      .maybeSingle();
+    if (staffErr) throw staffErr;
+    if (isStaffIdentity(user.app_metadata, Boolean(staffRow))) {
+      return json({ error: "Staff accounts are removed by the shop owner." }, 403);
     }
-    await sb.from("marketplace_orders").delete().eq("user_id", userId);
 
-    const { data: ownedStaff } = await sb
+    const gate = await ownerPinAttempt(userId, ownerPinDeps(sb, userId, pin));
+    if (!gate.ok) {
+      return json({ error: gate.error, retry_after_seconds: gate.retryAfterSeconds }, gate.status);
+    }
+
+    // Staff logins that belong to this shop (removed with it).
+    const { data: ownedStaff, error: ownedErr } = await sb
       .from("shop_staff")
       .select("auth_user_id")
       .eq("owner_id", userId);
+    if (ownedErr) throw ownedErr;
     const cashierAuthIds = [
       ...new Set(
         (ownedStaff || [])
@@ -61,33 +70,71 @@ Deno.serve(async (req) => {
           .filter((id): id is string => typeof id === "string" && id.length > 0 && id !== userId)
       ),
     ];
-    for (const cashierAuthId of cashierAuthIds) {
-      const { error: cashierDelErr } = await sb.auth.admin.deleteUser(cashierAuthId);
-      if (cashierDelErr) {
-        console.warn("cashier auth delete failed", cashierAuthId, cashierDelErr);
-      }
-    }
 
-    await sb.from("shop_staff").delete().eq("owner_id", userId);
+    const steps: DeletionStep[] = [
+      ...USER_SCOPED_TABLES.map((table) => ({
+        label: table,
+        run: () => sb.from(table).delete().eq("user_id", userId),
+      })),
+      {
+        label: "marketplace_orders",
+        run: async () => {
+          const { data, error } = await sb.from("marketplace_orders").select("id").eq("user_id", userId);
+          if (error) return { error };
+          const ids = (data || []).map((r) => r.id);
+          if (ids.length > 0) {
+            const items = await sb.from("marketplace_order_items").delete().in("order_id", ids);
+            if (items.error) return { error: items.error };
+          }
+          return sb.from("marketplace_orders").delete().eq("user_id", userId);
+        },
+      },
+      {
+        label: "receipts storage",
+        run: async () => {
+          const paths = await listAllPaths(userId, (offset, limit) =>
+            sb.storage.from("receipts").list(userId, { offset, limit })
+          );
+          return removeInBatches(paths, (batch) => sb.storage.from("receipts").remove(batch));
+        },
+      },
+      // An early migration gives every login a `workspaces` row whose foreign
+      // key blocks deleting the login (ON DELETE RESTRICT). Its child rows cascade.
+      ...[...cashierAuthIds, userId].map((id) => ({
+        label: `workspaces ${id === userId ? "owner" : "staff"}`,
+        run: () => sb.from("workspaces").delete().eq("owner_id", id),
+      })),
+      ...cashierAuthIds.map((id) => ({
+        label: "staff login",
+        run: () => sb.auth.admin.deleteUser(id),
+      })),
+      {
+        label: "shop_staff",
+        run: () => sb.from("shop_staff").delete().eq("owner_id", userId),
+      },
+      { label: "profiles", run: () => sb.from("profiles").delete().eq("user_id", userId) },
+    ];
 
-    // storage receipts
-    try {
-      const { data: files } = await sb.storage.from("receipts").list(userId);
-      if (files?.length) {
-        await sb.storage
-          .from("receipts")
-          .remove(files.map((f) => `${userId}/${f.name}`));
-      }
-    } catch (e) {
-      console.warn("receipt cleanup", e);
+    const result = await runDeletionSteps(steps);
+    if (!result.ok) {
+      return json(
+        {
+          error: "Deletion did not finish. Nothing more was removed after the failed step; please try again.",
+          failed_step: result.failed,
+        },
+        500
+      );
     }
 
     const { error: delErr } = await sb.auth.admin.deleteUser(userId);
-    if (delErr) throw delErr;
+    if (delErr) {
+      console.error("owner login delete failed", delErr);
+      return json({ error: "Your data was deleted but the login could not be removed. Please try again." }, 500);
+    }
 
     return json({ success: true, message: "Account and all data deleted" });
   } catch (e) {
-    console.error(e);
-    return json({ error: e instanceof Error ? e.message : "Delete failed" }, 500);
+    console.error("delete-account", e);
+    return json({ error: "Delete failed. Please try again." }, 500);
   }
 });

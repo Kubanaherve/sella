@@ -1,7 +1,8 @@
 import { db, newId, nowIso } from "@/db/localDb";
 import type { ShopStaff, StaffRole, StaffStatus } from "@/db/types";
 import { normalizePhoneE164 } from "@/lib/phone";
-import { hashPin, verifyPin } from "@/lib/pin";
+import { hashPin, needsRehash, verifyPin } from "@/lib/pin";
+import { guardedPinCheck } from "@/lib/pinLockout";
 import { getSupabase, hasSupabaseConfig, isCloudMode } from "@/integrations/supabase/client";
 
 export interface ShopInfo {
@@ -446,9 +447,13 @@ export async function staffLoginWithPin(input: {
     if (!staff.pin_hash) {
       throw new Error("PIN sibyo! Ongera ugerageze.");
     }
-    const valid = await verifyPin(cleanPin, staff.pin_hash);
+    const storedHash = staff.pin_hash;
+    const valid = await guardedPinCheck(`staff:${staff.id}`, () => verifyPin(cleanPin, storedHash));
     if (!valid) {
       throw new Error("PIN sibyo! Ongera ugerageze.");
+    }
+    if (needsRehash(storedHash)) {
+      await db.staff.update(staff.id, { pin_hash: await hashPin(cleanPin) });
     }
   }
 

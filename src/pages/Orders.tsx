@@ -116,7 +116,8 @@ export default function OrdersPage() {
           <div className="relative">
             <Search className="absolute left-3 top-2.5 text-muted-foreground" size={15} />
             <input
-              type="text"
+              type="search"
+              aria-label="Shakisha komande (Search orders)"
               placeholder="Shakisha nimero ya komande, izina, telefone..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}

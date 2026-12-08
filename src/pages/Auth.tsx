@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Field } from "@/components/ui/field";
 import { labels } from "@/lib/kinyarwanda";
 import { notify } from "@/lib/notify";
 import { Phone, Lock, Plus, X, Mail, Copy, CheckCircle2, Store, List, Package, TrendingUp, MessageCircle } from "lucide-react";
@@ -1046,12 +1047,18 @@ const AuthPage = () => {
           {t("Injira na telefone + PIN", "Sign in with phone + PIN")}
         </h1>
         <div className="w-full max-w-sm glass-card mt-6 space-y-3">
+          <label htmlFor="auth-login-phone" className="block text-xs font-medium text-muted-foreground">
+            {t("Numero ya telefone", "Phone number")}
+          </label>
           <div className="flex gap-2">
-            <div className="h-11 px-3 rounded-md bg-muted flex items-center text-sm font-medium">+250</div>
+            <div className="h-11 px-3 rounded-md bg-muted flex items-center text-sm font-medium" aria-hidden="true">+250</div>
             <Input
+              id="auth-login-phone"
+              type="tel"
+              autoComplete="tel-national"
               value={phoneLocal}
               onChange={(e) => setPhoneLocal(e.target.value.replace(/[^\d]/g, "").slice(0, 10))}
-              placeholder="78xxxxxxx"
+              placeholder="788 123 456"
               className="input-glow h-11"
               inputMode="tel"
             />
@@ -1172,15 +1179,17 @@ const AuthPage = () => {
                 )}
         </p>
         <div className="w-full max-w-sm glass-card mt-5 space-y-3">
-          <Input
-            value={emailOtp}
-            onChange={(e) => setEmailOtp(e.target.value.replace(/\D/g, "").slice(0, 6))}
-            placeholder="••••••"
-            className="input-glow h-12 text-center text-xl tracking-widest font-mono"
-            inputMode="numeric"
-            autoComplete="one-time-code"
-            autoFocus
-          />
+          <Field label={t("Kode y'imibare 6", "6-digit code")} required>
+            <Input
+              value={emailOtp}
+              onChange={(e) => setEmailOtp(e.target.value.replace(/\D/g, "").slice(0, 6))}
+              placeholder={t("Andika kode", "Enter code")}
+              className="input-glow h-12 text-center text-xl tracking-widest font-mono"
+              inputMode="numeric"
+              autoComplete="one-time-code"
+              autoFocus
+            />
+          </Field>
           <Button
             className="w-full btn-gold h-12"
             disabled={isLoading || emailOtp.length < 6}

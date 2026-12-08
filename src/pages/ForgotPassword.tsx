@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { BrandMark } from "@/components/BrandMark";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Field } from "@/components/ui/field";
 import { getSupabase, hasSupabaseConfig, isCloudMode } from "@/integrations/supabase/client";
 import { normalizePhoneE164 } from "@/lib/phone";
 import { isValidEmail, normalizeEmail } from "@/lib/shopIdentity";
@@ -191,30 +192,36 @@ const ForgotPasswordPage = () => {
                 </>
               )}
             </p>
-            <Input
-              value={otp}
-              onChange={(e) => setOtp(e.target.value.replace(/\D/g, "").slice(0, 6))}
-              placeholder={rw ? "Kode y'imibare 6" : "6-digit code"}
-              className="input-glow h-11 text-center tracking-widest font-mono"
-              inputMode="numeric"
-              autoComplete="one-time-code"
-            />
-            <Input
-              type="password"
-              value={newPin}
-              onChange={(e) => setNewPin(e.target.value.replace(/\D/g, "").slice(0, 4))}
-              placeholder={rw ? "PIN nshya (imibare 4)" : "New PIN (4 digits)"}
-              className="input-glow h-11"
-              inputMode="numeric"
-            />
-            <Input
-              type="password"
-              value={confirmPin}
-              onChange={(e) => setConfirmPin(e.target.value.replace(/\D/g, "").slice(0, 4))}
-              placeholder={rw ? "Emeza PIN nshya" : "Confirm new PIN"}
-              className="input-glow h-11"
-              inputMode="numeric"
-            />
+            <Field label={rw ? "Kode y'imibare 6" : "6-digit code"} required>
+              <Input
+                value={otp}
+                onChange={(e) => setOtp(e.target.value.replace(/\D/g, "").slice(0, 6))}
+                placeholder={rw ? "Andika kode" : "Enter code"}
+                className="input-glow h-11 text-center tracking-widest font-mono"
+                inputMode="numeric"
+                autoComplete="one-time-code"
+              />
+            </Field>
+            <Field label={rw ? "PIN nshya (imibare 4)" : "New PIN (4 digits)"} required>
+              <Input
+                type="password"
+                value={newPin}
+                onChange={(e) => setNewPin(e.target.value.replace(/\D/g, "").slice(0, 4))}
+                placeholder={rw ? "Andika PIN nshya" : "Enter new PIN"}
+                className="input-glow h-11"
+                inputMode="numeric"
+              />
+            </Field>
+            <Field label={rw ? "Emeza PIN nshya" : "Confirm new PIN"} required>
+              <Input
+                type="password"
+                value={confirmPin}
+                onChange={(e) => setConfirmPin(e.target.value.replace(/\D/g, "").slice(0, 4))}
+                placeholder={rw ? "Ongera wandike PIN" : "Re-enter new PIN"}
+                className="input-glow h-11"
+                inputMode="numeric"
+              />
+            </Field>
             <Button className="w-full btn-gold h-11" disabled={busy} onClick={() => void resetPin()}>
               {busy ? "…" : rw ? "Hindura PIN" : "Reset PIN"}
             </Button>
@@ -254,26 +261,35 @@ const ForgotPasswordPage = () => {
                   ? "Twohereza kode kuri imeyili y'iduka, maze ugahita ushyiraho PIN nshya y'imibare 4."
                   : "We send a code to the shop email, then you set a new 4-digit PIN."}
             </p>
+            <label htmlFor="forgot-pin-phone" className="block text-xs font-medium text-muted-foreground">
+              {rw ? "Numero ya telefone y'iduka" : "Shop phone number"}
+            </label>
             <div className="flex gap-2">
-              <div className="h-11 px-3 rounded-md bg-muted flex items-center text-sm font-medium">
+              <div className="h-11 px-3 rounded-md bg-muted flex items-center text-sm font-medium" aria-hidden="true">
                 +250
               </div>
               <Input
+                id="forgot-pin-phone"
+                type="tel"
+                autoComplete="tel-national"
                 value={phoneLocal}
                 onChange={(e) => setPhoneLocal(e.target.value.replace(/[^\d]/g, "").slice(0, 10))}
-                placeholder="78xxxxxxx"
+                placeholder="788 123 456"
                 className="input-glow h-11"
                 inputMode="tel"
               />
             </div>
             {!viaWhatsApp ? (
-              <Input
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder={rw ? "Imeyili y'iduka" : "Shop email"}
-                className="input-glow h-11"
-              />
+              <Field label={rw ? "Imeyili y'iduka" : "Shop email"} required>
+                <Input
+                  type="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="name@example.com"
+                  autoComplete="email"
+                  className="input-glow h-11"
+                />
+              </Field>
             ) : null}
             <Button className="w-full btn-gold h-11" disabled={busy} onClick={() => void sendOtp()}>
               {busy

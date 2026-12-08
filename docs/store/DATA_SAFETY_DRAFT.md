@@ -9,7 +9,7 @@ Line references below refer to the current repository. "Required" means the curr
 - The app can use either local mode or cloud mode. `VITE_DATA_MODE` defaults to `local`; cloud mode also requires Supabase configuration (`src/integrations/supabase/client.ts:3-16,20-36`). The submitted mobile build's values were not available in this repository review.
 - Local-first business records use Dexie/IndexedDB tables (`src/db/localDb.ts:18-31,33-69`). Cloud reads and writes go through Supabase (`src/db/cloudApi.ts:143-175,820-850,1019-1051`); cloud authentication is persisted in `localStorage` (`src/integrations/supabase/client.ts:26-34`).
 - No legal/privacy page is used as evidence in this draft.
-- The existing `/privacy` page (`src/pages/PrivacyPolicy.tsx`) includes legal-compliance, local-storage-encryption, and deletion-timing claims that this code review does not substantiate. The owner/legal reviewer must verify or revise those statements before publishing the page; they must not be copied into store declarations as evidence.
+- Update 8 Dec 2026: `/privacy` (`src/pages/PrivacyPolicy.tsx`) was rewritten from the code and no longer makes the unsupported compliance, encryption or 72-hour deletion claims; it still needs legal review (see `SECURITY_AND_STORE_AUDIT.md`, "Privacy"). It also discloses the public marketplace listing (A16), which these answers must include.
 - "Sharing" below distinguishes a service provider processing data for Sella from a user choosing to send a prepared message/file through another app. Which legal/store definition applies must be confirmed by the owner.
 
 ## Proposed Google Play Data Safety / Apple App Privacy inventory
@@ -33,7 +33,7 @@ Line references below refer to the current repository. "Required" means the curr
 - **Required/optional:** required if a person uses the cashier join/login flow; not required for owner-only use. A cashier's PIN is required in that flow (`src/lib/staff.ts:172-207`).
 - **Where:** cloud Auth/staff records in cloud mode; local IndexedDB fallback/local staff table (`src/lib/staff.ts:194-210,275-314`; `src/db/types.ts:284-302`).
 - **Sharing/processors:** Supabase is used for cloud identity. No external cashier-specific processor is evidenced.
-- **Retention/deletion evidence:** the owner account deletion function attempts to delete owned staff rows and linked cashier Auth users (`supabase/functions/delete-account/index.ts:53-71`); failures deleting cashier Auth users are logged and do not stop the loop (`:64-68`). A fixed retention period is not shown.
+- **Retention/deletion evidence:** the owner account deletion function attempts to delete owned staff rows and linked cashier Auth users (`supabase/functions/delete-account/index.ts:53-71`); since 8 Dec 2026 any failed step stops the deletion before the owner login is removed, so it can be retried (`supabase/functions/_shared/accountDeletion.ts`; not yet deployed). A fixed retention period is not shown.
 
 ### 3. Customer/marketplace contact and order information
 
@@ -73,7 +73,7 @@ Line references below refer to the current repository. "Required" means the curr
 - **Required/optional:** optional; user presses registration action and can deny permission (`src/pages/Notifications.tsx:68-73`; `src/services/pushNotifications.ts:26-30`).
 - **Where:** token and notification records are cloud data; push delivery uses FCM when configured. iOS APNs/FCM token/provider routing for the shipped build was not verified.
 - **Sharing/processors:** Supabase and conditionally Google Firebase Cloud Messaging; the edge function sends token, notification title/body and reminder metadata (`supabase/functions/subscription-expiry-reminders/index.ts:92-114`). Confirm production configuration and Google/Firebase terms.
-- **Retention/deletion evidence:** account deletion function attempts to delete `devices` and `billing_notifications` rows (`supabase/functions/delete-account/index.ts:22-41`). No token rotation/expiry schedule or notification-record retention period is established by the cited code.
+- **Retention/deletion evidence:** account deletion function deletes `devices` and `billing_notifications` rows (`USER_SCOPED_TABLES` in `supabase/functions/_shared/accountDeletion.ts`). No token rotation/expiry schedule or notification-record retention period is established by the cited code.
 
 ### 7. Analytics / telemetry
 
@@ -94,7 +94,7 @@ Line references below refer to the current repository. "Required" means the curr
 
 ## Account deletion and other retention gaps
 
-- The cloud delete function attempts to remove user-scoped business, billing, device, notification, audit and profile rows, marketplace orders/items, owned staff/Auth users, receipt files and the owner's Auth user (`supabase/functions/delete-account/index.ts:22-88`). It does not check every table-delete result; cashier deletion failures are only logged (`:39-41,64-68`). The code does not establish backup/log/provider retention or prove all data is erased.
+- The cloud delete function attempts to remove user-scoped business, billing, device, notification, audit and profile rows, marketplace orders/items, owned staff/Auth users, receipt files and the owner's Auth user (`supabase/functions/delete-account/index.ts:22-88`). Since 8 Dec 2026 it requires the owner PIN (server-side lockout after 8 wrong tries in 15 minutes), checks every step's result and stops before removing the owner login if any step fails, so a failed deletion can be retried (`supabase/functions/_shared/accountDeletion.ts`; not yet deployed). The code does not establish backup/log/provider retention or prove all data is erased.
 - The UI calls that function only after a PIN login returns an access token; otherwise it only changes local UI state after a delay and reports a request recorded (`src/pages/DeleteAccountRequest.tsx:35-65`). No server-side request insertion is shown on that fallback path. The screen's statement that data will be purged within 72 hours (`src/pages/DeleteAccountRequest.tsx:90-94`) is not supported by the code reviewed and is deliberately not treated as evidence.
 - Local logout is not data deletion: it clears session state, and soft logout keeps remembered accounts (`src/contexts/AuthContext.tsx:299-312`). Remembered phone/name/email/shop labels are stored in `localStorage` (`src/lib/rememberedAccounts.ts:3-15,52-89`). Cloud account switching clears some caches but explicitly preserves remembered accounts and does not wipe the local business DB (`src/lib/sessionIsolation.ts:5-17,19-59`).
 - Local and cloud reset helpers delete selected business tables, but not necessarily account/profile, remembered-account, outbox, or every cache record. Do not describe them as full account deletion (`src/db/localApi.ts:1173-1216`; `src/db/cloudApi.ts:1165-1191`).

@@ -193,10 +193,10 @@ export default function ReceiptSettingsPage() {
           </div>
         ))}
         <div className="sella-list-card p-3.5 sm:p-4 space-y-2">
-          <label className="text-sm font-medium text-muted-foreground">
+          <label htmlFor="receipt-settings-prefs" className="text-sm font-medium text-muted-foreground">
             {t("SETT-011")}
           </label>
-          <Input
+          <Input id="receipt-settings-prefs"
             value={prefs.thankYouMessage}
             onChange={(e) => setPrefs((p) => ({ ...p, thankYouMessage: e.target.value }))}
             onBlur={() => update({ thankYouMessage: prefs.thankYouMessage })}

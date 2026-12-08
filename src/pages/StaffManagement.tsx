@@ -519,8 +519,8 @@ export const StaffManagementPage: React.FC = () => {
 
             <form onSubmit={handleAddStaff} className="space-y-3.5">
               <div className="space-y-1">
-                <label className="text-xs font-semibold">{ui("Izina ry'Umukozi *", "Cashier name *")}</label>
-                <Input
+                <label htmlFor="staff-management-new-name" className="text-xs font-semibold">{ui("Izina ry'Umukozi *", "Cashier name *")}</label>
+                <Input id="staff-management-new-name"
                   required
                   placeholder={ui("urugero: Aline Mutesi", "e.g. Aline Mutesi")}
                   value={newName}
@@ -530,8 +530,8 @@ export const StaffManagementPage: React.FC = () => {
               </div>
 
               <div className="space-y-1">
-                <label className="text-xs font-semibold">{ui("Telefone y'Umukozi *", "Cashier phone *")}</label>
-                <Input
+                <label htmlFor="staff-management-new-phone" className="text-xs font-semibold">{ui("Telefone y'Umukozi *", "Cashier phone *")}</label>
+                <Input id="staff-management-new-phone"
                   required
                   type="tel"
                   placeholder="0788..."
@@ -545,8 +545,8 @@ export const StaffManagementPage: React.FC = () => {
               </div>
 
               <div className="space-y-1">
-                <label className="text-xs font-semibold">{ui("Inshingano (Role)", "Role")}</label>
-                <select
+                <label htmlFor="staff-management-new-role" className="text-xs font-semibold">{ui("Inshingano (Role)", "Role")}</label>
+                <select id="staff-management-new-role"
                   value={newRole}
                   onChange={(e) => setNewRole(e.target.value as StaffRole)}
                   className="w-full h-10 px-3 rounded-xl border border-input bg-background text-sm"
@@ -611,8 +611,8 @@ export const StaffManagementPage: React.FC = () => {
 
             <form onSubmit={handleResetPinSubmit} className="space-y-3.5">
               <div className="space-y-1">
-                <label className="text-xs font-semibold">{ui("PIN Nshya (Imibare 4) *", "New PIN (4 digits) *")}</label>
-                <Input
+                <label htmlFor="staff-management-reset-pin-value" className="text-xs font-semibold">{ui("PIN Nshya (Imibare 4) *", "New PIN (4 digits) *")}</label>
+                <Input id="staff-management-reset-pin-value"
                   required
                   type="password"
                   inputMode="numeric"

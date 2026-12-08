@@ -3,6 +3,7 @@ import { visibleEmail } from "@/lib/shopIdentity";
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Field } from "@/components/ui/field";
 import { toast } from "sonner";
 import { userErrorMessage } from "@/lib/userError";
 import { createSaleOrder, listInventory } from "@/db/api";
@@ -737,9 +738,11 @@ const NewSalePage: React.FC = () => {
               <span className="font-semibold">{formatCurrency(merchandise)}</span>
             </div>
             <div className="flex items-center justify-between gap-3 text-sm">
-              <span className="text-muted-foreground">{labels.discount}</span>
+              <label htmlFor="checkout-discount" className="text-muted-foreground">{labels.discount}</label>
               <Input
+                id="checkout-discount"
                 className="h-9 w-28 text-right"
+                placeholder="0"
                 value={discount}
                 inputMode="numeric"
                 onChange={(e) => setDiscount(e.target.value.replace(/[^\d]/g, ""))}
@@ -806,16 +809,21 @@ const NewSalePage: React.FC = () => {
                       type="button"
                       className="w-11 h-11 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center ml-auto"
                       onClick={() => removePaySlice(idx)}
+                      aria-label={ui("Kuraho ubu buryo bwo kwishyura", "Remove this payment")}
                     >
                       <Trash2 size={16} />
                     </button>
                   )}
                 </div>
+                <label htmlFor={`checkout-pay-amount-${idx}`} className="block text-xs font-medium text-muted-foreground">
+                  {labels.amount}
+                </label>
                 <div className="flex gap-2">
                   <Input
+                    id={`checkout-pay-amount-${idx}`}
                     className="flex-1"
                     inputMode="numeric"
-                    placeholder={labels.amount}
+                    placeholder={ui("Andika amafaranga yishyuwe", "Enter amount paid")}
                     value={p.amount || ""}
                     onChange={(e) => syncPayAmount(idx, e.target.value)}
                   />
@@ -829,8 +837,9 @@ const NewSalePage: React.FC = () => {
                   </Button>
                 </div>
                 {(p.method === "momo" || p.method === "airtel") && (
+                  <Field label={ui("Referansi ya Tx (si ngombwa)", "Transaction reference (optional)")}>
                   <Input
-                    placeholder={ui("Referansi ya Tx (si ngombwa)", "Transaction reference (optional)")}
+                    placeholder={ui("Andika referansi ya Mobile Money", "Enter the Mobile Money reference")}
                     value={p.referenceNumber || ""}
                     onChange={(e) =>
                       setPaySlices((prev) =>
@@ -842,6 +851,7 @@ const NewSalePage: React.FC = () => {
                       )
                     }
                   />
+                  </Field>
                 )}
               </div>
             ))}
@@ -956,6 +966,7 @@ const NewSalePage: React.FC = () => {
                 />
                 <Input
                   className="sella-input-glass pl-9 h-11"
+                  aria-label={labels.searchProducts}
                   placeholder={labels.searchProducts}
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
@@ -1105,11 +1116,13 @@ const NewSalePage: React.FC = () => {
                 type="button"
                 className="w-12 h-12 rounded-2xl sella-btn-glass"
                 onClick={() => setQtyDraft((q) => Math.max(1, q - 1))}
+                aria-label={ui("Gabanya umubare", "Decrease quantity")}
               >
                 <Minus size={20} />
               </button>
               <input
                 className="w-20 text-center text-3xl font-bold tabular-nums bg-transparent"
+                aria-label={ui("Umubare", "Quantity")}
                 value={qtyDraft}
                 inputMode="numeric"
                 onChange={(e) =>
@@ -1124,6 +1137,7 @@ const NewSalePage: React.FC = () => {
                 onClick={() =>
                   setQtyDraft((q) => Math.min(qtyItem.quantity, q + 1))
                 }
+                aria-label={ui("Ongera umubare", "Increase quantity")}
               >
                 <Plus size={20} />
               </button>

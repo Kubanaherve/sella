@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { Field } from "@/components/ui/field";
 import { useNavigate } from "react-router-dom";
 import { Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -78,12 +79,14 @@ const ImportCustomersPage = () => {
         <p className="text-sm text-muted-foreground">
           Paste a JSON array of customers. Rows with the same name + phone are skipped.
         </p>
-        <textarea
-          className="w-full h-56 rounded-xl border border-border/80 dark:border-white/10 p-3 text-xs font-mono bg-white/70 dark:bg-white/5 text-foreground backdrop-blur-md outline-none focus:border-primary"
-          placeholder='[{"name":"Marie","phone":"0788..."}]'
-          value={raw}
-          onChange={(e) => setRaw(e.target.value)}
-        />
+        <Field label={"Customers (JSON list)"} required>
+          <textarea
+            className="w-full h-56 rounded-xl border border-border/80 dark:border-white/10 p-3 text-xs font-mono bg-white/70 dark:bg-white/5 text-foreground backdrop-blur-md outline-none focus:border-primary"
+            placeholder='[{"name":"Marie","phone":"0788..."}]'
+            value={raw}
+            onChange={(e) => setRaw(e.target.value)}
+          />
+        </Field>
         <div className="glass-card p-3 text-sm">
           <p>Rows: {preview.rows.length}</p>
           <p>Invalid (missing name): {preview.invalid ?? 0}</p>
