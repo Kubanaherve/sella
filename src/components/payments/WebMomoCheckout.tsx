@@ -294,7 +294,7 @@ export const WebMomoCheckout: React.FC<WebMomoCheckoutProps> = ({
       toast.error(tc("invalid_phone"));
       return;
     }
-    if (!isAuthenticated && !isSandboxReviewer) {
+    if (!isAuthenticated) {
       setSignInError(text("Sign in with your shop phone and 4-digit PIN first.", "Banza winjire ukoresheje telefoni y'iduka na PIN y'imibare 4."));
       return;
     }
@@ -317,16 +317,6 @@ export const WebMomoCheckout: React.FC<WebMomoCheckoutProps> = ({
       setInternalStatus("prompt_sent");
       const { data } = await getSupabase().auth.getSession();
       const token = data.session?.access_token;
-
-      if (!token && isSandboxReviewer) {
-        setReferenceId("MTN-SANDBOX-" + Date.now().toString(36).toUpperCase());
-        setInternalStatus("polling");
-        setStatusCheckCount(1);
-        setTimeout(() => {
-          setInternalStatus("confirmed");
-        }, 4200);
-        return;
-      }
 
       if (!token) {
         setSignInError(text("Sign in with your shop phone and 4-digit PIN first.", "Banza winjire ukoresheje telefoni y'iduka na PIN y'imibare 4."));
@@ -361,7 +351,7 @@ export const WebMomoCheckout: React.FC<WebMomoCheckoutProps> = ({
   };
 
   useEffect(() => {
-    if (activeStatus !== "polling" || !referenceId || referenceId.startsWith("MTN-SANDBOX-")) return;
+    if (activeStatus !== "polling" || !referenceId) return;
 
     let cancelled = false;
 
@@ -389,6 +379,12 @@ export const WebMomoCheckout: React.FC<WebMomoCheckoutProps> = ({
           setInternalStatus("confirmed");
           await refreshSubscription();
           onSuccessRef.current?.();
+          // The server confirmed this payment and numbered its documents:
+          // open the invoice and receipt (they also stay in Billing).
+          if (paypackPoll.current && !onSuccessRef.current) {
+            setInternalStatus("idle");
+            navigate(`/billing?paid=${encodeURIComponent(referenceId)}`);
+          }
           toast.success(
             rw
               ? "Ubwishyu bwemejwe neza! Konti yafunguwe."
@@ -415,7 +411,7 @@ export const WebMomoCheckout: React.FC<WebMomoCheckoutProps> = ({
       cancelled = true;
       window.clearInterval(pollTimer);
     };
-  }, [activeStatus, referenceId, refreshSubscription, rw]);
+  }, [activeStatus, referenceId, refreshSubscription, rw, navigate]);
 
   // ── Language-synced guide video: cross-fade + resume at the same timestamp ──
   const videoSrc = rw ? "/media/sella-momo-guide-rw.mp4" : "/media/sella-momo-guide.mp4";

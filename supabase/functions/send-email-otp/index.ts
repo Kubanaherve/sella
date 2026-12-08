@@ -71,7 +71,10 @@ Deno.serve(async (req) => {
   try {
     const body = await req.json().catch(() => ({}));
     const email = normalizeEmail(String(body.email || ""));
-    const shopName = String(body.business_name || "your shop").trim();
+    // Shown in the email; keep it short and plain so the code email cannot
+    // carry someone else's message or link.
+    const rawShop = String(body.business_name || "").replace(/[^\p{L}\p{N} .,'&-]/gu, "").trim().slice(0, 60);
+    const shopName = rawShop && !/(https?|www)/i.test(rawShop) ? rawShop : "your shop";
     const purpose = String(body.purpose || "signup").trim().toLowerCase();
     if (!email) return json({ error: "Valid email required", code: "INVALID_EMAIL" }, 400);
 
@@ -114,6 +117,20 @@ Deno.serve(async (req) => {
         },
         429
       );
+    }
+
+    // PIN reset codes go only to an email that belongs to a shop account. The
+    // reply is the same either way, so it cannot be used to find accounts, and
+    // no email is spent on addresses that have no account.
+    if (purpose === "reset_pin") {
+      const { data: owners } = await sb
+        .from("profiles")
+        .select("user_id")
+        .eq("email_normalized", email)
+        .limit(1);
+      if (!owners?.length) {
+        return json({ success: true, expiresIn: 900, cooldownSeconds: 60 });
+      }
     }
 
     const code = randomOtp();
@@ -163,6 +180,6 @@ Deno.serve(async (req) => {
     });
   } catch (e) {
     console.error("send-email-otp error", e);
-    return json({ error: e instanceof Error ? e.message : "Failed to send email OTP" }, 500);
+    return json({ error: "Could not send the email code. Please try again." }, 500);
   }
 });

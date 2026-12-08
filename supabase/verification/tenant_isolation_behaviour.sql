@@ -262,6 +262,110 @@ SELECT pg_temp.expect_blocked('Anonymous cannot insert products',
 SELECT pg_temp.expect_blocked('Anonymous cannot check an owner PIN', $q$SELECT public.verify_owner_pin('2468')$q$);
 RESET ROLE;
 
+-- ====================================================== billing documents ==
+-- Invoice and receipt numbers come from the database, once, when the server
+-- confirms a payment. Statements below without SET ROLE run as the server.
+SELECT set_config('request.jwt.claims', '{"role":"service_role"}', true);
+INSERT INTO public.subscription_payments
+  (id, user_id, amount, plan_tier, product_plan, payment_method, status, reference_id) VALUES
+  ('a6000000-0000-4000-8000-000000000001', 'a0000000-0000-4000-8000-00000000000a', 15000, 'monthly', 'normal', 'momo_paypack', 'pending', 'ISO-REF-A1'),
+  ('a6000000-0000-4000-8000-000000000002', 'a0000000-0000-4000-8000-00000000000a', 15000, 'monthly', 'normal', 'momo_paypack', 'pending', 'ISO-REF-A2'),
+  ('a6000000-0000-4000-8000-000000000003', 'a0000000-0000-4000-8000-00000000000a', 15000, 'monthly', 'normal', 'momo_manual', 'pending', 'ISO-REF-A3'),
+  ('b6000000-0000-4000-8000-000000000001', 'b0000000-0000-4000-8000-00000000000b', 15000, 'monthly', 'normal', 'momo_paypack', 'pending', 'ISO-REF-B1');
+
+SELECT pg_temp.expect_count('Pending payment has no invoice or receipt number',
+  $q$SELECT 1 FROM public.subscription_payments WHERE id = 'a6000000-0000-4000-8000-000000000001'
+     AND invoice_number IS NULL AND receipt_number IS NULL$q$, 1);
+UPDATE public.subscription_payments SET receipt_number = 'RCT-FAKE'
+  WHERE id = 'a6000000-0000-4000-8000-000000000002';
+SELECT pg_temp.expect_count('A receipt number cannot be put on an unconfirmed payment',
+  $q$SELECT 1 FROM public.subscription_payments WHERE id = 'a6000000-0000-4000-8000-000000000002'
+     AND receipt_number IS NULL$q$, 1);
+
+UPDATE public.subscription_payments
+  SET status = 'completed', verified_at = now(), applied_period_end = now() + interval '30 days'
+  WHERE id IN ('a6000000-0000-4000-8000-000000000001', 'b6000000-0000-4000-8000-000000000001');
+SELECT pg_temp.expect_count('Confirmed payment gets an INV- and an RCT- number',
+  $q$SELECT 1 FROM public.subscription_payments WHERE id = 'a6000000-0000-4000-8000-000000000001'
+     AND invoice_number ~ '^INV-[0-9]{4}-[0-9]{6}$' AND receipt_number ~ '^RCT-[0-9]{4}-[0-9]{6}$'$q$, 1);
+SELECT pg_temp.expect_count('Two shops never share a document number',
+  $q$SELECT 1 FROM public.subscription_payments
+     WHERE id IN ('a6000000-0000-4000-8000-000000000001', 'b6000000-0000-4000-8000-000000000001')
+     HAVING count(DISTINCT invoice_number) = 2 AND count(DISTINCT receipt_number) = 2$q$, 1);
+
+CREATE TEMP TABLE iso_numbers ON COMMIT DROP AS
+  SELECT invoice_number, receipt_number FROM public.subscription_payments
+  WHERE id = 'a6000000-0000-4000-8000-000000000001';
+-- A second confirmation (webhook retry) and a later edit keep the same numbers.
+UPDATE public.subscription_payments SET status = 'completed', admin_notes = 'webhook retry',
+  invoice_number = 'INV-0000-999999', receipt_number = NULL
+  WHERE id = 'a6000000-0000-4000-8000-000000000001';
+SELECT pg_temp.expect_count('A repeated confirmation keeps the same invoice and receipt numbers',
+  $q$SELECT 1 FROM public.subscription_payments sp JOIN iso_numbers n
+     ON n.invoice_number = sp.invoice_number AND n.receipt_number = sp.receipt_number
+     WHERE sp.id = 'a6000000-0000-4000-8000-000000000001'$q$, 1);
+
+UPDATE public.subscription_payments SET status = 'rejected'
+  WHERE id = 'a6000000-0000-4000-8000-000000000002';
+SELECT pg_temp.expect_count('A failed payment gets no receipt',
+  $q$SELECT 1 FROM public.subscription_payments WHERE id = 'a6000000-0000-4000-8000-000000000002'
+     AND receipt_number IS NULL AND invoice_number IS NULL$q$, 1);
+
+-- Owner A
+SELECT pg_temp.act_as('a0000000-0000-4000-8000-00000000000a');
+SET LOCAL ROLE authenticated;
+SELECT pg_temp.expect_count('A''s billing history lists only A''s payments',
+  $q$SELECT 1 FROM public.list_my_billing_history()$q$, 3);
+SELECT pg_temp.expect_count('A''s history has exactly one paid document set',
+  $q$SELECT 1 FROM public.list_my_billing_history() WHERE receipt_number IS NOT NULL$q$, 1);
+SELECT pg_temp.expect_count('A cannot fetch B''s documents by payment id',
+  $q$SELECT 1 FROM public.list_my_billing_history(NULL, NULL, 'b6000000-0000-4000-8000-000000000001')$q$, 0);
+SELECT pg_temp.expect_count('A cannot read B''s payment rows directly',
+  $q$SELECT 1 FROM public.subscription_payments WHERE user_id = 'b0000000-0000-4000-8000-00000000000b'$q$, 0);
+SELECT pg_temp.expect_text('Billing period of a monthly payment is 30 days',
+  $q$SELECT (period_end - period_start)::text FROM public.list_my_billing_history()
+     WHERE payment_id = 'a6000000-0000-4000-8000-000000000001'$q$, '30 days');
+SELECT pg_temp.expect_count('Date filter excludes documents outside the range',
+  $q$SELECT 1 FROM public.list_my_billing_history(current_date + 1, NULL)$q$, 0);
+SELECT pg_temp.expect_blocked('A cannot change the amount of own pending payment',
+  $q$UPDATE public.subscription_payments SET amount = 1 WHERE id = 'a6000000-0000-4000-8000-000000000003'$q$);
+SELECT pg_temp.expect_blocked('A cannot change the plan of own pending payment',
+  $q$UPDATE public.subscription_payments SET plan_tier = 'annual', product_plan = 'pro'
+     WHERE id = 'a6000000-0000-4000-8000-000000000003'$q$);
+SELECT pg_temp.expect_text('A can still attach a proof image to own pending payment',
+  $q$WITH u AS (UPDATE public.subscription_payments SET proof_image_url = 'proof.jpg'
+     WHERE id = 'a6000000-0000-4000-8000-000000000003' RETURNING 1) SELECT count(*)::text FROM u$q$, '1');
+SELECT pg_temp.expect_text('A cannot give own new payment a receipt number',
+  $q$WITH i AS (INSERT INTO public.subscription_payments (user_id, amount, plan_tier, payment_method, status, receipt_number)
+     VALUES ('a0000000-0000-4000-8000-00000000000a', 15000, 'monthly', 'momo_manual', 'pending', 'RCT-FAKE')
+     RETURNING receipt_number) SELECT COALESCE(receipt_number, 'none') FROM i$q$, 'none');
+SELECT pg_temp.expect_blocked('A cannot edit the numbers of a paid document',
+  $q$UPDATE public.subscription_payments SET receipt_number = 'RCT-EDIT'
+     WHERE id = 'a6000000-0000-4000-8000-000000000001'$q$);
+RESET ROLE;
+
+-- Owner B sees only B's document
+SELECT pg_temp.act_as('b0000000-0000-4000-8000-00000000000b');
+SET LOCAL ROLE authenticated;
+SELECT pg_temp.expect_count('B''s billing history has only B''s document',
+  $q$SELECT 1 FROM public.list_my_billing_history()
+     WHERE payment_id = 'b6000000-0000-4000-8000-000000000001' AND receipt_number IS NOT NULL$q$, 1);
+SELECT pg_temp.expect_count('B sees none of A''s documents',
+  $q$SELECT 1 FROM public.list_my_billing_history() WHERE payment_id::text LIKE 'a6%'$q$, 0);
+RESET ROLE;
+
+-- Cashier A and anonymous
+SELECT pg_temp.act_as('c0000000-0000-4000-8000-00000000000c', 'cashier', '5c000000-0000-4000-8000-00000000000c');
+SET LOCAL ROLE authenticated;
+SELECT pg_temp.expect_count('Cashier A sees none of the owner''s billing documents',
+  $q$SELECT 1 FROM public.list_my_billing_history()$q$, 0);
+RESET ROLE;
+SELECT set_config('request.jwt.claims', '{"role":"anon"}', true);
+SET LOCAL ROLE anon;
+SELECT pg_temp.expect_blocked('Anonymous cannot list billing documents',
+  $q$SELECT * FROM public.list_my_billing_history()$q$);
+RESET ROLE;
+
 -- ======================================================= account deletion ==
 -- Deleting shop A in the order delete-account uses (keep in step with
 -- USER_SCOPED_TABLES in supabase/functions/_shared/accountDeletion.ts), as the

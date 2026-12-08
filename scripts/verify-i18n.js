@@ -54,8 +54,8 @@ console.log(`✓ Loaded English baseline dictionary: ${enKeys.length} keys`);
 // Whitelisted universal terms (brand names, tech protocols, currencies)
 const WHITELISTED_UNIVERSAL_TERMS = new Set([
   "Sella",
-  "KUBANA FRIEND TECHNOLOGIES",
-  "Hervé Friend Kubana",
+  "KUBANA Friend TECHNOLOGIES LTD",
+  "Friend Herve KUBANA",
   "Kigali, Rwanda",
   "MTN",
   "MTN MoMo",
@@ -93,7 +93,8 @@ const WHITELISTED_UNIVERSAL_TERMS = new Set([
   "Chrome",
   "Safari",
   "Edge",
-  "h.kubana@alustudent.com",
+  "hervekubana.dev@gmail.com",
+  "+250796580545",
   "+250",
   "*182#",
   "*500#",

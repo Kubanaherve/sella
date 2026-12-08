@@ -74,10 +74,15 @@ Until then, leave `PAYMENT_MODE=test` so the app records pending payments withou
 
 | Item | Value |
 |------|--------|
-| Company | KUBANA FRIEND TECHNOLOGIES |
+| Company | KUBANA Friend TECHNOLOGIES LTD |
+| Company code / TIN | 157374984 |
+| Registered office | P.O. Box 4062, Kigali, Rwanda, Kigarama, Nyagahinga, Rusororo, Gasabo, Umujyi wa Kigali, Rwanda |
+| Phone | +250796580545 |
+| Email | hervekubana.dev@gmail.com |
+| Chief Executive Officer | Friend Herve KUBANA |
 | Product | SELLA |
 | Merchant brand | SELLA |
-| Founder | Hervé Friend Kubana |
-| Business email | `VITE_BUSINESS_EMAIL` / `hello@sella.app` |
+
+These match the RDB certificate (registered 2026/11/14) and `RDB_REGISTRATION` in `src/lib/company.ts`.
 
 Keep MTN / Airtel merchant registration under the same legal entity.

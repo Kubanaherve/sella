@@ -13,6 +13,10 @@ import type {
 export class FlutterwaveProvider implements PaymentProvider {
   readonly name = "flutterwave";
 
+  isLive(): boolean {
+    return false;
+  }
+
   async initiatePayment(_input: InitiatePaymentInput): Promise<InitiatePaymentResult> {
     throw new Error("Flutterwave is not the active provider");
   }

@@ -43,17 +43,14 @@ function mapStatus(value: unknown): PaymentStatus {
   return "PENDING";
 }
 
-// In-memory registry for sandbox mock approvals when testing with MTN MoMo Sandbox
-const sandboxSimulations = new Map<string, { createdAt: number; phone: string }>();
-
 export class MomoProvider implements PaymentProvider {
   readonly name = "mtn_momo";
 
   constructor(private readonly config: MomoConfig) {}
 
-  private isSandboxTestNumber(phone: string): boolean {
-    const clean = phone.replace(/\D/g, "");
-    return clean === "46733123454" || clean.endsWith("46733123454");
+  /** Only MTN's production Collections API counts as a real payment. */
+  isLive(): boolean {
+    return this.config.targetEnv !== "sandbox" && !this.config.baseUrl.includes("sandbox");
   }
 
   private assertReady() {
@@ -84,17 +81,6 @@ export class MomoProvider implements PaymentProvider {
   }
 
   async initiatePayment(input: InitiatePaymentInput): Promise<InitiatePaymentResult> {
-    const isTestNumber = this.isSandboxTestNumber(input.phone);
-    const isSandboxEnv = this.config.targetEnv === "sandbox" || this.config.baseUrl.includes("sandbox");
-
-    if (isTestNumber && isSandboxEnv) {
-      sandboxSimulations.set(input.referenceId, {
-        createdAt: Date.now(),
-        phone: input.phone,
-      });
-      return { referenceId: input.referenceId, status: "PENDING" };
-    }
-
     try {
       const access = await this.token();
       const response = await fetch(`${this.config.baseUrl}/collection/v1_0/requesttopay`, {
@@ -126,28 +112,6 @@ export class MomoProvider implements PaymentProvider {
   }
 
   async verifyPayment(referenceId: string): Promise<VerifyPaymentResult> {
-    const sim = sandboxSimulations.get(referenceId);
-    if (sim) {
-      // Simulate real-world PIN prompt completion (~2.5s)
-      const elapsed = Date.now() - sim.createdAt;
-      if (elapsed >= 2500) {
-        return {
-          referenceId,
-          status: "SUCCESSFUL",
-          raw: {
-            status: "SUCCESSFUL",
-            partyId: sim.phone,
-            note: "MTN MoMo Sandbox verified via test approval",
-          },
-        };
-      }
-      return {
-        referenceId,
-        status: "PENDING",
-        raw: { status: "PENDING", message: "Waiting for subscriber to authorize PIN" },
-      };
-    }
-
     const access = await this.token();
     const response = await fetch(
       `${this.config.baseUrl}/collection/v1_0/requesttopay/${encodeURIComponent(referenceId)}`,

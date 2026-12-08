@@ -63,10 +63,6 @@ function digits(phone: string): string {
   return phone.replace(/\D/g, "");
 }
 
-function sandboxChargeAmount(): string {
-  return "100";
-}
-
 async function activateOnce(
   sb: SupabaseClient,
   payment: { id: string; user_id: string; plan_tier: string; product_plan: string; amount: number }
@@ -198,11 +194,13 @@ export async function handlePaymentInitiate(body: Json, authorization: string): 
 
   try {
     const provider = getPaymentProvider(serverEnv());
+    // Always ask for the plan's real price. MTN's sandbox only takes EUR; a
+    // sandbox payment never unlocks a plan (see handlePaymentStatus).
     await provider.initiatePayment({
       referenceId,
       phone,
-      amount: sandboxChargeAmount(),
-      currency: String(serverEnv().MOMO_CURRENCY || "EUR"),
+      amount: String(amountRwf),
+      currency: provider.isLive() ? "RWF" : String(serverEnv().MOMO_CURRENCY || "EUR"),
       externalId: referenceId,
       message: product === "pro" ? "Sella Pro" : "Sella Normal",
     });
@@ -223,7 +221,7 @@ export async function handlePaymentStatus(referenceId: string, authorization: st
   const sb = admin();
   const { data: payment } = await sb
     .from("subscription_payments")
-    .select("id, user_id, plan_tier, product_plan, amount, status, reference_id")
+    .select("id, user_id, plan_tier, product_plan, amount, status, reference_id, payment_method")
     .eq("reference_id", referenceId)
     .maybeSingle();
   if (!payment || payment.user_id !== userId) return { status: 404, body: { error: "Payment not found" } };
@@ -233,8 +231,19 @@ export async function handlePaymentStatus(referenceId: string, authorization: st
   if (payment.status === "rejected") {
     return { status: 200, body: { referenceId, status: "FAILED" } };
   }
+  // Paypack and Flutterwave payments are confirmed by their own signed
+  // webhooks; this route only reads their status.
+  if (payment.payment_method !== "mtn_momo") {
+    return { status: 200, body: { referenceId, status: "PENDING", message: "Waiting for confirmation" } };
+  }
 
   const provider = getPaymentProvider(serverEnv());
+  if (!provider.isLive()) {
+    return {
+      status: 200,
+      body: { referenceId, status: "PENDING", message: "Test payments never unlock a plan" },
+    };
+  }
   const verified = await provider.verifyPayment(referenceId);
   if (verified.status === "SUCCESSFUL") {
     const result = await activateOnce(sb, payment);
