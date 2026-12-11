@@ -35,6 +35,7 @@ const SiteTransition = lazy(() =>
 const LoginPage = lazy(() => import("./pages/Login"));
 const SignupPage = lazy(() => import("./pages/Signup"));
 const SettingsPage = lazy(() => import("./pages/Settings"));
+const EbmPage = lazy(() => import("./pages/Ebm"));
 const AddDebtPage = lazy(() => import("./pages/AddDebt"));
 const DebtsPage = lazy(() => import("./pages/Debts"));
 const SalesPage = lazy(() => import("./pages/Sales"));
@@ -76,7 +77,7 @@ const NotFound = lazy(() => import("./pages/NotFound"));
 function PageFallback() {
   return (
     <div className="min-h-screen sella-hero-bg flex items-center justify-center">
-      <div className="w-8 h-8 border-2 border-[#1A6FFF]/25 border-t-[#1A6FFF] rounded-full animate-spin" />
+      <div className="w-8 h-8 border-2 border-brand/25 border-t-brand rounded-full animate-spin" />
     </div>
   );
 }
@@ -218,6 +219,7 @@ const App = () => {
                   <Route path="/receipt-settings" element={<ReceiptSettingsPage />} />
                   <Route path="/account" element={<AccountPage />} />
                   <Route path="/kitchen" element={<ProFeatureGate feature="Kitchen & recipes"><ErrorBoundary label="kitchen"><KitchenPage /></ErrorBoundary></ProFeatureGate>} />
+                  <Route path="/ebm" element={<ErrorBoundary label="ebm"><EbmPage /></ErrorBoundary>} />
                   <Route path="/staff" element={<ErrorBoundary label="staff"><StaffManagementPage /></ErrorBoundary>} />
                   <Route path="/sync-conflicts" element={<ErrorBoundary label="sync-conflicts"><SyncConflictsPage /></ErrorBoundary>} />
                   <Route path="/billing" element={<BillingPage />} />

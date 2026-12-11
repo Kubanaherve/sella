@@ -21,12 +21,16 @@ export const RDB_REGISTRATION = {
   type: "Company Limited By Shares",
 } as const;
 
+/** Human-readable phone for website / support copy (billing PDFs keep digits tight). */
+export const COMPANY_PHONE_DISPLAY = "+250 796 580 545";
+
 export const COMPANY = {
   legalName: RDB_REGISTRATION.name,
   /** Registered company name and office, as on the RDB certificate. */
   registeredName: RDB_REGISTRATION.name,
   address: RDB_REGISTRATION.address,
   phone: RDB_REGISTRATION.phone,
+  phoneDisplay: COMPANY_PHONE_DISPLAY,
   productName: "SELLA",
   merchantBrand: "SELLA",
   founderName: RDB_REGISTRATION.chiefExecutiveOfficer,

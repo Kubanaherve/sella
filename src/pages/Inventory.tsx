@@ -70,7 +70,11 @@ const InventoryPage: React.FC = () => {
   const [refreshKey, setRefreshKey] = useState(0);
 
   const [searchQuery, setSearchQuery] = useState("");
-  const [status, setStatus] = useState<StatusFilter>("all");
+  // ?status=low|out opens the list already filtered (from the business summary).
+  const [status, setStatus] = useState<StatusFilter>(() => {
+    const wanted = new URLSearchParams(window.location.search).get("status");
+    return wanted === "low" || wanted === "out" || wanted === "slow" ? wanted : "all";
+  });
   const [category, setCategory] = useState("all");
   const [sort, setSort] = useState<InventorySort>("recent");
   const [visibleLimit, setVisibleLimit] = useState(PAGE);

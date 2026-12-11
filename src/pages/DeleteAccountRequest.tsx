@@ -169,7 +169,7 @@ export default function DeleteAccountRequestPage() {
             </div>
           ) : resultMode === "email_opened" ? (
             <div className="p-6 rounded-2xl bg-blue-50 dark:bg-blue-950/50 border border-blue-200 dark:border-blue-900 text-center space-y-3">
-              <Mail size={34} className="text-[#0B3FCC] dark:text-blue-400 mx-auto" />
+              <Mail size={34} className="text-brand-deep dark:text-blue-400 mx-auto" />
               <h3 className="text-base font-bold text-slate-900 dark:text-white">
                 {rw ? "Ohereza Imeyili yo Gusaba Gusiba" : "Send Your Verification Email"}
               </h3>
@@ -182,7 +182,7 @@ export default function DeleteAccountRequestPage() {
                 <button
                   type="button"
                   onClick={() => setResultMode(null)}
-                  className="text-xs font-semibold text-[#0B3FCC] dark:text-blue-400 hover:underline"
+                  className="text-xs font-semibold text-brand-deep dark:text-blue-400 hover:underline"
                 >
                   {rw ? "Subira inyuma" : "Go back"}
                 </button>

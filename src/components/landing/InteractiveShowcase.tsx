@@ -165,9 +165,9 @@ export function InteractiveShowcase({
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-200/80 pb-4">
           <div>
             <h3 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">{detail.title}</h3>
-            <p className="text-sm text-[#0B3FCC] font-semibold">{detail.subtitle}</p>
+            <p className="text-sm text-brand-deep font-semibold">{detail.subtitle}</p>
           </div>
-          <div className="bg-[#0B3FCC]/10 border border-[#0B3FCC]/20 rounded-2xl px-4 py-2 shrink-0 text-left sm:text-right">
+          <div className="bg-brand-deep/10 border border-brand-deep/20 rounded-2xl px-4 py-2 shrink-0 text-left sm:text-right">
             <p className="text-2xl font-black text-slate-900 font-mono tabular-nums">{detail.stat}</p>
             <p className="text-[11px] text-slate-500 font-medium">{detail.statLabel}</p>
           </div>
@@ -183,7 +183,7 @@ export function InteractiveShowcase({
               key={idx}
               className="bg-slate-50 border border-slate-200/80 rounded-xl p-3 flex items-start gap-2.5 transition-colors shadow-2xs"
             >
-              <CheckCircle2 size={16} className="text-[#0B3FCC] shrink-0 mt-0.5" />
+              <CheckCircle2 size={16} className="text-brand-deep shrink-0 mt-0.5" />
               <span className="text-xs text-slate-800 leading-tight font-medium">{feat}</span>
             </div>
           ))}

@@ -21,7 +21,14 @@
   }
 
   :root {
-    /* Neutral surfaces. One accent: #1D4ED8 */
+    /* Neutral surfaces, one blue accent.
+       HEX reference: background #FAFAFA · foreground #111827 · card #FFFFFF
+       primary #2563EB (UI actions) · brand #1A6FFF / deep #0B3FCC / strong #1D4ED8 (Tailwind brand-*, --sella-brand*)
+       muted-foreground #6B7280 · border #E5E7EB · destructive #D32222 */
+    /* Brand blues: same values as the Tailwind brand-* colours and BRAND.colors */
+    --sella-brand: #1A6FFF;
+    --sella-brand-deep: #0B3FCC;
+    --sella-brand-strong: #1D4ED8;
     --background: 0 0% 98%;
     --foreground: 221 39% 11%;
 
@@ -66,11 +73,11 @@
     --glass-highlight: 0 0% 100% / 0.55;
     --glass-blue-wash: 217 100% 55% / 0.08;
 
-    --gradient-gold: #1D4ED8;
-    --gradient-navy: #1D4ED8;
-    --gradient-luxury: #1D4ED8;
-    --gradient-brand: #1D4ED8;
-    --gradient-glass-blue: #1D4ED8;
+    --gradient-gold: var(--sella-brand-strong);
+    --gradient-navy: var(--sella-brand-strong);
+    --gradient-luxury: var(--sella-brand-strong);
+    --gradient-brand: var(--sella-brand-strong);
+    --gradient-glass-blue: var(--sella-brand-strong);
     --gradient-hero: #FAFAFA;
     --sella-ambient-image: none;
 
@@ -128,10 +135,10 @@
     --glass-highlight: 0 0% 100% / 0.15;
     --glass-blue-wash: 217 100% 55% / 0.16;
 
-    --gradient-gold: linear-gradient(135deg, #0b3fcc, #1a6fff);
-    --gradient-navy: linear-gradient(135deg, #040816, #0b3fcc);
-    --gradient-luxury: linear-gradient(135deg, #0b3fcc, #3b82f6 70%, #5ac8fa);
-    --gradient-brand: linear-gradient(145deg, #0b3fcc 0%, #1a6fff 52%, #5ac8fa 100%);
+    --gradient-gold: linear-gradient(135deg, var(--sella-brand-deep), var(--sella-brand));
+    --gradient-navy: linear-gradient(135deg, #040816, var(--sella-brand-deep));
+    --gradient-luxury: linear-gradient(135deg, var(--sella-brand-deep), #3b82f6 70%, #5ac8fa);
+    --gradient-brand: linear-gradient(145deg, var(--sella-brand-deep) 0%, var(--sella-brand) 52%, #5ac8fa 100%);
     --gradient-glass-blue: linear-gradient(
       145deg,
       rgba(11, 63, 204, 0.92) 0%,
@@ -139,8 +146,8 @@
       rgba(90, 200, 250, 0.75) 100%
     );
     --gradient-hero: radial-gradient(ellipse 90% 70% at 15% 10%, #1a3a8a 0%, transparent 55%),
-      radial-gradient(ellipse 80% 60% at 95% 85%, #0b3fcc 0%, transparent 50%),
-      linear-gradient(165deg, #040816 0%, #0a1a44 48%, #0b3fcc 100%);
+      radial-gradient(ellipse 80% 60% at 95% 85%, var(--sella-brand-deep) 0%, transparent 50%),
+      linear-gradient(165deg, #040816 0%, #0a1a44 48%, var(--sella-brand-deep) 100%);
 
     --sidebar-background: 228 69% 5%;
     --sidebar-foreground: 214 60% 96%;
@@ -669,7 +676,7 @@ background: linear-gradient(
     @apply inline-flex items-center h-8 px-3 rounded-full text-xs font-semibold border backdrop-blur-md;
     background: rgba(255, 255, 255, 0.55);
     border-color: rgba(26, 111, 255, 0.14);
-    color: #0b3fcc;
+    color: var(--sella-brand-deep);
   }
 
   .dark .sella-chip-glass {
@@ -827,7 +834,7 @@ background: linear-gradient(
     transition: transform var(--sella-motion-button) var(--sella-ease);
     background: rgba(26, 111, 255, 0.1);
     border: 1px solid rgba(26, 111, 255, 0.16);
-    color: #0b3fcc;
+    color: var(--sella-brand-deep);
     backdrop-filter: blur(10px);
     -webkit-backdrop-filter: blur(10px);
   }
@@ -842,8 +849,8 @@ background: linear-gradient(
   .sella-btn-glass-solid {
     @apply inline-flex items-center justify-center gap-1.5 font-semibold text-white active:scale-[0.98];
     transition: transform var(--sella-motion-button) var(--sella-ease);
-    background: #1D4ED8;
-    border: 1px solid #1D4ED8;
+    background: var(--sella-brand-strong);
+    border: 1px solid var(--sella-brand-strong);
     box-shadow: none;
   }
 }
@@ -930,7 +937,7 @@ background: linear-gradient(
     @apply relative overflow-hidden rounded-2xl p-4 text-white;
     background:
       radial-gradient(circle at 88% 12%, rgba(255, 255, 255, 0.22), transparent 36%),
-      linear-gradient(145deg, #0B3FCC 0%, #1D4ED8 48%, #3B82F6 100%);
+      linear-gradient(145deg, var(--sella-brand-deep) 0%, var(--sella-brand-strong) 48%, #3B82F6 100%);
     border: 1px solid rgba(11, 63, 204, 0.28);
     box-shadow:
       0 1px 0 rgba(255, 255, 255, 0.24) inset,
@@ -983,8 +990,8 @@ background: linear-gradient(
   .btn-navy,
   .btn-gold {
     @apply font-medium text-white;
-    background: #1D4ED8;
-    border: 1px solid #1D4ED8;
+    background: var(--sella-brand-strong);
+    border: 1px solid var(--sella-brand-strong);
     box-shadow: none;
   }
 
@@ -1003,7 +1010,7 @@ background: linear-gradient(
   }
 
   .input-glow:focus {
-    box-shadow: 0 0 0 1px #1D4ED8;
+    box-shadow: 0 0 0 1px var(--sella-brand-strong);
   }
 
   /* A field the last submit rejected. Error tone only; focus ring still wins. */
@@ -1323,7 +1330,7 @@ background: linear-gradient(
 .sella-pay-card-front {
   background:
     radial-gradient(ellipse 80% 70% at 10% 0%, rgba(255, 255, 255, 0.28), transparent 55%),
-    linear-gradient(135deg, #0b3fcc 0%, #1a6fff 48%, #5ac8fa 100%);
+    linear-gradient(135deg, var(--sella-brand-deep) 0%, var(--sella-brand) 48%, #5ac8fa 100%);
 }
 
 .sella-pay-card-front.is-visa {
@@ -1346,7 +1353,7 @@ background: linear-gradient(
 
 .sella-pay-card-back {
   transform: rotateY(180deg);
-  background: linear-gradient(145deg, #0a2a7a 0%, #1347c4 55%, #1a6fff 100%);
+  background: linear-gradient(145deg, #0a2a7a 0%, #1347c4 55%, var(--sella-brand) 100%);
 }
 
 .sella-pay-method {
@@ -1494,7 +1501,7 @@ html.sella-desktop {
   z-index: 80;
   transform: translateY(-160%);
   border-radius: 0.75rem;
-  background: #0b3fcc;
+  background: var(--sella-brand-deep);
   color: white;
   padding: 0.5rem 0.75rem;
   font-size: 0.8rem;
@@ -1646,7 +1653,7 @@ html.sella-desktop {
 
 .sella-desktop-link.is-active {
   background: rgba(26, 111, 255, 0.14);
-  color: #0b3fcc;
+  color: var(--sella-brand-deep);
   box-shadow: 0 1px 0 rgba(255, 255, 255, 0.55) inset;
 }
 
@@ -1713,7 +1720,7 @@ html.sella-desktop {
   width: 2.25rem;
   height: 2.25rem;
   border-radius: 0.75rem;
-  color: #0b3fcc;
+  color: var(--sella-brand-deep);
   background: rgba(26, 111, 255, 0.08);
   border: 1px solid rgba(26, 111, 255, 0.12);
 }
@@ -2354,7 +2361,7 @@ html.sella-desktop :focus-visible {
 }
 
 .sella-glass-toast--info {
-  border-left: 3px solid #1a6fff !important;
+  border-left: 3px solid var(--sella-brand) !important;
 }
 
 @media (max-width: 767px) {
@@ -2414,6 +2421,21 @@ html.sella-desktop :focus-visible {
     print-color-adjust: exact;
   }
 
+  /* 58 mm roll: about 48 mm printable */
+  #sella-thermal-slip[data-paper="58"] {
+    width: 48mm;
+    padding: 2mm 1mm 8mm 1mm;
+    font-size: 10px;
+  }
+
+  #sella-thermal-slip[data-paper="58"] .slip-row {
+    flex-wrap: wrap;
+  }
+
+  #sella-thermal-slip[data-paper="58"] .slip-row > span:last-child {
+    margin-left: auto;
+  }
+
   #sella-thermal-slip .slip-divider {
     border-top: 1px dashed #000000 !important;
     margin: 4px 0;
@@ -2435,14 +2457,34 @@ html.sella-desktop :focus-visible {
 }
 
 /*
- * Marketing pages (landing, /subscribe) on phones: scale the rem-based type and
- * spacing down ~9% so sections fit the screen instead of reading like a zoomed
- * desktop page. Px-sized UI and the in-app screens are unaffected. The user's
- * own browser font-size setting still scales this (percentage, not px).
+ * Marketing pages (landing, /subscribe, public shells) on phones: scale the
+ * rem-based type and spacing so sections fit cleanly without looking zoomed.
+ * Px-sized UI and in-app screens are unaffected. Honours the user's browser
+ * font-size (percentage, not px).
  */
 @media (max-width: 639.98px) {
   html.sella-marketing {
     font-size: 90.625%; /* 14.5px at the default 16px */
+  }
+
+  html.sella-marketing body {
+    overflow-x: clip;
+  }
+
+  html.sella-marketing h1,
+  html.sella-marketing h2 {
+    text-wrap: balance;
+  }
+
+  html.sella-marketing p {
+    text-wrap: pretty;
+  }
+}
+
+/* Extra-narrow phones: slightly tighter rem scale so CTAs stay on-screen. */
+@media (max-width: 379.98px) {
+  html.sella-marketing {
+    font-size: 87.5%; /* 14px at the default 16px */
   }
 }
 
@@ -2925,7 +2967,7 @@ button.sella-stat-card:hover { border-color: hsl(var(--primary) / 0.18); }
 .glass-card-dark {
   background:
     radial-gradient(120% 90% at 100% 0%, rgba(255, 255, 255, 0.18), transparent 55%),
-    linear-gradient(150deg, #1E40AF 0%, #1D4ED8 55%, #2563EB 100%) !important;
+    linear-gradient(150deg, #1E40AF 0%, var(--sella-brand-strong) 55%, #2563EB 100%) !important;
   border: 1px solid rgba(255, 255, 255, 0.14) !important;
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.28),

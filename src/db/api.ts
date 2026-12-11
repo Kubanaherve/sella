@@ -94,6 +94,9 @@ export async function findInventoryMatch(
 export async function getDashboardStats() {
   return isCloudBackend() ? cloud.getDashboardStats() : local.getDashboardStats();
 }
+export async function getBusinessSummary() {
+  return isCloudBackend() ? cloud.getBusinessSummary() : local.getBusinessSummary();
+}
 export async function getClosingShift() {
   return isCloudBackend() ? cloud.getClosingShift() : local.getClosingShift();
 }

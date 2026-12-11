@@ -24,6 +24,12 @@ export interface ProductDraft {
   brand: string;
   supplier: string;
   minOrder: string;
+  /** RRA EBM tax type: A, B, C or D. */
+  taxType: string;
+  /** RRA product type: 1 raw material, 2 finished product, 3 service. */
+  productType: string;
+  /** RRA item classification code, 10 digits. */
+  itemClass: string;
 }
 
 export const EMPTY_DRAFT: ProductDraft = {
@@ -41,6 +47,9 @@ export const EMPTY_DRAFT: ProductDraft = {
   brand: "",
   supplier: "",
   minOrder: "",
+  taxType: "B",
+  productType: "2",
+  itemClass: "",
 };
 
 const str = (v: string | number | null | undefined) => (v == null ? "" : String(v));
@@ -61,10 +70,13 @@ export function draftFromItem(item: InventoryItem): ProductDraft {
     brand: str(item.brand),
     supplier: str(item.supplier),
     minOrder: str(item.min_order_qty),
+    taxType: item.rra_tax_type || "B",
+    productType: item.rra_product_type || "2",
+    itemClass: str(item.rra_item_class_code),
   };
 }
 
-export type DraftErrorField = "name" | "quantity" | "minQuantity" | "sellingPrice" | "costPrice" | "minOrder";
+export type DraftErrorField = "name" | "quantity" | "minQuantity" | "sellingPrice" | "costPrice" | "minOrder" | "itemClass";
 export type DraftErrors = Partial<Record<DraftErrorField, true>>;
 
 export interface DraftValues {
@@ -91,6 +103,7 @@ export function validateDraft(d: ProductDraft, needCost: boolean): { errors: Dra
   if (needCost && costPrice == null) errors.costPrice = true;
   if (d.minQuantity.trim() && minQuantity == null) errors.minQuantity = true;
   if (d.minOrder.trim() && (minOrder == null || minOrder < 1)) errors.minOrder = true;
+  if (d.itemClass.trim() && !/^\d{10}$/.test(d.itemClass.trim())) errors.itemClass = true;
   if (Object.keys(errors).length) return { errors, values: null };
   return { errors, values: { quantity: quantity!, sellingPrice: sellingPrice!, costPrice, minQuantity, minOrder } };
 }
@@ -116,7 +129,20 @@ export function buildCreateInput(d: ProductDraft, v: DraftValues): InventoryWrit
     brand: text(d.brand),
     supplier: text(d.supplier),
     min_order_qty: v.minOrder,
+    ...rraFields(d),
   };
+}
+
+const TAX = new Set(["A", "B", "C", "D"]);
+const PRODUCT = new Set(["1", "2", "3"]);
+
+/** RRA fields. Defaults (B, finished product, no class) are left to the database. */
+function rraFields(d: ProductDraft): Pick<InventoryWriteInput, "rra_tax_type" | "rra_product_type" | "rra_item_class_code"> {
+  const out: Pick<InventoryWriteInput, "rra_tax_type" | "rra_product_type" | "rra_item_class_code"> = {};
+  if (TAX.has(d.taxType) && d.taxType !== "B") out.rra_tax_type = d.taxType as "A" | "C" | "D";
+  if (PRODUCT.has(d.productType) && d.productType !== "2") out.rra_product_type = d.productType as "1" | "3";
+  if (d.itemClass.trim()) out.rra_item_class_code = d.itemClass.trim();
+  return out;
 }
 
 /**
@@ -149,6 +175,9 @@ export function buildUpdatePatch(
   if (parseWholeQuantity(initial.quantity) !== v.quantity) patch.quantity = v.quantity;
   if (optionalWhole(initial.minQuantity) !== v.minQuantity) patch.min_quantity = v.minQuantity;
   if (optionalWhole(initial.minOrder) !== v.minOrder) patch.min_order_qty = v.minOrder;
+  if (initial.taxType !== d.taxType && TAX.has(d.taxType)) patch.rra_tax_type = d.taxType as "A" | "B" | "C" | "D";
+  if (initial.productType !== d.productType && PRODUCT.has(d.productType)) patch.rra_product_type = d.productType as "1" | "2" | "3";
+  if (changedText(initial.itemClass, d.itemClass)) patch.rra_item_class_code = text(d.itemClass);
   return patch;
 }
 

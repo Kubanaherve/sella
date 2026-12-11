@@ -11,6 +11,7 @@ import {
   Package,
   Receipt,
   Shield,
+  ShieldCheck,
   AlertTriangle,
   TrendingUp,
   Upload,
@@ -160,6 +161,15 @@ export function desktopNavItems(): DesktopNavItem[] {
     icon: UserCircle,
     group: "shop",
     keywords: "account pin konti profile",
+  },
+  {
+    id: "ebm",
+    to: "/ebm",
+    label: "RRA EBM",
+    hint: "Resi, NR, kopi, X/Z/PLU, ibyaguzwe",
+    icon: ShieldCheck,
+    group: "shop",
+    keywords: "rra ebm vsdc refund copy training proforma z report x report plu purchase import auditor",
   },
   {
     id: "receipts",

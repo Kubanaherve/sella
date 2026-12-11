@@ -10,8 +10,22 @@ import {
 } from "@/lib/receipt";
 import { getReceiptPrefs } from "@/lib/receiptPrefs";
 import { ThermalReceipt } from "@/components/sale/ThermalReceipt";
+import { rwf, thermalReceiptContent } from "@/lib/receiptThermal";
+import QRCode from "qrcode";
 import { normalizePhoneE164 } from "@/lib/phone";
 import { printPdfBlob } from "@/lib/sharePdf";
+
+/** Page size for the thermal slip: printable width of a 58 mm or 80 mm roll. */
+function applyPrintPaperWidth(mm: 58 | 80) {
+  const id = "sella-print-page-size";
+  let el = document.getElementById(id) as HTMLStyleElement | null;
+  if (!el) {
+    el = document.createElement("style");
+    el.id = id;
+    document.head.appendChild(el);
+  }
+  el.textContent = `@media print { @page { size: ${mm === 58 ? "58mm" : "76mm"} auto; margin: 0; } }`;
+}
 import { sendPdfToWhatsApp, type PdfShareOutcome } from "@/lib/whatsappPdfShare";
 // The print scene brings the Remotion player with it; only sales that show it pay for it.
 const ReceiptPrinter = lazy(() =>
@@ -19,6 +33,10 @@ const ReceiptPrinter = lazy(() =>
 );
 import { GlassDocPreviewModal } from "@/components/GlassDocPreviewModal";
 import { EbmCopyCard } from "@/components/receipt/EbmCopyCard";
+import { FiscalSigningPanel } from "@/components/receipt/FiscalSigningPanel";
+import { useFiscalSigning } from "@/hooks/useFiscal";
+import { useEbmPrefs } from "@/hooks/useEbmPrefs";
+import { savedBuyerTin } from "@/lib/ebm";
 import { StampPreview } from "@/components/receipt/StampPreview";
 import { useReceiptBranding } from "@/hooks/useReceiptBranding";
 import { useAppLanguage } from "@/i18n/useAppLanguage";
@@ -45,10 +63,14 @@ export function SaleComplete({ data: saleData, onClose }: Props) {
   const draftE164 = normalizePhoneE164(phoneDraft);
   const receiptPhone = hadPhone ? saleData.customerPhone ?? null : draftE164 || null;
   const wantsReceipt = hadPhone || askReceipt;
+  // RRA EBM: with an active device, the VSDC signs the sale before any receipt exists.
+  const { prefs: ebmPrefs } = useEbmPrefs();
+  const buyerTin = savedBuyerTin(ebmPrefs, saleData.customerName, saleData.customerPhone) || null;
+  const fiscal = useFiscalSigning(saleData, buyerTin);
   // Pro shops print their own header, footer, and stamp. Normal shops get the standard receipt.
   const data = useMemo<ReceiptData>(
-    () => ({ ...saleData, customerPhone: receiptPhone, branding }),
-    [saleData, receiptPhone, branding]
+    () => ({ ...saleData, customerPhone: receiptPhone, branding, fiscal: fiscal.fiscal, fiscalQr: fiscal.qr }),
+    [saleData, receiptPhone, branding, fiscal.fiscal, fiscal.qr]
   );
   const brandParts = useMemo(
     () => (branding ? brandingToPdfParts(branding, data.shopName, data.remaining <= 0) : null),
@@ -71,7 +93,7 @@ export function SaleComplete({ data: saleData, onClose }: Props) {
   const readyBlob = useRef<{ key: string; blob: Blob } | null>(null);
   const building = useRef<Promise<Blob> | null>(null);
   const dataKey = useMemo(
-    () => JSON.stringify({ r: data.receiptNumber, p: data.customerPhone, b: data.branding ?? null }),
+    () => JSON.stringify({ r: data.receiptNumber, p: data.customerPhone, b: data.branding ?? null, f: data.fiscal?.rcptNo ?? null }),
     [data]
   );
 
@@ -100,13 +122,13 @@ export function SaleComplete({ data: saleData, onClose }: Props) {
   }, [data, dataKey]);
 
   useEffect(() => {
-    if (!prefs.enabled || !prefs.allowPdf || !wantsReceipt) return;
+    if (!prefs.enabled || !prefs.allowPdf || !wantsReceipt || fiscal.locked) return;
     // Let the popup finish its 200ms entrance first. Budget phones stay smooth.
     const timer = window.setTimeout(() => {
       void buildBlob().catch(() => undefined);
     }, 450);
     return () => window.clearTimeout(timer);
-  }, [buildBlob, prefs.enabled, prefs.allowPdf, wantsReceipt]);
+  }, [buildBlob, prefs.enabled, prefs.allowPdf, wantsReceipt, fiscal.locked]);
 
   useEffect(() => {
     return () => {
@@ -228,16 +250,20 @@ export function SaleComplete({ data: saleData, onClose }: Props) {
     }
   };
   // With the printer animation, send when the paper is out; otherwise right away.
+  // A fiscal receipt goes out only after the VSDC has signed it.
   useEffect(() => {
+    if (fiscal.locked) return;
     if (!printerStage) autoSend();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [fiscal.locked]);
 
   const printReceipt = () => {
     if (!prefs.allowPrint) {
       notify.message(ui("Printinga irahagaritswe", "Printing is turned off in settings"));
       return;
     }
+    // Browser / desktop: print the thermal slip at the roll width set in Receipt settings.
+    applyPrintPaperWidth(prefs.paperWidth);
     // Check if running inside Sella Desktop Shell with native IPC print
     const desktopApi = (
       window as unknown as { sellaDesktop?: { print?: () => void } }
@@ -246,7 +272,14 @@ export function SaleComplete({ data: saleData, onClose }: Props) {
       desktopApi.print();
       return;
     }
-    // Native browser / device print (triggers 58mm/80mm thermal slip print stylesheet)
+    // Android / iOS app: the web view cannot print, so hand the receipt PDF
+    // to the system share sheet (AirPrint, printer apps).
+    if (Capacitor.isNativePlatform()) {
+      void buildBlob()
+        .then((blob) => printPdfBlob(blob, fileName))
+        .catch(() => notify.error(ui("Printinga byanze", "Printing failed")));
+      return;
+    }
     window.print();
   };
 
@@ -273,7 +306,7 @@ export function SaleComplete({ data: saleData, onClose }: Props) {
     if (!previewBlob) return;
     setBusy(true);
     try {
-      await printPdfBlob(previewBlob);
+      await printPdfBlob(previewBlob, fileName);
     } catch {
       notify.error(ui("Printinga byanze", "Printing failed"));
     } finally {
@@ -283,9 +316,32 @@ export function SaleComplete({ data: saleData, onClose }: Props) {
 
   const sendLabel = ui("Ohereza resi kuri WhatsApp", "Send receipt on WhatsApp");
 
+  // Fiscal part of the browser print slip, from the same content as the PDF.
+  const slip = useMemo(() => thermalReceiptContent(data, brandParts), [data, brandParts]);
+  const totalLabel = ui("Yose hamwe", "Total");
+  // The slip always shows a bold total: after the discount when there is one,
+  // otherwise right after the item count.
+  const slipTotals = useMemo(() => {
+    if (slip.totals.some((r) => r.label === totalLabel)) return slip.totals;
+    const rows = [...slip.totals];
+    rows.splice(Math.min(1, rows.length), 0, { label: totalLabel, value: rwf(data.total) });
+    return rows;
+  }, [slip, totalLabel, data.total]);
+  const [slipQr, setSlipQr] = useState<string | null>(null);
+  useEffect(() => {
+    if (!slip?.fiscal || !data.fiscalQr) return;
+    let live = true;
+    void QRCode.toDataURL(data.fiscalQr, { errorCorrectionLevel: "M", margin: 0, width: 192 }).then((url) => {
+      if (live) setSlipQr(url);
+    });
+    return () => {
+      live = false;
+    };
+  }, [slip, data.fiscalQr]);
+
   return (
     <>
-      {printerStage ? (
+      {printerStage && !fiscal.locked ? (
         <Suspense fallback={<div className="fixed inset-0 z-[90] bg-[#06102E]" aria-hidden />}>
           <ReceiptPrinter
             data={data}
@@ -400,7 +456,11 @@ export function SaleComplete({ data: saleData, onClose }: Props) {
               />
             )}
 
-            {wantsReceipt ? (
+            {fiscal.required || fiscal.loading ? (
+              <FiscalSigningPanel state={fiscal.state} loading={fiscal.loading} onRetry={() => void fiscal.sign()} onSignWithCode={(code) => void fiscal.sign(code)} />
+            ) : null}
+
+            {fiscal.locked ? null : wantsReceipt ? (
               <>
                 {!hadPhone && (
                   <Input
@@ -464,7 +524,7 @@ export function SaleComplete({ data: saleData, onClose }: Props) {
               </Button>
             )}
 
-            <EbmCopyCard data={data} />
+            {fiscal.required ? null : <EbmCopyCard data={data} />}
 
             <Button type="button" onClick={onClose} className="h-12 w-full rounded-xl text-sm font-semibold">
               {ui("Byarangiye", "Done")}
@@ -489,11 +549,12 @@ export function SaleComplete({ data: saleData, onClose }: Props) {
       />
 
       {/* Hardware Thermal Roll Print Slip (hidden on screen, visible during print) */}
-      <div id="sella-thermal-slip" className="hidden print:block" aria-hidden="true">
+      <div id="sella-thermal-slip" data-paper={prefs.paperWidth} className="hidden print:block" aria-hidden="true">
         <div style={{ textAlign: "center", marginBottom: "6px" }}>
           <div style={{ fontSize: "14px", fontWeight: "900", letterSpacing: "0.5px" }}>
             {data.shopName.toUpperCase()}
           </div>
+          {slip?.fiscal ? <div style={{ fontSize: "9px" }}>{slip.fiscal.tinLine}</div> : null}
           {brandParts?.headline ? (
             <div style={{ fontSize: "9px", fontWeight: 700 }}>{brandParts.headline}</div>
           ) : null}
@@ -504,6 +565,8 @@ export function SaleComplete({ data: saleData, onClose }: Props) {
           <div style={{ fontSize: "9px" }}>
             Resi No: {data.receiptNumber}
           </div>
+          {data.shopAddress?.trim() ? <div style={{ fontSize: "9px" }}>{data.shopAddress.trim()}</div> : null}
+          {data.shopPhone?.trim() ? <div style={{ fontSize: "9px" }}>{data.shopPhone.trim()}</div> : null}
           <div style={{ fontSize: "9px" }}>
             {new Date(data.createdAt).toLocaleString("en-GB", {
               dateStyle: "short",
@@ -522,38 +585,67 @@ export function SaleComplete({ data: saleData, onClose }: Props) {
         <div className="slip-divider" />
 
         <div style={{ fontSize: "10px" }}>
-          {data.lines.map((l, i) => (
-            <div key={i} className="slip-row" style={{ margin: "2px 0" }}>
-              <span style={{ flex: 1, wordBreak: "break-word" }}>
-                {l.name} × {l.quantity}
-              </span>
-              <span style={{ fontWeight: "700", whiteSpace: "nowrap" }}>
-                {formatCurrency(l.unitPrice * l.quantity)}
-              </span>
+          {slip.items.map((l, i) => (
+            <div key={i} style={{ margin: "2px 0" }}>
+              <div style={{ wordBreak: "break-word" }}>{l.name}</div>
+              <div className="slip-row">
+                <span>{l.priceQty}</span>
+                <span style={{ fontWeight: "700", whiteSpace: "nowrap" }}>{l.amount}</span>
+              </div>
             </div>
           ))}
         </div>
 
         <div className="slip-divider" />
 
-        <div className="slip-row" style={{ fontSize: "12px", fontWeight: "900", marginTop: "4px" }}>
-          <span>TOTAL:</span>
-          <span>{formatCurrency(data.total)}</span>
+        <div style={{ fontSize: "10px", marginTop: "2px" }}>
+          {slipTotals.map((r, i) =>
+            r.label === totalLabel ? (
+              <div key={`${r.label}-${i}`} className="slip-row" style={{ fontSize: "12px", fontWeight: "900", margin: "3px 0" }}>
+                <span>{r.label.toUpperCase()}:</span>
+                <span style={{ whiteSpace: "nowrap" }}>{r.value}</span>
+              </div>
+            ) : (
+              <div key={`${r.label}-${i}`} className="slip-row">
+                <span>{r.label}:</span>
+                <span style={{ whiteSpace: "nowrap" }}>{r.value}</span>
+              </div>
+            )
+          )}
+          {slip.servedBy ? (
+            <div className="slip-row">
+              <span>{ui("Yakiriwe na", "Served by")}:</span>
+              <span>{slip.servedBy}</span>
+            </div>
+          ) : null}
         </div>
-
-        <div className="slip-row" style={{ fontSize: "10px", marginTop: "2px" }}>
-          <span>YAKIRIWE (Paid):</span>
-          <span>{formatCurrency(data.paid)}</span>
-        </div>
-
-        {data.remaining > 0 && (
-          <div className="slip-row" style={{ fontSize: "10px", fontWeight: "700" }}>
-            <span>ASIGAYE (Debt):</span>
-            <span>{formatCurrency(data.remaining)}</span>
-          </div>
-        )}
 
         <div className="slip-divider" />
+
+        {slip?.fiscal ? (
+          <div style={{ fontSize: "9px" }}>
+            <div style={{ textAlign: "center", fontWeight: 700 }}>{slip.fiscal.sdcTitle}</div>
+            {slip.fiscal.sdcRows.map((r) => (
+              <div key={r.label} className="slip-row">
+                <span>{r.label}:</span>
+                <span>{r.value}</span>
+              </div>
+            ))}
+            <div style={{ textAlign: "center", marginTop: "2px" }}>Internal Data:</div>
+            <div style={{ textAlign: "center", wordBreak: "break-all" }}>{slip.fiscal.internalData}</div>
+            <div style={{ textAlign: "center", marginTop: "2px" }}>Receipt Signature:</div>
+            <div style={{ textAlign: "center", wordBreak: "break-all" }}>{slip.fiscal.signature}</div>
+            {slipQr ? <img src={slipQr} alt="" style={{ width: "96px", height: "96px", margin: "4px auto", display: "block" }} /> : null}
+            <div className="slip-divider" />
+            {slip.fiscal.cisRows.map((r) => (
+              <div key={r.label} className="slip-row">
+                <span>{r.label}:</span>
+                <span>{r.value}</span>
+              </div>
+            ))}
+            <div className="slip-divider" />
+          </div>
+        ) : null}
 
         <div style={{ textAlign: "center", fontSize: "8.5px", marginTop: "8px", color: "hsl(var(--foreground))" }}>
           {brandParts?.footerLines.length ? (

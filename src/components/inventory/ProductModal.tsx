@@ -389,6 +389,27 @@ export function ProductModal({
                       ))}
                     </select>
                   </div>
+                  <div>
+                    <label htmlFor="pm-tax" className={labelClass}>
+                      {ui("Umusoro (RRA)", "RRA tax type")}
+                    </label>
+                    <select id="pm-tax" className={selectClass} value={draft.taxType} onChange={(e) => setField("taxType", e.target.value)}>
+                      <option value="B">{ui("B · TVA 18%", "B · VAT 18%")}</option>
+                      <option value="A">{ui("A · Gisonewe (EX)", "A · Exempt (EX)")}</option>
+                      <option value="C">C</option>
+                      <option value="D">D</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label htmlFor="pm-ptype" className={labelClass}>
+                      {ui("Ubwoko (RRA)", "RRA product type")}
+                    </label>
+                    <select id="pm-ptype" className={selectClass} value={draft.productType} onChange={(e) => setField("productType", e.target.value)}>
+                      <option value="2">{ui("Igicuruzwa cyarangiye", "Finished product")}</option>
+                      <option value="1">{ui("Ibikoresho fatizo", "Raw material")}</option>
+                      <option value="3">{ui("Serivisi (nta stock)", "Service (no stock)")}</option>
+                    </select>
+                  </div>
                 </div>
               </fieldset>
 
@@ -462,6 +483,25 @@ export function ProductModal({
                   <ChevronDown size={16} className="transition-transform group-open:rotate-180 motion-reduce:transition-none" aria-hidden="true" />
                 </summary>
                 <div className="mt-1 grid grid-cols-2 gap-3">
+                  <div className="col-span-2">
+                    <label htmlFor="pm-itemclass" className={labelClass}>
+                      {ui("Kode y'icyiciro cya RRA", "RRA item class code")}
+                    </label>
+                    <Input
+                      id="pm-itemclass"
+                      className={cn(fieldClass, "font-mono", errors.itemClass && "border-destructive")}
+                      placeholder={ui("Imibare 10, urugero 5059690800", "10 digits, e.g. 5059690800")}
+                      value={draft.itemClass}
+                      onChange={(e) => setField("itemClass", e.target.value.replace(/\D/g, "").slice(0, 10))}
+                      inputMode="numeric"
+                      aria-invalid={errors.itemClass ? true : undefined}
+                    />
+                    {item?.rra_item_code ? (
+                      <p className="mt-1 text-xs text-muted-foreground">
+                        {ui("Kode ya RRA", "RRA item code")}: <span className="font-mono">{item.rra_item_code}</span>
+                      </p>
+                    ) : null}
+                  </div>
                   <div className="col-span-2">
                     <label htmlFor="pm-barcode" className={labelClass}>
                       {ui("Barikode", "Barcode")}

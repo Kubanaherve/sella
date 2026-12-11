@@ -11,6 +11,8 @@ import { toast } from "sonner";
 import { ui } from "@/lib/uiLang";
 import { ReceiptBrandingEditor } from "@/components/receipt/ReceiptBrandingEditor";
 import { EbmSettingsEditor } from "@/components/receipt/EbmSettingsEditor";
+import { playPosSound, posSoundsEnabled, setPosSoundsEnabled } from "@/lib/posSound";
+import { cn } from "@/lib/utils";
 
 const SWITCHES: Record<
   AppLanguage,
@@ -142,6 +144,7 @@ const SWITCHES: Record<
 export default function ReceiptSettingsPage() {
   const lang = useAppLanguage();
   const [prefs, setPrefs] = useState<ReceiptPrefs>(() => getReceiptPrefs());
+  const [sounds, setSounds] = useState(() => posSoundsEnabled());
 
   const update = (patch: Partial<ReceiptPrefs>) => {
     const next = setReceiptPrefs(patch);
@@ -187,11 +190,64 @@ export default function ReceiptSettingsPage() {
               ) : null}
             </span>
             <Switch
+              aria-label={label}
               checked={Boolean(prefs[key])}
               onCheckedChange={(v) => update({ [key]: v })}
             />
           </div>
         ))}
+        <div className="sella-list-card p-3.5 sm:p-4 space-y-2">
+          <span id="receipt-paper-width" className="block text-sm font-medium text-foreground">
+            {ui("Ubugari bw'urupapuro rwa printer", "Printer paper width")}
+          </span>
+          <div role="radiogroup" aria-labelledby="receipt-paper-width" className="grid grid-cols-2 gap-2">
+            {([58, 80] as const).map((mm) => (
+              <button
+                key={mm}
+                type="button"
+                role="radio"
+                aria-checked={prefs.paperWidth === mm}
+                onClick={() => update({ paperWidth: mm })}
+                className={cn(
+                  "min-h-11 rounded-xl border text-sm font-semibold transition-colors",
+                  prefs.paperWidth === mm
+                    ? "border-primary bg-primary/10 text-primary"
+                    : "border-border bg-background text-foreground"
+                )}
+              >
+                {mm} mm
+              </button>
+            ))}
+          </div>
+          <span className="block text-xs text-muted-foreground">
+            {ui(
+              "Hitamo ingano y'urupapuro ruri muri printer yawe ya resi, kugira ngo igiteranyo kitacika.",
+              "Match the roll in your receipt printer so totals are never cut off."
+            )}
+          </span>
+        </div>
+        <div className="sella-list-card flex min-h-11 items-center justify-between gap-3 p-3.5 sm:p-4">
+          <span className="min-w-0">
+            <span className="block text-sm font-medium text-foreground">
+              {ui("Amajwi yo kugurisha", "Checkout sounds")}
+            </span>
+            <span className="mt-0.5 block text-xs text-muted-foreground">
+              {ui(
+                "Ijwi rito iyo usikannye barcode, wongeyeho igicuruzwa cyangwa igurisha ribitswe.",
+                "A short tone when you scan a barcode, add an item or save a sale."
+              )}
+            </span>
+          </span>
+          <Switch
+            aria-label={ui("Amajwi yo kugurisha", "Checkout sounds")}
+            checked={sounds}
+            onCheckedChange={(v) => {
+              setPosSoundsEnabled(v);
+              setSounds(v);
+              if (v) playPosSound("success");
+            }}
+          />
+        </div>
         <div className="sella-list-card p-3.5 sm:p-4 space-y-2">
           <label htmlFor="receipt-settings-prefs" className="text-sm font-medium text-muted-foreground">
             {t("SETT-011")}

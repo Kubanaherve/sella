@@ -242,7 +242,7 @@ export default function SupportPage() {
                   value={subject}
                   onChange={(e) => setSubject(e.target.value)}
                   disabled={sending}
-                  className="w-full h-11 px-3 text-sm bg-white border border-[#E5E7EB] rounded-xl text-[#111827] focus:outline-hidden focus:ring-1 focus:ring-[#0F172A]"
+                  className="w-full h-11 px-3 text-sm bg-white border border-[#E5E7EB] rounded-xl text-[#111827] focus:outline-none focus:ring-1 focus:ring-[#0F172A]"
                 >
                   <option value="general">{t("WEB-289" as CatalogueId)}</option>
                   <option value="billing">{t("WEB-290" as CatalogueId)}</option>
@@ -262,7 +262,7 @@ export default function SupportPage() {
                   value={message}
                   onChange={(e) => setMessage(e.target.value)}
                   disabled={sending}
-                  className="w-full p-3.5 text-sm bg-white border border-[#E5E7EB] rounded-xl text-[#111827] focus:outline-hidden focus:ring-1 focus:ring-[#0F172A]"
+                  className="w-full p-3.5 text-sm bg-white border border-[#E5E7EB] rounded-xl text-[#111827] focus:outline-none focus:ring-1 focus:ring-[#0F172A]"
                   required
                 />
               </div>

@@ -81,7 +81,7 @@ export default function DocumentationPage() {
           </div>
 
           <div className="p-4 rounded-2xl bg-blue-50 dark:bg-white/5 border border-blue-200 dark:border-white/10 space-y-2 text-xs text-slate-700 dark:text-white/70">
-            <p className="font-bold text-[#1A6FFF] flex items-center gap-1.5">
+            <p className="font-bold text-brand flex items-center gap-1.5">
               <ShieldCheck size={16} /> Self-Serve PIN Reset
             </p>
             <p>
@@ -135,19 +135,19 @@ export default function DocumentationPage() {
             <h3 className="text-base font-bold text-slate-900 dark:text-white">How to Send a WhatsApp Debt Reminder:</h3>
             <ul className="space-y-2.5 text-xs text-slate-700 dark:text-white/80">
               <li className="flex items-start gap-2">
-                <CheckCircle2 size={16} className="text-[#1A6FFF] shrink-0 mt-0.5" />
+                <CheckCircle2 size={16} className="text-brand shrink-0 mt-0.5" />
                 <span><strong>Record the Credit Sale:</strong> During checkout, select <em>"Ideni" (Credit)</em> and assign it to an existing client or quick-add a new client with their phone number.</span>
               </li>
               <li className="flex items-start gap-2">
-                <CheckCircle2 size={16} className="text-[#1A6FFF] shrink-0 mt-0.5" />
+                <CheckCircle2 size={16} className="text-brand shrink-0 mt-0.5" />
                 <span><strong>View Outstanding Debts:</strong> Open the <strong>Amadeni</strong> tab to see your total receivables, overdue balances, and customer ledger.</span>
               </li>
               <li className="flex items-start gap-2">
-                <CheckCircle2 size={16} className="text-[#1A6FFF] shrink-0 mt-0.5" />
+                <CheckCircle2 size={16} className="text-brand shrink-0 mt-0.5" />
                 <span><strong>1-Click WhatsApp Reminder:</strong> Tap "WhatsApp Reminder". Sella opens WhatsApp with a courteous, pre-formatted Kinyarwanda message: <em>"Muraho [Izina]! Tubibukije ko mufite ideni rya [Amount] FRW kuri [Shop Name]. Murakoze!"</em></span>
               </li>
               <li className="flex items-start gap-2">
-                <CheckCircle2 size={16} className="text-[#1A6FFF] shrink-0 mt-0.5" />
+                <CheckCircle2 size={16} className="text-brand shrink-0 mt-0.5" />
                 <span><strong>Partial Payment Tracking:</strong> Record partial repayments anytime. Sella automatically recalculates the remaining balance and logs the transaction history.</span>
               </li>
             </ul>
@@ -183,18 +183,19 @@ export default function DocumentationPage() {
       icon: <Printer size={18} />,
       content: (
         <div className="space-y-4">
-          <h2 className="text-2xl font-black text-slate-900 dark:text-white">Bluetooth Thermal Receipt Printers</h2>
+          <h2 className="text-2xl font-black text-slate-900 dark:text-white">Thermal Receipt Printers</h2>
           <p className="text-sm text-slate-600 dark:text-white/75 leading-relaxed">
-            Give your customers genuine printed receipts. Sella connects seamlessly to standard portable 58mm and counter 80mm ESC/POS thermal printers via Bluetooth or USB.
+            Sella prints a receipt sized for 58mm or 80mm thermal paper. It prints through your device&apos;s own printing system, so the printer has to be set up on the device first.
           </p>
 
           <div className="space-y-3 text-sm text-slate-700 dark:text-white/80">
-            <p><strong>Configuring Your Printer:</strong></p>
+            <p><strong>Setting up printing:</strong></p>
             <ol className="list-decimal pl-5 space-y-1.5 text-xs text-slate-600 dark:text-white/75">
-              <li>Turn on your Bluetooth thermal printer (e.g. POS-5802, Xprinter, Netum).</li>
-              <li>Pair the printer in your Android device's Bluetooth settings (PIN is typically <code>0000</code> or <code>1234</code>).</li>
-              <li>In Sella, complete any sale and tap <strong>"Print Thermal"</strong>. Sella routes ESC/POS formatting directly to your paired printer.</li>
-              <li>You can customize your shop header, telephone, address, and receipt thank-you notes in <strong>Account → Receipt Settings</strong>.</li>
+              <li>In <strong>Account → Receipt Settings</strong>, choose the paper width of your roll: <strong>58 mm</strong> or <strong>80 mm</strong>.</li>
+              <li><strong>Computer (browser or Sella for Windows/Mac):</strong> install the printer&apos;s driver, then after a sale tap <strong>Print</strong> and pick the printer in the print window.</li>
+              <li><strong>iPhone or iPad:</strong> tap <strong>Print</strong>, then choose Print in the share sheet (AirPrint printers).</li>
+              <li><strong>Android phone or POS terminal:</strong> tap <strong>Print</strong> and send the receipt PDF to the printer app for your Bluetooth or built-in printer (for example the maker&apos;s print service). Sella does not yet talk to Bluetooth or built-in printers directly.</li>
+              <li>Customize the shop header, phone, address and thank-you note in <strong>Account → Receipt Settings</strong>.</li>
             </ol>
           </div>
         </div>
@@ -268,7 +269,7 @@ export default function DocumentationPage() {
               <span className="font-extrabold text-lg text-slate-900 dark:text-white tracking-tight">Sella</span>
             </Link>
             <span className="hidden sm:inline text-slate-300 dark:text-white/30 text-sm">/</span>
-            <span className="hidden sm:inline-block text-xs font-semibold text-[#1A6FFF] px-2 py-0.5 rounded-full bg-blue-50 dark:bg-[#1A6FFF]/10 border border-blue-200 dark:border-[#1A6FFF]/20">
+            <span className="hidden sm:inline-block text-xs font-semibold text-brand px-2 py-0.5 rounded-full bg-blue-50 dark:bg-brand/10 border border-blue-200 dark:border-brand/20">
               User Documentation
             </span>
           </div>
@@ -292,7 +293,7 @@ export default function DocumentationPage() {
                 </Button>
               </Link>
             )}
-            <Link to="/" className="text-xs text-slate-600 dark:text-white/70 hover:text-slate-900 dark:hover:text-white flex items-center gap-1 transition-colors">
+            <Link to="/" aria-label="Back to Home" className="-m-2 p-2 min-h-11 min-w-11 justify-center sm:justify-start text-xs text-slate-600 dark:text-white/70 hover:text-slate-900 dark:hover:text-white flex items-center gap-1 transition-colors">
               <ArrowLeft size={14} /> <span className="hidden sm:inline">Back to Home</span>
             </Link>
           </div>
@@ -301,6 +302,7 @@ export default function DocumentationPage() {
 
       {/* Main Docs Body */}
       <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8">
+        <h1 className="sr-only">Sella User Documentation</h1>
         <div className="grid lg:grid-cols-12 gap-8 items-start">
           {/* Sidebar Navigation */}
           <aside className="lg:col-span-4 space-y-4 sticky top-24">
@@ -325,12 +327,12 @@ export default function DocumentationPage() {
                     onClick={() => setActiveSection(s.id)}
                     className={`w-full flex items-center justify-between p-2.5 rounded-xl text-left text-xs font-semibold transition-all ${
                       isActive
-                        ? "bg-[#1A6FFF] text-white shadow-md shadow-blue-500/25"
+                        ? "bg-brand text-white shadow-md shadow-blue-500/25"
                         : "text-slate-600 dark:text-white/70 hover:bg-slate-100 dark:hover:bg-white/5 hover:text-slate-900 dark:hover:text-white"
                     }`}
                   >
                     <div className="flex items-center gap-2.5">
-                      <span className={isActive ? "text-white" : "text-[#1A6FFF]"}>{s.icon}</span>
+                      <span className={isActive ? "text-white" : "text-brand"}>{s.icon}</span>
                       <span>{s.title}</span>
                     </div>
                     <ChevronRight size={14} className={isActive ? "opacity-100" : "opacity-40"} />
@@ -341,12 +343,12 @@ export default function DocumentationPage() {
 
             <div className="p-4 rounded-2xl bg-white dark:bg-white/5 border border-slate-200/80 dark:border-white/5 shadow-sm dark:shadow-none space-y-2 text-xs text-slate-600 dark:text-white/60">
               <p className="font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
-                <HelpCircle size={14} className="text-[#1A6FFF]" /> Need Human Help?
+                <HelpCircle size={14} className="text-brand" /> Need Human Help?
               </p>
               <p>Our Kigali support team is available via WhatsApp or email.</p>
               <a
                 href={`mailto:${COMPANY.businessEmail}`}
-                className="text-[#1A6FFF] underline block font-medium"
+                className="text-brand underline block font-medium"
               >
                 {COMPANY.businessEmail}
               </a>

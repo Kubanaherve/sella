@@ -1,3 +1,4 @@
+import { BRAND } from "@/lib/brand";
 /** Shopkeeper-friendly traffic-light + brand payment colors */
 export const UI = {
   cash: "#16A34A",
@@ -10,10 +11,10 @@ export const UI = {
   momo: "#FFCC00",
   momoText: "#1A1A1A",
   airtel: "#E60000",
-  bank: "#1A6FFF",
+  bank: BRAND.colors.blue,
   overlay: "rgba(0,0,0,0.45)",
-  brand: "#1A6FFF",
-  brandDeep: "#0B3FCC",
+  brand: BRAND.colors.blue,
+  brandDeep: BRAND.colors.blueDeep,
   neonCyan: "#5AC8FA",
   neonMagenta: "#D033FF",
 } as const;
@@ -46,7 +47,7 @@ export function pastelForName(name: string): { bg: string; fg: string } {
     { bg: "rgba(224, 231, 255, 0.92)", fg: "#3730A3" }, // indigo glass
     { bg: "rgba(207, 250, 254, 0.9)", fg: "#0E7490" }, // cyan glass
     { bg: "rgba(236, 254, 255, 0.92)", fg: "#155E75" }, // aqua
-    { bg: "rgba(239, 246, 255, 0.95)", fg: "#1D4ED8" }, // soft primary
+    { bg: "rgba(239, 246, 255, 0.95)", fg: BRAND.colors.blueStrong }, // soft primary
     { bg: "rgba(219, 234, 254, 0.85)", fg: "#1E3A8A" }, // deep ice
     { bg: "rgba(186, 230, 253, 0.88)", fg: "#075985" }, // bright sky
   ];

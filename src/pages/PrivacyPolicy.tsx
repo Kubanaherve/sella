@@ -108,7 +108,9 @@ export default function PrivacyPolicyPage() {
               We do not collect your location, your phone's contacts, or advertising identifiers, and the app has no
               advertising or crash-reporting tools. The camera and photo library are opened only when you choose to
               attach a picture (for example a receipt logo or a proof of payment), and only that picture is used.
-              Barcodes are read by a scanner device connected to your phone or computer. Our public website may use
+              Barcodes are read by a scanner device connected to your phone or computer, or, if you tap the scan
+              button on the sale screen, by the camera: the picture is read on your device to find the barcode
+              and is never saved or uploaded. Our public website may use
               Google Analytics (with IP anonymisation) on its
               information pages; it does not run inside the app or on your shop records.
             </p>

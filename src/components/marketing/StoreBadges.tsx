@@ -33,6 +33,7 @@ function ComingSoonStoreBadge({
   className?: string;
   size?: "sm" | "md" | "lg" | "full";
 }) {
+  const lang = useAppLanguage();
   const height = size === "sm" ? "h-[42px]" : size === "lg" ? "h-[54px]" : "h-[48px]";
   return (
     <button
@@ -41,7 +42,7 @@ function ComingSoonStoreBadge({
       aria-disabled="true"
       className={`inline-flex items-center justify-center ${height} ${size === "full" ? "w-full" : "min-w-[148px] px-4"} rounded-[10px] border border-slate-300 bg-slate-100 text-slate-500 text-xs font-semibold cursor-not-allowed ${className}`}
     >
-      Coming soon
+      {lang === "rw" ? "Biregereje" : "Coming soon"}
     </button>
   );
 }

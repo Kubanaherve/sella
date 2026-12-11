@@ -112,7 +112,7 @@ export function BillingHistory() {
                   type="button"
                   disabled={downloadingId === row.id}
                   onClick={() => handleDownloadReceipt(row)}
-                  className="mt-1 inline-flex items-center gap-1.5 self-start px-2.5 py-1.5 rounded-lg bg-[#1A6FFF]/10 hover:bg-[#1A6FFF]/20 text-[#1A6FFF] text-[11px] font-semibold transition-colors disabled:opacity-50"
+                  className="mt-1 inline-flex items-center gap-1.5 self-start px-2.5 py-1.5 rounded-lg bg-brand/10 hover:bg-brand/20 text-brand text-[11px] font-semibold transition-colors disabled:opacity-50"
                 >
                   {downloadingId === row.id ? (
                     <Loader2 size={13} className="animate-spin" />

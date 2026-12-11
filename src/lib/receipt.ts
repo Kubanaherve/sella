@@ -2,6 +2,7 @@ import { formatCurrency, isWalkInClient } from "@/lib/kinyarwanda";
 import type { PaymentMethod } from "@/db/types";
 import { toRwf } from "@/lib/money";
 import type { ReceiptBranding } from "@/lib/receiptBranding";
+import type { FiscalReceiptInfo } from "../../supabase/functions/_shared/rraFiscal";
 
 export type ReceiptLine = {
   name: string;
@@ -38,6 +39,14 @@ export type ReceiptData = {
   /** Cash handed to the cashier, including the part returned as change. */
   cashTendered?: number;
   queuedOffline?: boolean;
+  /** The recorded sale (debt id), used to fiscalise it with RRA. */
+  saleId?: string | null;
+  /** Shop TIN printed in the receipt header. */
+  shopTin?: string | null;
+  /** RRA EBM data returned by the VSDC for this sale. Only set from a real VSDC response. */
+  fiscal?: FiscalReceiptInfo | null;
+  /** Official RRA QR text built from `fiscal`. */
+  fiscalQr?: string | null;
   /** Sella Pro: custom header, footer, and company stamp. Omitted for Normal shops. */
   branding?: ReceiptBranding | null;
 };

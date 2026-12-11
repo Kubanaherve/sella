@@ -143,7 +143,7 @@ const en = {
     title: "Everything the counter needs. Nothing it doesn't.",
     subtitle: "Six tools that replace the notebook, the calculator and the guesswork.",
     pro: "Pro",
-    ebmModes: ["Off", "Ask per sale", "Always"],
+    ebmModes: ["Tax A–D on every item", "RRA VSDC signature", "SDC info & RRA QR"],
     items: [
       {
         id: "stock",
@@ -172,8 +172,8 @@ const en = {
       },
       {
         id: "ebm",
-        title: "Optional RRA EBM 2.1 quick-copy helper",
-        body: "Three modes — Off, Ask per sale, Always. It prepares the data to copy into your EBM. It never fakes an RRA SDC signature.",
+        title: "RRA EBM built into every sale",
+        body: "Every product carries its RRA tax type and item code. Once your shop's EBM device is active, the RRA VSDC signs each sale before the receipt prints, with SDC information and the RRA QR code. SELLA never creates an RRA signature itself.",
       },
     ],
   },
@@ -217,8 +217,8 @@ const en = {
         a: "Choose a plan on the website, confirm your MoMo number and approve the prompt on your phone. Your plan activates as soon as the payment is confirmed.",
       },
       {
-        q: "What is the RRA EBM 2.1 helper?",
-        a: "An optional Pro tool that prepares each sale's details for you to copy into your official EBM. Sella does not issue RRA invoices and never fakes an SDC signature.",
+        q: "How does SELLA work with RRA EBM?",
+        a: "EBM is part of every sale. When RRA activates your shop's EBM device, the RRA VSDC signs each sale and SELLA prints the receipt with the SDC information and RRA QR code. Until then, Pro shops get every sale laid out ready for RRA's EBM 2.1 app. SELLA never creates an RRA signature itself.",
       },
     ],
   },
@@ -380,7 +380,7 @@ const rw: LandingCopy = {
     title: "Ibyo kontwari ikeneye byose. Nta kirenga.",
     subtitle: "Ibikoresho bitandatu bisimbura ikayi, mudasobwa y'imibare n'ugukeka.",
     pro: "Pro",
-    ebmModes: ["Bifunze", "Baza kuri buri igurisha", "Buri gihe"],
+    ebmModes: ["Umusoro A–D kuri buri gicuruzwa", "Umukono wa VSDC ya RRA", "Amakuru ya SDC na QR ya RRA"],
     items: [
       {
         id: "stock",
@@ -409,8 +409,8 @@ const rw: LandingCopy = {
       },
       {
         id: "ebm",
-        title: "Ubufasha bwo gukopora RRA EBM 2.1 (bitegetswe)",
-        body: "Uburyo butatu — Bifunze, Baza kuri buri igurisha, Buri gihe. Bitegura amakuru yo gukopora muri EBM yawe. Ntibyigera byiganya umukono wa RRA SDC.",
+        title: "RRA EBM iri muri buri gurisha",
+        body: "Buri gicuruzwa gifite ubwoko bw'umusoro wa RRA na kode yacyo. Iyo EBM y'iduka ryawe imaze gutangizwa, VSDC ya RRA isinya buri gurisha mbere y'uko resi isohoka, iriho amakuru ya SDC na QR ya RRA. SELLA ntiyigera ikora umukono wa RRA ubwayo.",
       },
     ],
   },
@@ -454,8 +454,8 @@ const rw: LandingCopy = {
         a: "Hitamo ifatabuguzi ku rubuga, wemeze nimero yawe ya MoMo hanyuma wemere ubutumwa kuri telefone. Ifatabuguzi ritangira ubwishyu bukimara kwemezwa.",
       },
       {
-        q: "Ubufasha bwa RRA EBM 2.1 ni iki?",
-        a: "Ni igikoresho cya Pro kitari itegeko gitegura amakuru ya buri igurisha ngo uyakopore muri EBM yawe yemewe. Sella ntitanga fagitire za RRA kandi ntiyigera yiganya umukono wa SDC.",
+        q: "SELLA ikorana ite na RRA EBM?",
+        a: "EBM iri muri buri gurisha. Iyo RRA itangije EBM y'iduka ryawe, VSDC ya RRA isinya buri gurisha maze SELLA igasohora resi iriho amakuru ya SDC na QR ya RRA. Mbere y'aho, amaduka ya Pro abona buri gurisha ritegurwa neza ngo ryinjizwe muri EBM 2.1 ya RRA. SELLA ntiyigera ikora umukono wa RRA ubwayo.",
       },
     ],
   },

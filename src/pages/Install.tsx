@@ -54,8 +54,10 @@ const InstallPage = () => {
       <div className="max-w-lg mx-auto pt-8">
         {/* Back Button */}
         <button
+          type="button"
           onClick={() => navigate(-1)}
-          className="w-10 h-10 rounded-xl bg-white/70 dark:bg-white/10 text-[#0B3FCC] dark:text-[#5AC8FA] border border-[#1A6FFF]/20 dark:border-white/15 backdrop-blur-md flex items-center justify-center mb-6 active:scale-95 transition-all"
+          aria-label="Subira inyuma"
+          className="w-11 h-11 rounded-xl bg-white/70 dark:bg-white/10 text-brand-deep dark:text-[#5AC8FA] border border-brand/20 dark:border-white/15 backdrop-blur-md flex items-center justify-center mb-6 active:scale-95 transition-all"
         >
           <ArrowLeft size={20} />
         </button>

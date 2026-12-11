@@ -23,6 +23,7 @@ import {
   Minus,
   Package,
   Plus,
+  ScanLine,
   Search,
   ShoppingCart,
   Trash2,
@@ -31,6 +32,7 @@ import {
 import { CustomerAutocomplete } from "@/components/CustomerAutocomplete";
 import { useCustomerSuggestions } from "@/hooks/useCustomerSuggestions";
 import { SaleComplete } from "@/components/sale/SaleComplete";
+import { CameraScanner, cameraScanSupported } from "@/components/sale/CameraScanner";
 import type { ReceiptData } from "@/lib/receipt";
 import { getReceiptPrefs } from "@/lib/receiptPrefs";
 import { cn } from "@/lib/utils";
@@ -40,6 +42,8 @@ import { useProAccess } from "@/hooks/useProAccess";
 import { applyKitchenSale } from "@/lib/kitchenRuntime";
 import { pastelForName, paymentMethodStyle, stockTone, UI } from "@/lib/uiTheme";
 import { useBarcodeScanner } from "@/hooks/useBarcodeScanner";
+import { playPosSound } from "@/lib/posSound";
+import { findByBarcode } from "@/lib/barcode";
 
 type CartLine = {
   id: string;
@@ -74,6 +78,9 @@ const NewSalePage: React.FC = () => {
   const [qtyDraft, setQtyDraft] = useState(1);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [query, setQuery] = useState("");
+  const [cameraOpen, setCameraOpen] = useState(false);
+  const canCameraScan = useMemo(() => cameraScanSupported(), []);
+  const closeCamera = useCallback(() => setCameraOpen(false), []);
   const [category, setCategory] = useState<string>("all");
   const [catalogLimit, setCatalogLimit] = useState(60);
 
@@ -145,23 +152,24 @@ const NewSalePage: React.FC = () => {
 
   const handleBarcodeScanned = useCallback(
     (code: string) => {
-      const trimmed = code.trim().toLowerCase();
-      const match = inventory.find((i) => {
-        const b = (i as InventoryItem & { barcode?: string | null }).barcode?.trim().toLowerCase();
-        const s = (i as InventoryItem & { sku?: string | null }).sku?.trim().toLowerCase();
-        return b === trimmed || s === trimmed || i.id === trimmed;
-      });
+      const match = findByBarcode(
+        inventory as Array<InventoryItem & { barcode?: string | null; sku?: string | null }>,
+        code
+      );
 
       if (!match) {
+        playPosSound("error");
         toast.error(ui(`Nta kicuruzwa gifite barcode/SKU: ${code}`, `No item with barcode/SKU: ${code}`));
         return;
       }
 
       if (match.quantity <= 0) {
+        playPosSound("error");
         toast.error(`${match.item_name} ${labels.outOfStock}`);
         return;
       }
 
+      playPosSound("scan");
       void hapticLight();
       setCart((prev) => {
         const existing = prev.find((c) => c.id === match.id);
@@ -251,6 +259,7 @@ const NewSalePage: React.FC = () => {
         },
       ];
     });
+    playPosSound("added");
     setQtyItem(null);
     // The row turns green with "In cart N": no toast needed.
   };
@@ -447,6 +456,8 @@ const NewSalePage: React.FC = () => {
           ? activeAcct?.displayName || null
           : (profile && "owner_name" in profile && (profile.owner_name as string | null)) || activeAcct?.displayName || null,
         receiptNumber: result.receiptNumber,
+        saleId: result.queuedOffline ? null : result.debt?.id ?? null,
+        shopTin: profile && "store_tin" in profile ? (profile.store_tin as string | null) : null,
         createdAt: new Date().toISOString(),
         customerName: customerName.trim() || ui("Umukiriya wanyuze", "Walk-in customer"),
         customerPhone: customerPhone.trim() || null,
@@ -477,6 +488,7 @@ const NewSalePage: React.FC = () => {
       };
 
       saleKey.current = null;
+      playPosSound("success");
       setComplete(receipt);
       setCart([]);
       setPaySlices([{ method: "cash", amount: 0 }]);
@@ -515,6 +527,7 @@ const NewSalePage: React.FC = () => {
       // No toast: the receipt printing on screen is the confirmation.
     } catch (err) {
       console.error(err);
+      playPosSound("error");
       toast.error(
         userErrorMessage(err, labels.saleFailed)
       );
@@ -763,7 +776,7 @@ const NewSalePage: React.FC = () => {
               <button
                 type="button"
                 onClick={addPaySlice}
-                className="text-xs font-semibold text-primary"
+                className="-my-3 -mr-1 px-1 text-xs font-semibold text-primary"
               >
                 {ui("+ Gabanya", "+ Split payment")}
               </button>
@@ -958,21 +971,33 @@ const NewSalePage: React.FC = () => {
               </button>
             </div>
             <div className="px-4 py-3 space-y-2 border-b border-primary/10">
-              <div className="relative">
-                <Search
-                  size={16}
-                  aria-hidden="true"
-                  className="pointer-events-none absolute left-3 top-1/2 z-10 -translate-y-1/2 text-primary/55"
-                />
-                <Input
-                  className="sella-input-glass pl-9 h-11"
-                  aria-label={labels.searchProducts}
-                  placeholder={labels.searchProducts}
-                  value={query}
-                  onChange={(e) => setQuery(e.target.value)}
-                  type="search"
-                  enterKeyHint="search"
-                />
+              <div className="flex items-center gap-2">
+                <div className="relative min-w-0 flex-1">
+                  <Search
+                    size={16}
+                    aria-hidden="true"
+                    className="pointer-events-none absolute left-3 top-1/2 z-10 -translate-y-1/2 text-primary/55"
+                  />
+                  <Input
+                    className="sella-input-glass pl-9 h-11"
+                    aria-label={labels.searchProducts}
+                    placeholder={labels.searchProducts}
+                    value={query}
+                    onChange={(e) => setQuery(e.target.value)}
+                    type="search"
+                    enterKeyHint="search"
+                  />
+                </div>
+                {canCameraScan ? (
+                  <button
+                    type="button"
+                    onClick={() => setCameraOpen(true)}
+                    aria-label={ui("Sikana barcode na kamera", "Scan a barcode with the camera")}
+                    className="sella-btn-glass flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-primary"
+                  >
+                    <ScanLine size={20} aria-hidden="true" />
+                  </button>
+                ) : null}
               </div>
               {categories.length > 1 && (
                 <div className="-mx-1 -my-1.5 flex gap-2 overflow-x-auto px-1 py-1.5">
@@ -1080,7 +1105,7 @@ const NewSalePage: React.FC = () => {
                 onClick={() => setCatalogOpen(false)}
               >
                 {cartCount
-                  ? ui(`Komeza · ${cartCount} mu gitebo`, `Done · ${cartCount} in cart`)
+                  ? ui(`Komeza · ${cartCount} mu gatebo`, `Done · ${cartCount} in cart`)
                   : labels.close}
               </button>
             </div>
@@ -1255,6 +1280,8 @@ const NewSalePage: React.FC = () => {
           </div>
         </div>
       )}
+
+      <CameraScanner open={cameraOpen} onClose={closeCamera} onScan={handleBarcodeScanned} />
 
       {complete && (
         <SaleComplete

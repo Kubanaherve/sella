@@ -26,7 +26,7 @@ const APPLE_PATH = "M150.37 130.25c-2.45 5.66-5.35 10.87-8.71 15.66-4.58 6.53-8.
 const BADGE_FRAME =
   "inline-flex h-11 items-center gap-2.5 rounded-[8px] border border-[#A6A6A6] bg-black pl-2.5 pr-3.5 text-white";
 
-function BadgeArt({ id }: { id: NativeId }) {
+function BadgeArt({ id, rw }: { id: NativeId; rw: boolean }) {
   switch (id) {
     case "ios":
       return <img src="/brand/app-store-badge.svg" alt="Download on the App Store" className="block h-11 w-auto" draggable={false} />;
@@ -42,7 +42,7 @@ function BadgeArt({ id }: { id: NativeId }) {
             <path fill="#FFB900" d="M12 12h10v10H12z" />
           </svg>
           <span className="flex flex-col leading-none">
-            <span className="text-[10px] font-normal">Get it from</span>
+            <span className="text-[10px] font-normal">{rw ? "Kura kuri" : "Get it from"}</span>
             <span className="mt-0.5 text-[17px] font-semibold tracking-tight">Microsoft</span>
           </span>
         </span>
@@ -54,7 +54,7 @@ function BadgeArt({ id }: { id: NativeId }) {
             <path d={APPLE_PATH} />
           </svg>
           <span className="flex flex-col leading-none">
-            <span className="text-[10px] font-normal">Download on the</span>
+            <span className="text-[10px] font-normal">{rw ? "Kura kuri" : "Download on the"}</span>
             <span className="mt-0.5 text-[17px] font-semibold tracking-tight">Mac App Store</span>
           </span>
         </span>
@@ -62,23 +62,23 @@ function BadgeArt({ id }: { id: NativeId }) {
   }
 }
 
-function StoreBadge({ id, href }: { id: NativeId; href: string | null }) {
+function StoreBadge({ id, href, rw }: { id: NativeId; href: string | null; rw: boolean }) {
   if (href) {
     return (
       <a
         href={href}
         target="_blank"
         rel="noopener noreferrer"
-        className="inline-block rounded-[9px] transition-transform duration-200 hover:-translate-y-px focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1A6FFF] focus-visible:ring-offset-2"
+        className="inline-block rounded-[9px] transition-transform duration-200 hover:-translate-y-px focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2"
       >
-        <BadgeArt id={id} />
+        <BadgeArt id={id} rw={rw} />
       </a>
     );
   }
   // Not published yet: the real badge, inert and quieter — never a fake link.
   return (
     <span aria-disabled="true" className="inline-block cursor-default opacity-60">
-      <BadgeArt id={id} />
+      <BadgeArt id={id} rw={rw} />
     </span>
   );
 }
@@ -116,7 +116,7 @@ const NATIVE: NativeCard[] = [
     requirement: { en: "Requires iOS 15 or later", rw: "Bisaba iOS 15 cyangwa irenga" },
     bullets: [
       { en: "Counter POS with 4-digit staff PINs", rw: "POS ya kontwari na PIN z'abakozi z'imibare 4" },
-      { en: "WhatsApp and Bluetooth printer receipts", rw: "Resi kuri WhatsApp na printer ya Bluetooth" },
+      { en: "WhatsApp receipts and AirPrint printing", rw: "Resi kuri WhatsApp no kuprinta na AirPrint" },
     ],
   },
   {
@@ -134,7 +134,7 @@ const NATIVE: NativeCard[] = [
     requirement: { en: "Windows 10 and 11, 64-bit", rw: "Windows 10 na 11, 64-bit" },
     bullets: [
       { en: "Bulk stock import from Excel or CSV", rw: "Kwinjiza sitoki nyinshi uvuye muri Excel cyangwa CSV" },
-      { en: "USB barcode scanner and cash drawer", rw: "Scanner ya USB n'agasanduku k'amafaranga" },
+      { en: "USB barcode scanner and receipt printing", rw: "Scanner ya USB no kuprinta resi" },
     ],
   },
   {
@@ -257,11 +257,11 @@ export function DownloadCenter() {
                 </ul>
 
                 <div className="mt-auto pt-6">
-                  <StoreBadge id={card.id} href={href} />
+                  <StoreBadge id={card.id} href={href} rw={rw} />
                   {!href && (
                     <p className="mt-2.5 text-[13px] text-slate-500">
                       {say(COPY.notYet)}{" "}
-                      <Link to={MOBILE_PATH} className="inline-flex items-center gap-0.5 font-medium text-[#0B3FCC] hover:underline">
+                      <Link to={MOBILE_PATH} className="inline-flex items-center gap-0.5 font-medium text-brand-deep hover:underline">
                         {say(COPY.useWeb)}
                         <ArrowRight size={13} aria-hidden />
                       </Link>
@@ -277,7 +277,7 @@ export function DownloadCenter() {
       {/* ── Assurance strip ── */}
       <div className="flex flex-col justify-between gap-2 border-t border-slate-200 pt-5 text-sm text-slate-600 sm:flex-row sm:items-center sm:gap-4">
         <span>{t("WEB-047" as CatalogueId)}</span>
-        <Link to="/pricing" className="inline-flex min-h-11 shrink-0 items-center gap-1 font-semibold text-[#0B3FCC] hover:underline sm:min-h-0">
+        <Link to="/pricing" className="inline-flex min-h-11 shrink-0 items-center gap-1 font-semibold text-brand-deep hover:underline sm:min-h-0">
           {t("WEB-002" as CatalogueId)}
           <ArrowRight size={14} aria-hidden />
         </Link>

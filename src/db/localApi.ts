@@ -1,5 +1,6 @@
 import { isWalkInClient } from "@/lib/kinyarwanda";
 import { db, newId, nowIso } from "./localDb";
+import { buildBusinessSummary, type BusinessSummary } from "@/lib/businessSummary";
 import { buildClosingShift, type ClosingShift } from "@/lib/closingShift";
 import type {
   Client,
@@ -1215,6 +1216,17 @@ export async function getClosingShift(): Promise<ClosingShift> {
     db.debts.filter((d) => ownedByProfile(d, profileId)).toArray(),
   ]);
   return buildClosingShift({ sales, payments, debts });
+}
+
+export async function getBusinessSummary(): Promise<BusinessSummary> {
+  const profileId = await requireProfileId();
+  const [sales, payments, debts, inventory] = await Promise.all([
+    db.sales.filter((s) => ownedByProfile(s, profileId)).toArray(),
+    db.payments.filter((p) => ownedByProfile(p, profileId)).toArray(),
+    db.debts.filter((d) => ownedByProfile(d, profileId)).toArray(),
+    listInventory(),
+  ]);
+  return buildBusinessSummary({ sales, payments, debts, inventory });
 }
 
 export async function resetSalesMoney(ownerPin: string) {

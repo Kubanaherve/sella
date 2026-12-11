@@ -614,7 +614,7 @@ const AuthPage = () => {
     return (
       <div className="min-h-screen flex flex-col items-center justify-center gap-4 bg-[#FAFAFA] text-[#0F172A]">
         <div
-          className="h-10 w-10 rounded-full border-2 border-[#1A6FFF]/25 border-t-[#1A6FFF] animate-spin"
+          className="h-10 w-10 rounded-full border-2 border-brand/25 border-t-brand animate-spin"
           aria-hidden
         />
         <p className="text-sm font-medium text-[#64748B]">
@@ -742,7 +742,7 @@ const AuthPage = () => {
         <div className="mt-4 w-12 h-12 rounded-full bg-emerald-400/20 flex items-center justify-center">
           <CheckCircle2 className="text-emerald-300" size={28} />
         </div>
-        <h1 className="text-[#0B3FCC] text-xl font-bold mt-3 text-center">
+        <h1 className="text-brand-deep text-xl font-bold mt-3 text-center">
           {t("Murakoze gukoresha Sella!", "Thank you for using Sella!")}
         </h1>
         <p className="text-slate-600 text-sm mt-1 text-center">
@@ -819,7 +819,7 @@ const AuthPage = () => {
     return (
       <div className="min-h-screen sella-hero-bg flex flex-col items-center justify-center p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-[max(1.5rem,calc(var(--sella-safe-top-floor)+0.75rem),env(safe-area-inset-top))]">
         <BrandMark variant="icon" size="lg" float />
-        <h1 className="text-[#0B3FCC] text-xl font-bold mt-3 text-center">
+        <h1 className="text-brand-deep text-xl font-bold mt-3 text-center">
           {t("Injira nk'Umukozi mu Iduka", "Join Store as Cashier")}
         </h1>
         <p className="text-slate-600 text-xs mt-1 text-center max-w-xs">
@@ -904,7 +904,7 @@ const AuthPage = () => {
           <Store size={13} />
           <span>{verifiedShop.businessName} ({verifiedShop.shopCode})</span>
         </div>
-        <p className="text-[#0B3FCC] text-base font-semibold mt-2">
+        <p className="text-brand-deep text-base font-semibold mt-2">
           {t(`Murakaza neza, ${cashierName}`, `Welcome, ${cashierName}`)}
         </p>
         <p className="text-slate-500 text-xs mt-1 text-center max-w-xs">
@@ -939,7 +939,7 @@ const AuthPage = () => {
           <Store size={13} />
           <span>{verifiedShop.businessName}</span>
         </div>
-        <p className="text-[#0B3FCC] text-base font-bold mt-2">
+        <p className="text-brand-deep text-base font-bold mt-2">
           {t("Emeza PIN yawe y'akazi", "Confirm your work PIN")}
         </p>
         <p className="text-slate-500 text-xs mt-1 text-center max-w-xs">
@@ -974,7 +974,7 @@ const AuthPage = () => {
       <div className="min-h-screen sella-hero-bg flex flex-col items-center justify-center p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-[max(1.5rem,calc(var(--sella-safe-top-floor)+0.75rem),env(safe-area-inset-top))]">
         <BrandMark variant="icon" size="xl" float />
         {selectedAccount.shopName && (
-          <p className="text-[#0B3FCC] text-lg font-semibold mt-4 tracking-tight">
+          <p className="text-brand-deep text-lg font-semibold mt-4 tracking-tight">
             {selectedAccount.shopName}
           </p>
         )}
@@ -1043,7 +1043,7 @@ const AuthPage = () => {
     return (
       <div className="min-h-screen sella-hero-bg flex flex-col items-center justify-center p-6 pb-[max(1.5rem,env(safe-area-inset-bottom),var(--sella-safe-bottom-floor))] pt-[max(1.5rem,calc(var(--sella-safe-top-floor)+0.75rem),env(safe-area-inset-top))]">
         <BrandMark variant="icon" size="lg" float />
-        <h1 className="text-[#0B3FCC] text-lg font-bold mt-4">
+        <h1 className="text-brand-deep text-lg font-bold mt-4">
           {t("Injira na telefone + PIN", "Sign in with phone + PIN")}
         </h1>
         <div className="w-full max-w-sm glass-card mt-6 space-y-3">
@@ -1103,7 +1103,7 @@ const AuthPage = () => {
                 }}
                 className="w-full glass-card p-4 flex items-center gap-4 text-left"
               >
-                <div className="w-12 h-12 rounded-full bg-[#1D4ED8] flex items-center justify-center text-lg font-bold text-white">
+                <div className="w-12 h-12 rounded-full bg-brand-strong flex items-center justify-center text-lg font-bold text-white">
                   {(account.shopName || account.displayName).charAt(0).toUpperCase()}
                 </div>
                 <div>
@@ -1139,8 +1139,8 @@ const AuthPage = () => {
             onClick={() => setStep("register")}
             className="w-full glass-card p-4 flex items-center gap-4 border-dashed"
           >
-            <div className="w-12 h-12 rounded-full bg-white/80 border border-[#1A6FFF]/20 flex items-center justify-center">
-              <Plus size={22} className="text-[#0B3FCC]/70" />
+            <div className="w-12 h-12 rounded-full bg-white/80 border border-brand/20 flex items-center justify-center">
+              <Plus size={22} className="text-brand-deep/70" />
             </div>
             <p className="font-medium">{t("Andikisha shop nshya", "Register new shop")}</p>
           </button>
@@ -1160,7 +1160,7 @@ const AuthPage = () => {
     return (
       <div className="min-h-screen sella-hero-bg flex flex-col items-center justify-center p-6">
         <BrandMark variant="icon" size="lg" float />
-        <h1 className="text-[#0B3FCC] text-lg font-bold mt-3">
+        <h1 className="text-brand-deep text-lg font-bold mt-3">
           {otpChannel === "whatsapp"
             ? t("Emeza numero yawe", "Confirm your phone")
             : t("Emeza email yawe", "Confirm your email")}
@@ -1264,7 +1264,7 @@ const AuthPage = () => {
         </div>
 
         <BrandMark variant="icon" size="lg" float />
-        <h1 className="text-[#0B3FCC] text-lg font-bold mt-3">
+        <h1 className="text-brand-deep text-lg font-bold mt-3">
           {t("Andikisha shop yawe", "Register your shop")}
         </h1>
 
@@ -1441,19 +1441,19 @@ const AuthPage = () => {
         </div>
         <ul className="mt-10 space-y-3 text-sm font-semibold">
           <li className="flex items-center gap-3">
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-white text-[#1A6FFF] shadow-sm">
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-white text-brand shadow-sm">
               <TrendingUp size={16} />
             </span>
             Raporo y'amafaranga yinjiye
           </li>
           <li className="flex items-center gap-3">
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-white text-[#1A6FFF] shadow-sm">
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-white text-brand shadow-sm">
               <List size={16} />
             </span>
             Ideni n'abakiriya mu isura imwe
           </li>
           <li className="flex items-center gap-3">
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-white text-[#1A6FFF] shadow-sm">
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-white text-brand shadow-sm">
               <Package size={16} />
             </span>
             Ububiko n'ibicuruzwa byose
@@ -1464,7 +1464,7 @@ const AuthPage = () => {
       <div className="sella-auth-home-main relative flex w-full flex-1 flex-col items-center justify-center p-6">
 
       <BrandMark variant="logo" size="hero" float />
-      <p className="text-[#0B3FCC]/80 text-sm mt-3 mb-8 text-center max-w-xs">
+      <p className="text-brand-deep/80 text-sm mt-3 mb-8 text-center max-w-xs">
         {t(BRAND.taglineRw, BRAND.taglineProduct)}
       </p>
 
@@ -1478,7 +1478,7 @@ const AuthPage = () => {
           </Button>
         )}
         <Button
-          className={`w-full h-12 text-base ${rememberedAccounts.length ? "bg-white/70 dark:bg-white/10 border border-[#1A6FFF]/25 dark:border-white/15 text-[#0B3FCC] dark:text-[#E8F2FF] hover:bg-white/90 dark:hover:bg-white/20 backdrop-blur" : "btn-gold"}`}
+          className={`w-full h-12 text-base ${rememberedAccounts.length ? "bg-white/70 dark:bg-white/10 border border-brand/25 dark:border-white/15 text-brand-deep dark:text-[#E8F2FF] hover:bg-white/90 dark:hover:bg-white/20 backdrop-blur" : "btn-gold"}`}
           variant={rememberedAccounts.length ? "outline" : "default"}
           onClick={() => setStep("register")}
         >
@@ -1486,7 +1486,7 @@ const AuthPage = () => {
         </Button>
         <Button
           variant="outline"
-          className="w-full h-12 bg-white/70 dark:bg-white/10 border border-[#1A6FFF]/25 dark:border-white/15 text-[#0B3FCC] dark:text-[#E8F2FF] hover:bg-white/90 dark:hover:bg-white/20 backdrop-blur"
+          className="w-full h-12 bg-white/70 dark:bg-white/10 border border-brand/25 dark:border-white/15 text-brand-deep dark:text-[#E8F2FF] hover:bg-white/90 dark:hover:bg-white/20 backdrop-blur"
           onClick={() => setStep(rememberedAccounts.length ? "picker" : "phone_login")}
         >
           {t("Injira (telefone + PIN 4)", "Sign in (phone + 4-digit PIN)")}

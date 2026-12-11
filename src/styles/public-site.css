@@ -2,12 +2,16 @@
   --sella-ink: #141414;
   --sella-muted: #4b4b4b;
   --sella-line: #e6e6e6;
-  --sella-blue: #0b3fcc;
-  --sella-move: 160ms;
-  --sella-sheet: 280ms;
+  --sella-blue: var(--sella-brand-deep);
+  --sella-blue-soft: var(--sella-brand);
+  --sella-move: 180ms;
+  --sella-sheet: 300ms;
+  --sella-ease: cubic-bezier(0.22, 1, 0.36, 1);
   color: var(--sella-ink);
   background: #fff;
   font-variant-numeric: tabular-nums;
+  overflow-x: clip;
+  -webkit-font-smoothing: antialiased;
 }
 
 .sella-public :focus-visible {
@@ -16,11 +20,15 @@
 }
 
 .sella-move {
-  transition: opacity var(--sella-move) ease, transform var(--sella-move) ease;
+  transition:
+    opacity var(--sella-move) var(--sella-ease),
+    transform var(--sella-move) var(--sella-ease);
 }
 
 .sella-sheet {
-  transition: transform var(--sella-sheet) ease, opacity var(--sella-sheet) ease;
+  transition:
+    transform var(--sella-sheet) var(--sella-ease),
+    opacity var(--sella-sheet) var(--sella-ease);
 }
 
 .sella-glass-edge {
@@ -38,7 +46,7 @@
 
 .sella-tab-on {
   background: rgba(11, 63, 204, 0.1);
-  color: #0b3fcc;
+  color: var(--sella-brand-deep);
   border: 1px solid rgba(11, 63, 204, 0.35);
 }
 
@@ -48,7 +56,7 @@
 }
 
 .sella-check.is-on {
-  animation: sella-check-in 220ms ease forwards;
+  animation: sella-check-in 220ms var(--sella-ease) forwards;
 }
 
 @keyframes sella-check-in {
@@ -58,11 +66,55 @@
   }
 }
 
+/* Public / marketing mobile: tight, readable, no horizontal spill. */
+.sella-public img,
+.sella-public video,
+.sella-public svg {
+  max-width: 100%;
+}
+
+.sella-public a,
+.sella-public button {
+  -webkit-tap-highlight-color: transparent;
+}
+
+.sella-public .sella-cta {
+  transition:
+    background-color 200ms var(--sella-ease),
+    transform 200ms var(--sella-ease),
+    box-shadow 200ms var(--sella-ease);
+}
+
+.sella-public .sella-cta:active {
+  transform: scale(0.98);
+}
+
+@media (max-width: 639.98px) {
+  .sella-public {
+    font-size: 93.75%; /* 15px at default 16px — readable on phones */
+  }
+
+  .sella-public h1 {
+    letter-spacing: -0.03em;
+    text-wrap: balance;
+  }
+
+  .sella-public h2,
+  .sella-public h3 {
+    text-wrap: balance;
+  }
+
+  .sella-public p {
+    text-wrap: pretty;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .sella-public .sella-move,
   .sella-public .sella-sheet,
   .sella-public .sella-check,
-  .sella-public .sella-check.is-on {
+  .sella-public .sella-check.is-on,
+  .sella-public .sella-cta {
     animation: none;
     transition: none;
     transform: none;

@@ -347,7 +347,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({ isOpen, onClose })
               <div className="pt-2 border-t border-border/60 space-y-3">
                 <div className="flex justify-between items-center text-sm font-bold">
                   <span>Amafaranga Yose Agiye Kwishyurwa:</span>
-                  <span className="text-[#0B3FCC] dark:text-[#3B82F6] tabular-nums text-base">
+                  <span className="text-brand-deep dark:text-[#3B82F6] tabular-nums text-base">
                     {formatCurrency(totalAmountRwf)}
                   </span>
                 </div>
