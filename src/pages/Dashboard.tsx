@@ -19,6 +19,7 @@ import {
   Receipt,
   HandCoins,
   Plus,
+  Wallet,
 } from "lucide-react";
 import { toast } from "sonner";
 import { BRAND } from "@/lib/brand";
@@ -30,9 +31,13 @@ import { hapticLight } from "@/lib/haptics";
 import { hourInKigali } from "@/lib/dates";
 import { personName } from "@/lib/rememberedAccounts";
 import { ListPageSkeleton } from "@/components/ListPageSkeleton";
+import { StatCard, StatGrid } from "@/components/ui/stat-card";
 import { cn } from "@/lib/utils";
 import { useAppLanguage } from "@/i18n/useAppLanguage";
 import { ClosingShiftCard } from "@/components/pro/ClosingShiftCard";
+import { BusinessGlanceButton, BusinessGlanceDialog, claimGlanceForToday } from "@/components/dashboard/BusinessGlance";
+import { useProAccess } from "@/hooks/useProAccess";
+import { useCashierMode } from "@/hooks/useCashierMode";
 import { OwnerOnboardingCard } from "@/components/onboarding/OwnerOnboardingCard";
 import { isCashierModeActive } from "@/lib/cashierMode";
 import { listInventory } from "@/db/api";
@@ -191,6 +196,19 @@ const DashboardPage = () => {
     hasStaff: true,
   });
 
+  // "Your business at a glance": opens by itself once a day for the owner.
+  const proAccess = useProAccess();
+  const { isCashierMode } = useCashierMode();
+  const [glanceOpen, setGlanceOpen] = useState(false);
+  useEffect(() => {
+    if (!setupFlags.checked || isCashierMode) return;
+    if (!setupFlags.hasSales && !setupFlags.hasInventory) return;
+    const timer = window.setTimeout(() => {
+      if (claimGlanceForToday(cacheUserKey ? String(cacheUserKey) : null)) setGlanceOpen(true);
+    }, 450);
+    return () => window.clearTimeout(timer);
+  }, [setupFlags.checked, setupFlags.hasSales, setupFlags.hasInventory, isCashierMode, cacheUserKey]);
+
   const fetchStats = useCallback(async () => {
     try {
       const newStats = await getDashboardStats();
@@ -310,9 +328,9 @@ const DashboardPage = () => {
             {String(displayName).charAt(0).toUpperCase()}
           </div>
           <div className="min-w-0">
-            <p className="text-[15px] font-semibold leading-tight text-foreground truncate">
+            <h1 className="text-[15px] font-semibold leading-tight tracking-normal text-foreground truncate">
               {greeting}, {displayName}
-            </p>
+            </h1>
             <p className="sella-caption truncate">
               {shopName || BRAND.name}
             </p>
@@ -413,7 +431,7 @@ const DashboardPage = () => {
                           }}
                           className={cn(
                             "!min-h-8 h-8 whitespace-nowrap rounded-full px-3 text-xs font-medium transition-colors",
-                            period === value ? "bg-white text-[#0B3FCC] shadow-sm" : "text-white/75 hover:text-white"
+                            period === value ? "bg-white text-brand-deep shadow-sm" : "text-white/75 hover:text-white"
                           )}
                         >
                           {value === "today" ? labels.today : labels.week}
@@ -530,20 +548,32 @@ const DashboardPage = () => {
             </div>
 
             <div className="sella-dash-col">
-              <div className="grid grid-cols-2 gap-3" style={{ order: 2 }}>
-                <button type="button" onClick={() => navigate("/debts")} className="sella-stat sella-press text-left">
-                  <p className="sella-caption mb-0.5 truncate">{labels.totalUnpaid}</p>
-                  <p className={cn("truncate whitespace-nowrap text-[17px] font-semibold tabular-nums sm:text-xl", stats.totalUnpaid > 0 ? "text-rose-700 dark:text-rose-300" : "text-foreground")}>
-                    {formatCurrency(stats.totalUnpaid)}
-                  </p>
-                </button>
-                <button type="button" onClick={() => navigate("/clients")} className="sella-stat sella-press text-left">
-                  <p className="sella-caption mb-0.5 flex items-center gap-1.5">
-                    <Users size={12} aria-hidden />
-                    {labels.customers}
-                  </p>
-                  <p className="text-[17px] font-semibold text-foreground tabular-nums sm:text-xl">{stats.totalCustomers}</p>
-                </button>
+              <div style={{ order: 2 }}>
+                {!isCashierMode && (
+                  <div className="mb-3">
+                    <BusinessGlanceButton onClick={() => setGlanceOpen(true)} />
+                  </div>
+                )}
+                <StatGrid label={ui("Incamake", "Summary")}>
+                  <StatCard
+                    icon={Wallet}
+                    tone="red"
+                    alert={stats.totalUnpaid > 0}
+                    label={labels.totalUnpaid}
+                    value={Math.round(stats.totalUnpaid).toLocaleString("en-US")}
+                    unit="FRW"
+                    title={formatCurrency(stats.totalUnpaid)}
+                    onClick={() => navigate("/debts")}
+                    aria-label={`${labels.totalUnpaid}: ${formatCurrency(stats.totalUnpaid)}`}
+                  />
+                  <StatCard
+                    icon={Users}
+                    label={labels.customers}
+                    value={stats.totalCustomers.toLocaleString("en-US")}
+                    onClick={() => navigate("/clients")}
+                    aria-label={`${labels.customers}: ${stats.totalCustomers}`}
+                  />
+                </StatGrid>
               </div>
 
               {/* Collect next: biggest open Ideni first */}
@@ -620,6 +650,7 @@ const DashboardPage = () => {
           </div>
         )}
       </main>
+      <BusinessGlanceDialog open={glanceOpen} onOpenChange={setGlanceOpen} showProfit={proAccess} />
     </div>
   );
 };

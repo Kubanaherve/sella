@@ -18,6 +18,7 @@ import {
   ChefHat,
   Languages,
   UserCog,
+  ShieldCheck,
   LifeBuoy,
   Lock,
 } from "lucide-react";
@@ -139,6 +140,12 @@ const MorePage = () => {
       icon: UserCircle,
       label: labels.accountRow,
       path: "/account",
+      group: "account",
+    },
+    {
+      icon: ShieldCheck,
+      label: ui("RRA EBM: resi na raporo", "RRA EBM: receipts and reports"),
+      path: "/ebm",
       group: "account",
     },
     {

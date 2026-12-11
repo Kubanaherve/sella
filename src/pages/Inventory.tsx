@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { labels, formatCurrency } from "@/lib/kinyarwanda";
 import {
@@ -8,39 +8,54 @@ import {
   listItemIdsSoldSince,
   updateInventoryItem,
 } from "@/db/api";
-import type { InventoryItem as DbInventoryItem } from "@/db/types";
+import type { InventoryItem as DbInventoryItem, InventoryUpdatePatch, InventoryWriteInput } from "@/db/types";
 import { useAuth } from "@/contexts/AuthContext";
 import { WriteGate } from "@/components/WriteGate";
 import { notify } from "@/lib/notify";
 import { ui } from "@/lib/uiLang";
 import { useAppLanguage } from "@/i18n/useAppLanguage";
 import {
-  Trash2,
   Plus,
-  TrendingUp,
   Search,
   X,
   PackageOpen,
   Upload,
-  AlertTriangle,
-  Boxes,
-  Pencil,
   ShieldCheck,
+  ChevronRight,
+  ChevronDown,
+  ArrowDownUp,
+  Boxes,
+  Wallet,
+  TrendingDown,
+  PackageX,
+  Snail,
 } from "lucide-react";
 import { useCashierMode } from "@/hooks/useCashierMode";
 import { useOwnerPin } from "@/hooks/useOwnerPin";
 import { PageHeader } from "@/components/PageHeader";
 import { EmptyState } from "@/components/EmptyState";
 import { ListPageSkeleton } from "@/components/ListPageSkeleton";
-import { isLowStock, pastelForName, stockTone } from "@/lib/uiTheme";
-import { extendTotal } from "@/lib/money";
-import { INVENTORY_UNITS } from "@/lib/inventoryUnits";
-import { isSlowMover, slowMoverCutoffIso } from "@/lib/slowMovers";
+import { Input } from "@/components/ui/input";
+import { StatCard, StatGrid } from "@/components/ui/stat-card";
+import { ProductModal, stockStatusLabel } from "@/components/inventory/ProductModal";
+import { pastelForName } from "@/lib/uiTheme";
+import { slowMoverCutoffIso } from "@/lib/slowMovers";
+import {
+  buildSearchIndex,
+  filterInventory,
+  inventoryCategories,
+  stockStatus,
+  summarizeInventory,
+  type InventorySort,
+  type StatusFilter,
+} from "@/lib/inventoryView";
 import { cn } from "@/lib/utils";
-import { hapticLight } from "@/lib/haptics";
 
 type InventoryItem = DbInventoryItem;
-type FilterTab = "all" | "low" | "ok" | "slow";
+
+const PAGE = 80;
+const fmtQty = (n: number) => Math.max(0, n).toLocaleString("en-US");
+const unitShort = (u?: string | null) => (u && u !== "pcs" ? u : "");
 
 const InventoryPage: React.FC = () => {
   useAppLanguage();
@@ -51,29 +66,21 @@ const InventoryPage: React.FC = () => {
 
   const [items, setItems] = useState<InventoryItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
-  const [searchQuery, setSearchQuery] = useState("");
-  const [filter, setFilter] = useState<FilterTab>("all");
-
-  const [editingId, setEditingId] = useState<string | null>(null);
-  const [editingSellingPrice, setEditingSellingPrice] = useState("");
-  const [editingCostPrice, setEditingCostPrice] = useState("");
-  const [editingQuantity, setEditingQuantity] = useState("");
-  const [editingBarcode, setEditingBarcode] = useState("");
-
-  const [showAddForm, setShowAddForm] = useState(false);
-  const [newName, setNewName] = useState("");
-  const [newQuantity, setNewQuantity] = useState("");
-  const [newSellingPrice, setNewSellingPrice] = useState("");
-  const [newCostPrice, setNewCostPrice] = useState("");
-  const [newCategory, setNewCategory] = useState("");
-  const [newUnit, setNewUnit] = useState("pcs");
-  const [newSku, setNewSku] = useState("");
-  const [newBarcode, setNewBarcode] = useState("");
-  const [newVariant, setNewVariant] = useState("");
-  const [newMinOrder, setNewMinOrder] = useState("");
-  const [isAdding, setIsAdding] = useState(false);
-  const [refreshKey, setRefreshKey] = useState(0);
   const [soldRecently, setSoldRecently] = useState<ReadonlySet<string>>(new Set());
+  const [refreshKey, setRefreshKey] = useState(0);
+
+  const [searchQuery, setSearchQuery] = useState("");
+  // ?status=low|out opens the list already filtered (from the business summary).
+  const [status, setStatus] = useState<StatusFilter>(() => {
+    const wanted = new URLSearchParams(window.location.search).get("status");
+    return wanted === "low" || wanted === "out" || wanted === "slow" ? wanted : "all";
+  });
+  const [category, setCategory] = useState("all");
+  const [sort, setSort] = useState<InventorySort>("recent");
+  const [visibleLimit, setVisibleLimit] = useState(PAGE);
+
+  // The product modal: "new", an item id, or null when closed.
+  const [sheet, setSheet] = useState<string | null>(null);
 
   const fetchItems = useCallback(async () => {
     setIsLoading(true);
@@ -91,570 +98,404 @@ const InventoryPage: React.FC = () => {
     }
   }, []);
 
+  // Single load on mount and on every "inventoryUpdated" (sales, imports).
   useEffect(() => {
-    void fetchItems();
     const onUpdate = () => setRefreshKey((k) => k + 1);
     window.addEventListener("inventoryUpdated", onUpdate);
     return () => window.removeEventListener("inventoryUpdated", onUpdate);
-  }, [fetchItems]);
+  }, []);
 
   useEffect(() => {
     void fetchItems();
   }, [fetchItems, refreshKey]);
 
-  const stats = useMemo(() => {
-    const totalCost = items.reduce(
-      (s, i) => s + extendTotal(i.cost_price, i.quantity),
-      0
-    );
-    const totalSell = items.reduce(
-      (s, i) => s + extendTotal(i.selling_price, i.quantity),
-      0
-    );
-    const units = items.reduce((s, i) => s + i.quantity, 0);
-    const low = items.filter((i) => isLowStock(i.quantity, i.min_quantity)).length;
-    const profit = totalSell - totalCost;
-    const margin = totalSell > 0 ? (profit / totalSell) * 100 : 0;
-    return { totalCost, totalSell, units, low, profit, margin, skus: items.length };
-  }, [items]);
-
-  const categories = useMemo(() => {
-    const set = new Set<string>();
-    items.forEach((i) => {
-      if (i.category?.trim()) set.add(i.category.trim());
-    });
-    return Array.from(set).sort();
-  }, [items]);
-
-  const [categoryFilter, setCategoryFilter] = useState<string>("all");
-  const [visibleLimit, setVisibleLimit] = useState(60);
+  const summary = useMemo(() => summarizeInventory(items, soldRecently), [items, soldRecently]);
+  const categories = useMemo(() => inventoryCategories(items), [items]);
+  const searchIndex = useMemo(() => buildSearchIndex(items), [items]);
 
   useEffect(() => {
-    setVisibleLimit(60);
-  }, [searchQuery, filter, categoryFilter]);
+    if (category !== "all" && !categories.includes(category)) setCategory("all");
+  }, [categories, category]);
 
-  const filteredItems = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
-    return items.filter((item) => {
-      if (q) {
-        const hay = [
-          item.item_name,
-          item.sku || "",
-          item.barcode || "",
-          item.category || "",
-          item.brand || "",
-        ]
-          .join(" ")
-          .toLowerCase();
-        if (!hay.includes(q)) return false;
-      }
-      if (categoryFilter !== "all" && (item.category || "") !== categoryFilter) {
-        return false;
-      }
-      const low = isLowStock(item.quantity, item.min_quantity);
-      if (filter === "low" && !low) return false;
-      if (filter === "ok" && low) return false;
-      if (filter === "slow" && !isSlowMover(item, soldRecently)) return false;
-      return true;
-    });
-  }, [items, searchQuery, filter, categoryFilter, soldRecently]);
+  const filteredItems = useMemo(
+    () => filterInventory(items, searchIndex, { query: searchQuery, status, category, sort }, soldRecently),
+    [items, searchIndex, searchQuery, status, category, sort, soldRecently]
+  );
 
-  const handleSaveEdit = async (id: string) => {
-    if (!canWrite) {
-      notify.error(ui("Subscription yarangiye — jya kuri Billing wishyure.", "Subscription expired — open Billing to renew."), { persistent: true });
-      return;
-    }
-    const sellingPrice = parseFloat(editingSellingPrice);
-    const costPrice = parseFloat(editingCostPrice);
-    const quantity = parseInt(editingQuantity, 10);
-    const barcode = editingBarcode.trim() || null;
-    if (
-      isNaN(sellingPrice) ||
-      sellingPrice < 0 ||
-      isNaN(costPrice) ||
-      costPrice < 0 ||
-      isNaN(quantity) ||
-      quantity < 0
-    ) {
-      notify.error(ui("Andika neza amafaranga n'umubare", "Enter valid prices and quantity"));
-      return;
-    }
-    const previous = [...items];
-    setItems((prev) =>
-      prev.map((item) =>
-        item.id === id
-          ? {
-              ...item,
-              selling_price: sellingPrice,
-              cost_price: costPrice,
-              quantity,
-              barcode,
-            }
-          : item
-      )
+  useEffect(() => {
+    setVisibleLimit(PAGE);
+  }, [searchQuery, status, category, sort]);
+
+  // Load the next page as the end of the list scrolls into view.
+  const sentinelRef = useRef<HTMLDivElement>(null);
+  const hasMore = filteredItems.length > visibleLimit;
+  useEffect(() => {
+    const node = sentinelRef.current;
+    if (!node || !hasMore || typeof IntersectionObserver === "undefined") return;
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) setVisibleLimit((n) => n + PAGE);
+      },
+      { rootMargin: "600px 0px" }
     );
-    try {
-      await updateInventoryItem(id, {
-        selling_price: sellingPrice,
-        cost_price: costPrice,
-        quantity,
-        barcode,
-      });
-      notify.success(ui("Byahinduwe neza", "Updated"));
-      setEditingId(null);
-      void hapticLight();
-    } catch (err) {
-      setItems(previous);
-      notify.fromError(err, ui("Habaye ikosa mu guhindura", "Could not update"));
+    io.observe(node);
+    return () => io.disconnect();
+  }, [hasMore, visibleLimit]);
+
+  const editingItem = sheet && sheet !== "new" ? items.find((i) => i.id === sheet) ?? null : null;
+  const filtersActive = Boolean(searchQuery.trim()) || status !== "all" || category !== "all";
+
+  const openNew = () => setSheet("new");
+  const openItem = (item: InventoryItem) => setSheet(item.id);
+  const closeSheet = useCallback(() => setSheet(null), []);
+  const toggleStatus = (next: StatusFilter) => setStatus((cur) => (cur === next ? "all" : next));
+
+  const toggleCashierMode = async () => {
+    if (isCashierMode) {
+      const pin = await askOwnerPin("PIN y'umuyobozi kugira ngo usohoke muri Cashier Mode");
+      if (!pin) return;
+      const ok = await exitCashierMode(pin);
+      if (!ok) {
+        notify.error(ui("PIN y'umuyobozi sibyo", "Wrong owner PIN"));
+        return;
+      }
+      notify.success(ui("Byose biragaragara", "Everything is visible"));
+    } else {
+      enterCashierMode();
+      notify.info(ui("Inyungu n'ibiciro byo kurangura byahishwe", "Profit and cost prices hidden"));
     }
   };
 
-  const handleDelete = async (id: string) => {
+  const handleCreate = async (input: InventoryWriteInput) => {
+    const data = await addInventoryItem(input);
+    setItems((prev) => [data, ...prev]);
+  };
+
+  // Optimistic: the list and the open modal show the change at once; rolled back on failure.
+  const handleUpdate = async (id: string, patch: InventoryUpdatePatch) => {
+    let previous: InventoryItem | undefined;
+    setItems((prev) =>
+      prev.map((i) => {
+        if (i.id !== id) return i;
+        previous = i;
+        return { ...i, ...patch, updated_at: new Date().toISOString() };
+      })
+    );
+    try {
+      await updateInventoryItem(id, patch);
+    } catch (err) {
+      if (previous) {
+        const restore = previous;
+        setItems((prev) => prev.map((i) => (i.id === id ? restore : i)));
+      }
+      throw err;
+    }
+  };
+
+  const handleDelete = async (item: InventoryItem) => {
     if (!canWrite) {
       notify.error(ui("Subscription yarangiye", "Subscription expired"));
       return;
     }
-    if (!confirm("Urashaka gusiba iki kicuruzwa?")) return;
-    const previous = [...items];
-    setItems((prev) => prev.filter((i) => i.id !== id));
+    if (!window.confirm(ui(`Gusiba "${item.item_name}" mu bubiko? Ntibisubirwaho.`, `Delete "${item.item_name}" from stock? This can't be undone.`))) return;
+    setItems((prev) => prev.filter((i) => i.id !== item.id));
+    setSheet(null);
     try {
-      await deleteInventoryItem(id);
+      await deleteInventoryItem(item.id);
       notify.success(ui("Byasibwe", "Deleted"));
     } catch (err) {
-      setItems(previous);
+      setItems((prev) => (prev.some((i) => i.id === item.id) ? prev : [item, ...prev]));
       notify.fromError(err, ui("Habaye ikosa mu gusiba", "Could not delete"));
     }
   };
 
-  const resetAddForm = () => {
-    setNewName("");
-    setNewQuantity("");
-    setNewSellingPrice("");
-    setNewCostPrice("");
-    setNewCategory("");
-    setNewUnit("pcs");
-    setNewSku("");
-    setNewBarcode("");
-    setNewVariant("");
-    setNewMinOrder("");
+  const statusFilterLabel: Record<Exclude<StatusFilter, "all">, string> = {
+    low: ui("Bike", "Low stock"),
+    out: ui("Byashize", "Out of stock"),
+    slow: ui("Bitagurwa", "Slow sellers"),
   };
-
-  const handleAddItem = async () => {
-    if (!canWrite) {
-      notify.error(ui("Subscription yarangiye", "Subscription expired"));
-      return;
-    }
-    const quantity = parseInt(newQuantity, 10);
-    const sellingPrice = parseFloat(newSellingPrice);
-    const costPrice = parseFloat(newCostPrice);
-    if (
-      !newName.trim() ||
-      isNaN(quantity) ||
-      quantity < 0 ||
-      isNaN(sellingPrice) ||
-      sellingPrice < 0 ||
-      isNaN(costPrice) ||
-      costPrice < 0
-    ) {
-      notify.error(ui("Andika neza izina, amafaranga n'umubare", "Enter a valid name, prices and quantity"));
-      return;
-    }
-    setIsAdding(true);
-    try {
-      const data = await addInventoryItem({
-        item_name: newName.trim(),
-        quantity,
-        selling_price: sellingPrice,
-        cost_price: costPrice,
-        category: newCategory.trim() || null,
-        unit: newUnit || "pcs",
-        sku: newSku.trim() || null,
-        barcode: newBarcode.trim() || null,
-        variant_label: newVariant.trim() || null,
-        min_order_qty: newMinOrder.trim() ? Number(newMinOrder) : null,
-      });
-      setItems((prev) => [data, ...prev]);
-      notify.success(ui("Ikintu cyongewe muri stock", "Item added to stock"));
-      resetAddForm();
-      setShowAddForm(false);
-      void hapticLight();
-    } catch (err) {
-      notify.fromError(
-        err,
-        ui("Habaye ikosa mu kongera ikintu", "Could not add the item")
-      );
-    } finally {
-      setIsAdding(false);
-    }
-  };
-
-  const fieldClass = "sella-input-glass rounded-xl";
 
   return (
-    <div className="sella-page">
+    <div className="sella-page sella-inv-page">
       {ownerPinDialog}
       <PageHeader
         title={labels.inventoryTitle}
-        subtitle={ui(`${stats.skus} ubwoko · ${stats.units} mu bubiko`, `${stats.skus} products · ${stats.units} units`)}
         hideBack
         right={
           <div className="flex items-center gap-1 shrink-0">
             <button
               type="button"
-              onClick={() => {
-                void (async () => {
-                  if (isCashierMode) {
-                    const pin = await askOwnerPin(
-                      "PIN y'umuyobozi kugira ngo usohoke muri Cashier Mode"
-                    );
-                    if (!pin) return;
-                    const ok = await exitCashierMode(pin);
-                    if (!ok) {
-                      notify.error(ui("PIN y'umuyobozi sibyo", "Wrong owner PIN"));
-                      return;
-                    }
-                    notify.success(ui("Byose biragaragara", "Everything is visible"));
-                  } else {
-                    enterCashierMode();
-                    notify.info(ui("Inyungu n'ibiciro byo kurangura byahishwe", "Profit and cost prices hidden"));
-                  }
-                })();
-              }}
+              onClick={() => void toggleCashierMode()}
               className={cn(
-                "h-11 min-w-11 px-2.5 rounded-xl text-xs flex items-center justify-center gap-1.5 transition-all",
+                "flex h-11 w-11 items-center justify-center rounded-full transition-colors",
                 isCashierMode
-                  ? "bg-amber-500/20 text-amber-700 dark:text-amber-300 border border-amber-300/50"
-                  : "sella-btn-glass"
+                  ? "bg-amber-500/15 text-amber-700 dark:text-amber-300"
+                  : "text-muted-foreground hover:bg-muted"
               )}
               title={isCashierMode ? ui("Gukuraho Cashier Mode", "Turn off Cashier Mode") : ui("Gushyiraho Cashier Mode (Hisha margin)", "Turn on Cashier Mode (hides margins)")}
               aria-label={isCashierMode ? ui("Gukuraho Cashier Mode", "Turn off Cashier Mode") : ui("Gushyiraho Cashier Mode", "Turn on Cashier Mode")}
               aria-pressed={isCashierMode}
             >
-              <ShieldCheck size={16} aria-hidden="true" />
-              <span className="hidden sm:inline">
-                {isCashierMode ? "Cashier" : "Owner"}
-              </span>
+              <ShieldCheck size={19} strokeWidth={1.8} aria-hidden="true" />
             </button>
             <button
               type="button"
-              onClick={() => setShowAddForm(true)}
-              className="sella-btn-glass-solid h-11 min-w-11 px-3 rounded-xl text-xs"
+              onClick={openNew}
+              className="relative flex h-9 items-center gap-1 rounded-full bg-primary pl-2.5 pr-3.5 text-[13px] font-semibold text-primary-foreground transition-opacity active:opacity-80 after:absolute after:-inset-1 after:content-['']"
               aria-label={ui("Ongeraho igicuruzwa", "Add item")}
             >
-              <Plus size={16} strokeWidth={2.5} aria-hidden="true" />
-              <span className="hidden min-[372px]:inline">{ui("Ongeraho", "Add")}</span>
+              <Plus size={16} strokeWidth={2.4} aria-hidden="true" />
+              {ui("Ongeraho", "Add")}
             </button>
           </div>
         }
       />
 
-      <div className="sella-page-body space-y-3">
-        {!canWrite && <WriteGate actionLabel="Guhindura ububiko" />}
+      <div className="sella-page-body sella-inv-body">
+        {!canWrite && <WriteGate actionLabel={ui("Guhindura ububiko", "Edit stock")} />}
 
-        <div className="sella-inv-overview">
-        {/* Glass hero value card */}
-        <section className="glass-card-dark relative p-4">
-          <div className="relative z-10">
-            <p className="text-[11px] font-medium uppercase tracking-wide text-white/70">
-              {ui("Agaciro k'ububiko", "Stock value")}
-            </p>
-            <p className="mt-1 text-[1.625rem] font-semibold tabular-nums tracking-tight text-white leading-tight">
-              {formatCurrency(stats.totalSell)}
-            </p>
-            {!isCashierMode && (
-              <div className="mt-3 grid grid-cols-3 divide-x divide-white/15 rounded-xl bg-white/10 py-2">
-                <span className="min-w-0 px-2.5">
-                  <span className="block truncate text-[10.5px] text-white/65">{ui("Kurangura", "Cost")}</span>
-                  <span className="block truncate text-[13px] font-semibold tabular-nums text-white">{formatCurrency(stats.totalCost)}</span>
-                </span>
-                <span className="min-w-0 px-2.5">
-                  <span className="block truncate text-[10.5px] text-white/65">{ui("Inyungu", "Profit")}</span>
-                  <span className="block truncate text-[13px] font-semibold tabular-nums text-white">{formatCurrency(stats.profit)}</span>
-                </span>
-                <span className="min-w-0 px-2.5">
-                  <span className="block truncate text-[10.5px] text-white/65">{ui("Ijanisha", "Margin")}</span>
-                  <span className="block truncate text-[13px] font-semibold tabular-nums text-white">{stats.margin.toFixed(1)}%</span>
-                </span>
-              </div>
+        {/* Real totals only: what is in stock and what it is worth, then the three stock alerts (tap to filter). */}
+        {(items.length > 0 || !isLoading) && (
+          <div className="space-y-2.5">
+            <StatGrid wideSecond label={ui("Incamake y'ububiko", "Stock summary")}>
+              <StatCard
+                icon={Boxes}
+                label={ui("Ibicuruzwa", "Products")}
+                value={summary.products.toLocaleString("en-US")}
+                sub={ui(`${fmtQty(summary.units)} mu bubiko`, `${fmtQty(summary.units)} units in stock`)}
+              />
+              <StatCard
+                icon={Wallet}
+                tone="green"
+                label={ui("Agaciro k'ububiko", "Stock value")}
+                value={Math.round(summary.sellValue).toLocaleString("en-US")}
+                unit="FRW"
+                title={formatCurrency(summary.sellValue)}
+                sub={
+                  isCashierMode ? (
+                    ui("Ku giciro cyo kugurisha", "At selling price")
+                  ) : (
+                    <span title={ui(`Kurangura ${formatCurrency(summary.costValue)}`, `Cost ${formatCurrency(summary.costValue)}`)}>
+                      {ui("Inyungu", "Profit")}{" "}
+                      <span className={summary.profit < 0 ? "text-red-600 dark:text-red-400" : "text-emerald-700 dark:text-emerald-400"}>
+                        {Math.round(summary.profit).toLocaleString("en-US")}
+                      </span>{" "}
+                      · {summary.margin.toFixed(1)}%
+                    </span>
+                  )
+                }
+              />
+            </StatGrid>
+            {items.length > 0 && (
+              <StatGrid columns={3} label={ui("Uko ububiko buhagaze", "Stock alerts")}>
+                <StatCard
+                  icon={TrendingDown}
+                  tone="amber"
+                  label={ui("Bike", "Low")}
+                  value={summary.low.toLocaleString("en-US")}
+                  onClick={() => toggleStatus("low")}
+                  pressed={status === "low"}
+                  aria-label={ui(`Bike: ${summary.low}. Kanda urebe ibi gusa`, `Low stock: ${summary.low}. Show only these`)}
+                />
+                <StatCard
+                  icon={PackageX}
+                  tone="red"
+                  alert={summary.out > 0}
+                  label={ui("Byashize", "Out")}
+                  value={summary.out.toLocaleString("en-US")}
+                  onClick={() => toggleStatus("out")}
+                  pressed={status === "out"}
+                  aria-label={ui(`Byashize: ${summary.out}. Kanda urebe ibi gusa`, `Out of stock: ${summary.out}. Show only these`)}
+                />
+                <StatCard
+                  icon={Snail}
+                  tone="slate"
+                  label={ui("Bitagurwa", "Slow")}
+                  value={summary.slow.toLocaleString("en-US")}
+                  onClick={() => toggleStatus("slow")}
+                  pressed={status === "slow"}
+                  aria-label={ui(
+                    `Bitagurwa: ${summary.slow}. Kanda urebe ibi gusa`,
+                    `Slow sellers (no sale in 30 days): ${summary.slow}. Show only these`
+                  )}
+                />
+              </StatGrid>
             )}
           </div>
-        </section>
+        )}
 
-        {/* KPI strip */}
-        <section className="sella-inv-kpis grid grid-cols-2 gap-2.5">
-          <div className="sella-stat flex items-center gap-3">
-            <div className="w-9 h-9 shrink-0 rounded-xl bg-primary/10 text-primary flex items-center justify-center">
-              <Boxes size={18} />
-            </div>
-            <div>
-              <p className="text-[17px] sm:text-xl font-semibold tabular-nums leading-none text-primary">
-                {stats.units}
-              </p>
-              <p className="text-[11px] text-muted-foreground mt-1">
-                {ui("Ibintu byose", "Total units")}
-              </p>
-            </div>
-          </div>
-          <button
-            type="button"
-            onClick={() => setFilter(filter === "low" ? "all" : "low")}
-            className={cn(
-              "sella-stat text-left transition-shadow",
-              filter === "low" && "ring-2 ring-primary/35"
-            )}
-          >
-            <div className="flex items-center gap-3">
-              <div className="w-9 h-9 shrink-0 rounded-xl bg-amber-400/15 text-amber-700 dark:text-amber-400 flex items-center justify-center">
-                <AlertTriangle size={18} />
-              </div>
-              <div>
-                <p className="text-[17px] sm:text-xl font-semibold tabular-nums leading-none text-amber-800 dark:text-amber-300">
-                  {stats.low}
-                </p>
-                <p className="text-[11px] text-muted-foreground mt-1">
-                  {ui("Ububiko buke", "Low stock")}
-                </p>
-              </div>
-            </div>
-          </button>
-        </section>
-        </div>
-
-        {/* Search + filters */}
         {items.length > 0 && (
-          <section className="space-y-2.5">
+          <section aria-label={ui("Shakisha", "Search")}>
             <div className="relative">
               <Search
                 size={16}
                 aria-hidden="true"
-                className="pointer-events-none absolute left-3.5 top-1/2 z-10 -translate-y-1/2 text-primary/60 dark:text-primary-foreground/60"
+                className="pointer-events-none absolute left-3 top-1/2 z-10 -translate-y-1/2 text-muted-foreground"
               />
-              <input
+              <Input
                 type="search"
-                placeholder={ui("Shakisha", "Search")}
+                placeholder={ui("Shakisha izina, SKU, barikode", "Search name, SKU, barcode")}
+                aria-label={ui("Shakisha mu bubiko", "Search stock")}
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="sella-input-glass pl-10 pr-10"
+                enterKeyHint="search"
+                className="sella-inv-search pl-9 pr-10"
               />
               {searchQuery && (
                 <button
                   type="button"
                   onClick={() => setSearchQuery("")}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground"
-                  aria-label={ui("Siba", "Clear")}
+                  className="absolute right-0.5 top-1/2 z-10 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-lg text-muted-foreground"
+                  aria-label={ui("Siba ibyo washakishije", "Clear search")}
                 >
-                  <X size={14} />
+                  <X size={15} />
                 </button>
               )}
-            </div>
-
-            <div className="sella-chip-row flex gap-1.5 overflow-x-auto pb-0.5">
-              {(
-                [
-                  ["all", ui("Byose", "All")],
-                  ["low", ui("Bike", "Low")],
-                  ["ok", ui("Bihagije", "OK")],
-                  ["slow", ui("Bitagurwa", "Slow")],
-                ] as const
-              ).map(([key, label]) => (
-                <button
-                  key={key}
-                  type="button"
-                  onClick={() => setFilter(key)}
-                  className={cn(
-                    "sella-chip-glass shrink-0",
-                    filter === key && "sella-chip-glass-active"
-                  )}
-                >
-                  {label}
-                </button>
-              ))}
-              {categories.map((c) => (
-                <button
-                  key={c}
-                  type="button"
-                  onClick={() =>
-                    setCategoryFilter(categoryFilter === c ? "all" : c)
-                  }
-                  className={cn(
-                    "sella-chip-glass shrink-0",
-                    categoryFilter === c && "sella-chip-glass-active"
-                  )}
-                >
-                  {c}
-                </button>
-              ))}
             </div>
           </section>
         )}
 
-        {/* Product list */}
-        <section className="sella-product-grid space-y-2.5">
-          {isLoading && items.length === 0 ? (
-            <ListPageSkeleton rows={5} />
-          ) : filteredItems.length === 0 ? (
-            // EmptyState is already a card; the extra glass-card wrapper drew a card in a card.
-            <div>
-              <EmptyState
-                icon={PackageOpen}
-                title={
-                  searchQuery || filter !== "all"
-                    ? ui("Nta kintu kibonetse", "No items found")
-                    : ui("Ububiko burimo ubusa", "Your stock is empty")
-                }
-                description={
-                  searchQuery || filter !== "all"
-                    ? ui("Hindura filter cyangwa search.", "Change the filter or search.")
-                    : ui("Ongeraho ibicuruzwa cyangwa kuzana CSV/Excel.", "Add items or import a CSV/Excel file.")
-                }
-                actionLabel={
-                  searchQuery || filter !== "all" ? undefined : ui("Ongeraho ikintu", "Add an item")
-                }
-                onAction={
-                  searchQuery || filter !== "all"
-                    ? undefined
-                    : () => setShowAddForm(true)
-                }
-              />
+        <section className="sella-inv-list-section" aria-label={ui("Ibicuruzwa", "Products")}>
+          {items.length > 0 && (
+            <div className="flex items-center justify-between gap-2">
+              {/* Category reads as a heading; tapping it opens the native picker. */}
+              <div className="flex min-w-0 items-center gap-2">
+                <label className="relative flex min-h-11 min-w-0 items-center gap-1 text-[13px] font-medium text-muted-foreground">
+                  <span className="truncate">{category === "all" ? ui("Ibyiciro byose", "All categories") : category}</span>
+                  <ChevronDown size={14} className="shrink-0" aria-hidden="true" />
+                  <select
+                    className="absolute inset-0 cursor-pointer opacity-0"
+                    value={category}
+                    onChange={(e) => setCategory(e.target.value)}
+                    aria-label={ui("Icyiciro", "Category")}
+                  >
+                    <option value="all">{ui("Ibyiciro byose", "All categories")}</option>
+                    {categories.map((c) => (
+                      <option key={c} value={c}>
+                        {c}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                {status !== "all" && (
+                  <button
+                    type="button"
+                    onClick={() => setStatus("all")}
+                    className="sella-inv-pill is-active shrink-0 !h-7 !px-2.5 !text-xs"
+                    aria-label={ui(`Kuraho filter: ${statusFilterLabel[status]}`, `Clear filter: ${statusFilterLabel[status]}`)}
+                  >
+                    {statusFilterLabel[status]}
+                    <X size={12} strokeWidth={2.4} aria-hidden="true" />
+                  </button>
+                )}
+              </div>
+              <div className="flex shrink-0 items-center gap-1">
+                <span className="text-xs tabular-nums text-muted-foreground" aria-live="polite">
+                  {filtersActive
+                    ? `${filteredItems.length.toLocaleString("en-US")} / ${items.length.toLocaleString("en-US")}`
+                    : ""}
+                </span>
+                <label
+                  className="relative flex h-11 w-11 items-center justify-center rounded-full text-muted-foreground hover:bg-muted"
+                  title={ui("Gutondeka", "Sort")}
+                >
+                  <ArrowDownUp size={17} strokeWidth={1.8} aria-hidden="true" className={sort !== "recent" ? "text-primary" : undefined} />
+                  <select
+                    className="absolute inset-0 cursor-pointer opacity-0"
+                    value={sort}
+                    onChange={(e) => setSort(e.target.value as InventorySort)}
+                    aria-label={ui("Gutondeka", "Sort")}
+                  >
+                    <option value="recent">{ui("Bishya mbere", "Newest first")}</option>
+                    <option value="name">{ui("Izina (A–Z)", "Name (A–Z)")}</option>
+                    <option value="stock">{ui("Bike mbere", "Lowest stock first")}</option>
+                    <option value="value">{ui("Agaciro kanini mbere", "Highest value first")}</option>
+                  </select>
+                </label>
+              </div>
             </div>
+          )}
+
+          {isLoading && items.length === 0 ? (
+            <ListPageSkeleton rows={6} />
+          ) : filteredItems.length === 0 ? (
+            <EmptyState
+              icon={PackageOpen}
+              title={filtersActive ? ui("Nta kintu kibonetse", "No items found") : ui("Ububiko burimo ubusa", "Your stock is empty")}
+              description={
+                filtersActive
+                  ? ui("Hindura filter cyangwa ibyo washakishije.", "Change the filter or search.")
+                  : ui("Ongeraho ibicuruzwa cyangwa kuzana CSV/Excel.", "Add items or import a CSV/Excel file.")
+              }
+              actionLabel={filtersActive ? ui("Kuraho filters", "Clear filters") : ui("Ongeraho ikintu", "Add an item")}
+              onAction={
+                filtersActive
+                  ? () => {
+                      setSearchQuery("");
+                      setStatus("all");
+                      setCategory("all");
+                    }
+                  : openNew
+              }
+            />
           ) : (
             <>
-            {filteredItems.slice(0, visibleLimit).map((item) => {
-              const pastel = pastelForName(item.item_name);
-              const stock = stockTone(item.quantity, item.min_quantity);
-              const profit = item.selling_price - item.cost_price;
-              const low = isLowStock(item.quantity, item.min_quantity);
-              return (
-                <article key={item.id} className="sella-list-card">
-                  <div className="p-3 flex gap-3">
-                    <div
-                      className="w-10 h-10 rounded-xl font-semibold flex items-center justify-center shrink-0 text-sm"
-                      style={{ background: pastel.bg, color: pastel.fg }}
-                    >
-                      {item.item_name.slice(0, 1).toUpperCase()}
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-start justify-between gap-2">
-                        <div className="min-w-0">
-                          <h3 className="sella-card-title truncate">
-                            {item.item_name}
-                          </h3>
-                          <p className="sella-caption truncate">
-                            {[item.category, item.variant_label, item.unit || "pcs", item.sku]
-                              .filter(Boolean)
-                              .join(" · ") || ui("Igicuruzwa", "Item")}
-                          </p>
-                        </div>
+              <ul className="sella-inv-list">
+                {filteredItems.slice(0, visibleLimit).map((item) => {
+                  const pastel = pastelForName(item.item_name);
+                  const s = stockStatus(item);
+                  const unit = unitShort(item.unit);
+                  return (
+                    <li key={item.id} className="sella-inv-row">
+                      <button
+                        type="button"
+                        onClick={() => openItem(item)}
+                        className="sella-inv-row-btn"
+                        aria-label={`${item.item_name}, ${stockStatusLabel(s)}, ${fmtQty(item.quantity)} ${unit}`}
+                      >
                         <span
-                          className="shrink-0 text-[11px] font-semibold px-2 py-0.5 rounded-full"
-                          style={{ background: stock.bg, color: stock.color }}
+                          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-[13px] font-semibold"
+                          style={{ background: pastel.bg, color: pastel.fg }}
+                          aria-hidden="true"
                         >
-                          {stock.label}
+                          {item.item_name.trim().slice(0, 1).toUpperCase() || "?"}
                         </span>
-                      </div>
-
-                      <div className="mt-2 grid grid-cols-[1.2fr_0.8fr_1.2fr] divide-x divide-border rounded-lg bg-muted/50 py-1.5">
-                        <div className="min-w-0 px-2">
-                          <p className="text-[10.5px] text-muted-foreground">
-                            {ui("Gurisha", "Sell")}
-                          </p>
-                          <p className="truncate whitespace-nowrap text-[13px] font-semibold tabular-nums text-primary">
-                            {formatCurrency(item.selling_price)}
-                          </p>
-                        </div>
-                        <div className="min-w-0 px-2">
-                          <p className="text-[10.5px] text-muted-foreground">
-                            {ui("Umubare", "Stock")}
-                          </p>
-                          <p
-                            className={cn(
-                              "text-[13px] font-semibold tabular-nums",
-                              low ? "text-amber-700 dark:text-amber-400" : "text-foreground"
-                            )}
-                          >
-                            {item.quantity}
-                          </p>
-                        </div>
-                        <div className="min-w-0 px-2">
-                          <p className="text-[10.5px] text-muted-foreground">
-                            {isCashierMode ? ui("Igipimo", "Unit") : ui("Inyungu", "Margin")}
-                          </p>
-                          {isCashierMode ? (
-                            <p className="text-xs font-semibold tabular-nums truncate text-muted-foreground uppercase">
-                              {item.unit || "pcs"}
-                            </p>
-                          ) : (
-                            <p
-                              className={cn(
-                                "truncate whitespace-nowrap text-[13px] font-semibold tabular-nums",
-                                profit >= 0
-                                  ? "text-emerald-700 dark:text-emerald-400"
-                                  : "text-rose-600 dark:text-rose-400"
-                              )}
-                            >
-                              {formatCurrency(profit)}
-                            </p>
+                        <span className="min-w-0 flex-1">
+                          <span className="flex min-w-0 items-center gap-1.5">
+                            <span className="truncate text-[15px] font-medium leading-5 text-foreground">{item.item_name}</span>
+                            {s !== "ok" && <span className={cn("sella-inv-badge", `is-${s}`)}>{stockStatusLabel(s)}</span>}
+                          </span>
+                          <span className="mt-0.5 block truncate text-[13px] leading-[18px] text-muted-foreground">
+                            <span className="tabular-nums">{Math.round(item.selling_price).toLocaleString("en-US")} FRW</span>
+                            {item.category?.trim() ? ` · ${item.category.trim()}` : ""}
+                            {item.variant_label ? ` · ${item.variant_label}` : ""}
+                          </span>
+                        </span>
+                        <span
+                          className={cn(
+                            "w-16 shrink-0 text-right text-[15px] font-semibold tabular-nums",
+                            s === "out" ? "text-red-600 dark:text-red-400" : s === "low" ? "text-amber-700 dark:text-amber-400" : "text-foreground"
                           )}
-                        </div>
-                      </div>
-
-                      <div className="mt-2 flex items-center gap-2">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setEditingId(item.id);
-                            setEditingSellingPrice(String(item.selling_price));
-                            setEditingCostPrice(String(item.cost_price));
-                            setEditingQuantity(String(item.quantity));
-                            setEditingBarcode(item.barcode || "");
-                          }}
-                          className="sella-btn-glass flex-1 !min-h-9 h-9 rounded-lg text-xs"
                         >
-                          <Pencil size={13} />
-                          {ui("Hindura", "Edit")}
-                        </button>
-                        {!isCashierMode && (
-                          <button
-                            type="button"
-                            onClick={() => void handleDelete(item.id)}
-                            className="!min-h-9 w-9 h-9 rounded-lg bg-rose-500/10 text-rose-600 flex items-center justify-center active:scale-95"
-                            aria-label={ui("Siba", "Delete")}
-                          >
-                            <Trash2 size={14} />
-                          </button>
-                        )}
-                      </div>
-                    </div>
-                  </div>
-                  {!low && isSlowMover(item, soldRecently) && (
-                    <div className="px-3 py-1.5 bg-slate-400/10 border-t border-slate-300/40 dark:border-white/10 text-xs font-medium text-muted-foreground flex items-center gap-1.5">
-                      <AlertTriangle size={12} />
-                      {ui("Nta kigurishwa mu minsi 30+", "Not sold in 30+ days")}
-                    </div>
-                  )}
-                  {low && (
-                    <div className="px-3 py-1.5 bg-amber-400/12 border-t border-amber-200/40 text-xs font-medium text-amber-900 dark:text-amber-200 flex items-center gap-1.5 backdrop-blur-sm">
-                      <AlertTriangle size={12} />
-                      {ui(`Ongera stock — hasigaye ${item.quantity}`, `Restock — ${item.quantity} left`)}
-                    </div>
-                  )}
-                </article>
-              );
-            })}
-            {filteredItems.length > visibleLimit && (
-              <div className="col-span-full pt-2 flex justify-center">
-                <button
-                  type="button"
-                  onClick={() => setVisibleLimit((n) => n + 60)}
-                  className="min-h-11 px-5 rounded-xl border border-border bg-card text-xs font-semibold text-foreground hover:bg-muted/50"
-                >
-                  {ui(
-                    `Erekana ibindi (${filteredItems.length - visibleLimit} bisigaye)`,
-                    `Show more (${filteredItems.length - visibleLimit} remaining)`
-                  )}
-                </button>
-              </div>
-            )}
+                          {fmtQty(item.quantity)}
+                          {unit && <span className="ml-0.5 text-[11px] font-normal text-muted-foreground">{unit}</span>}
+                        </span>
+                        <ChevronRight size={16} strokeWidth={1.8} className="shrink-0 text-muted-foreground/50" aria-hidden="true" />
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+              {hasMore && (
+                <div ref={sentinelRef} className="flex justify-center pt-2">
+                  <button type="button" onClick={() => setVisibleLimit((n) => n + PAGE)} className="min-h-11 px-4 text-[13px] font-medium text-primary">
+                    {ui(
+                      `Erekana ibindi · ${(filteredItems.length - visibleLimit).toLocaleString("en-US")}`,
+                      `Show more · ${(filteredItems.length - visibleLimit).toLocaleString("en-US")}`
+                    )}
+                  </button>
+                </div>
+              )}
             </>
           )}
         </section>
@@ -663,326 +504,28 @@ const InventoryPage: React.FC = () => {
           <button
             type="button"
             onClick={() => navigate("/import-inventory")}
-            className="glass-card w-full px-4 py-3.5 flex items-center gap-3 text-left border-dashed"
+            className="mx-auto flex min-h-11 items-center gap-2 px-3 text-[13px] font-medium text-muted-foreground hover:text-foreground"
           >
-            <div className="relative z-10 w-10 h-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center border border-white/60">
-              <Upload size={18} />
-            </div>
-            <div className="relative z-10 min-w-0">
-              <p className="text-sm font-bold text-foreground">
-                {ui("Kuzana CSV / Excel", "Import CSV / Excel")}
-              </p>
-              <p className="text-xs text-muted-foreground">
-                {ui("Ibicuruzwa byinshi icyarimwe", "Many products at once")}
-              </p>
-            </div>
+            <Upload size={15} strokeWidth={1.8} aria-hidden="true" />
+            {ui("Kuzana CSV / Excel", "Import CSV / Excel")}
           </button>
         )}
       </div>
 
-      {/* Add sheet */}
-      {showAddForm && (
-        <div className="fixed inset-0 z-[80] sella-overlay flex items-end sm:items-center justify-center p-0 sm:p-4">
-          <div className="sella-sheet-glass w-full sm:max-w-md max-h-[90dvh] rounded-t-3xl sm:rounded-3xl">
-            <div className="sella-sheet-top px-4 pb-3 border-b border-primary/10 flex items-center justify-between">
-              <div>
-                <h2 className="sella-section-title">
-                  {ui("Ongeraho ikicuruzwa", "Add item")}
-                </h2>
-                <p className="text-xs text-muted-foreground">
-                  {ui("Ububiko · igiciro · icyiciro", "Stock · price · category")}
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setShowAddForm(false)}
-                className="sella-modal-close sella-btn-glass"
-                aria-label={ui("Funga", "Close")}
-              >
-                <X size={16} />
-              </button>
-            </div>
-            <div className="flex-1 overflow-y-auto px-4 py-4 space-y-3">
-              <div>
-                <label htmlFor="inv-add-name" className="text-xs font-semibold text-muted-foreground">
-                  {ui("Izina *", "Name *")}
-                </label>
-                <input
-                  id="inv-add-name"
-                  className={cn(fieldClass, "mt-1")}
-                  placeholder={ui("Urugero: Umuceri 10 kg", "e.g. Rice 10 kg")}
-                  value={newName}
-                  onChange={(e) => setNewName(e.target.value)}
-                  autoFocus
-                />
-              </div>
-              <div className="grid grid-cols-2 gap-2.5">
-                <div>
-                  <label htmlFor="inv-add-qty" className="text-xs font-semibold text-muted-foreground">
-                    {ui("Umubare *", "Quantity *")}
-                  </label>
-                  <input
-                    id="inv-add-qty"
-                    type="number"
-                    inputMode="numeric"
-                    className={cn(fieldClass, "mt-1")}
-                    value={newQuantity}
-                    onChange={(e) => setNewQuantity(e.target.value)}
-                  />
-                </div>
-                <div>
-                  <label htmlFor="inv-add-unit" className="text-xs font-semibold text-muted-foreground">
-                    {ui("Igipimo", "Unit")}
-                  </label>
-                  <select
-                    id="inv-add-unit"
-                    className={cn(fieldClass, "mt-1")}
-                    value={newUnit}
-                    onChange={(e) => setNewUnit(e.target.value)}
-                  >
-                    {INVENTORY_UNITS.map((u) => (
-                      <option key={u.value} value={u.value}>
-                        {ui(u.labelRw, u.labelEn)}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-              <div className="grid grid-cols-2 gap-2.5">
-                <div>
-                  <label htmlFor="inv-add-sell" className="text-xs font-semibold text-muted-foreground">
-                    {ui("Igiciro kugurisha *", "Selling price *")}
-                  </label>
-                  <input
-                    id="inv-add-sell"
-                    type="number"
-                    inputMode="decimal"
-                    className={cn(fieldClass, "mt-1")}
-                    value={newSellingPrice}
-                    onChange={(e) => setNewSellingPrice(e.target.value)}
-                  />
-                </div>
-                <div>
-                  <label htmlFor="inv-add-cost" className="text-xs font-semibold text-muted-foreground">
-                    {ui("Igiciro kurangura *", "Cost price *")}
-                  </label>
-                  <input
-                    id="inv-add-cost"
-                    type="number"
-                    inputMode="decimal"
-                    className={cn(fieldClass, "mt-1")}
-                    value={newCostPrice}
-                    onChange={(e) => setNewCostPrice(e.target.value)}
-                  />
-                </div>
-              </div>
-              <div className="grid grid-cols-2 gap-2.5">
-                <div>
-                  <label className="text-xs font-semibold text-muted-foreground">
-                    {ui("Icyiciro", "Category")}
-                  </label>
-                  <input
-                    className={cn(fieldClass, "mt-1")}
-                    placeholder={ui("Irangi, ibiribwa…", "Paint, grocery…")}
-                    value={newCategory}
-                    onChange={(e) => setNewCategory(e.target.value)}
-                  />
-                </div>
-                <div>
-                  <label className="text-xs font-semibold text-muted-foreground">
-                    SKU
-                  </label>
-                  <input
-                    className={cn(fieldClass, "mt-1")}
-                    placeholder="CEM-50"
-                    value={newSku}
-                    onChange={(e) => setNewSku(e.target.value)}
-                  />
-                </div>
-              </div>
-              <div className="grid grid-cols-2 gap-2.5">
-                <div>
-                  <label className="text-xs font-semibold text-muted-foreground">
-                    {ui("Ingano / ibara", "Size / colour")}
-                  </label>
-                  <input
-                    className={cn(fieldClass, "mt-1")}
-                    placeholder={ui("10 kg, XL, umutuku", "50 kg, XL, red")}
-                    value={newVariant}
-                    onChange={(e) => setNewVariant(e.target.value)}
-                  />
-                </div>
-                <div>
-                  <label className="text-xs font-semibold text-muted-foreground">
-                    {ui("Min. order", "Min. order")}
-                  </label>
-                  <input
-                    type="number"
-                    inputMode="numeric"
-                    className={cn(fieldClass, "mt-1")}
-                    placeholder={ui("Kuranguza", "Wholesale")}
-                    value={newMinOrder}
-                    onChange={(e) => setNewMinOrder(e.target.value)}
-                  />
-                </div>
-              </div>
-              <div>
-                <label className="text-xs font-semibold text-muted-foreground">
-                  {ui("Kode y'umurongo (sikana cyangwa wandike)", "Barcode (scan or type)")}
-                </label>
-                <input
-                  className={cn(fieldClass, "mt-1")}
-                  placeholder="EAN-13, UPC, Code128..."
-                  value={newBarcode}
-                  onChange={(e) => setNewBarcode(e.target.value)}
-                />
-              </div>
-              {newSellingPrice && newCostPrice && (() => {
-                const unitMargin =
-                  (parseFloat(newSellingPrice) || 0) - (parseFloat(newCostPrice) || 0);
-                const loss = unitMargin < 0;
-                return (
-                  <div
-                    className={cn(
-                      "rounded-xl border px-3 py-2.5 text-sm backdrop-blur-sm",
-                      loss
-                        ? "bg-red-500/10 border-red-300/60 dark:border-red-400/40"
-                        : "bg-emerald-400/12 border-emerald-200/50 dark:border-emerald-400/30"
-                    )}
-                    role={loss ? "alert" : undefined}
-                  >
-                    <div className="flex justify-between">
-                      <span
-                        className={cn(
-                          "flex items-center gap-1.5",
-                          loss ? "text-red-700 dark:text-red-300" : "text-emerald-800/80 dark:text-emerald-300"
-                        )}
-                      >
-                        <TrendingUp size={14} className={loss ? "rotate-180" : undefined} />{" "}
-                        {loss ? ui("Igihombo", "Loss per item") : ui("Inyungu", "Margin")}
-                      </span>
-                      <span
-                        className={cn(
-                          "font-bold tabular-nums",
-                          loss ? "text-red-700 dark:text-red-300" : "text-emerald-800 dark:text-emerald-300"
-                        )}
-                      >
-                        {formatCurrency(unitMargin)}
-                      </span>
-                    </div>
-                    {loss && (
-                      <p className="mt-1 text-xs text-red-700/90 dark:text-red-300/90">
-                        {ui(
-                          "Igiciro cyo kugurisha kiri munsi y'icyo waguze. Reba niba utabicuritse.",
-                          "Selling price is below cost price. Check you didn't swap them."
-                        )}
-                      </p>
-                    )}
-                  </div>
-                );
-              })()}
-            </div>
-            <div className="p-4 border-t border-primary/10 flex gap-2 pb-[max(1rem,var(--sella-safe-bottom))]">
-              <button
-                type="button"
-                onClick={() => setShowAddForm(false)}
-                className="sella-btn-glass flex-1 h-11 rounded-xl text-sm"
-              >
-                {ui("Bireke", "Cancel")}
-              </button>
-              <button
-                type="button"
-                disabled={isAdding || !canWrite}
-                onClick={() => void handleAddItem()}
-                className="sella-btn-glass-solid flex-[1.4] h-11 rounded-xl text-sm disabled:opacity-50"
-              >
-                {isAdding ? "…" : ui("Emeza", "Confirm")}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Edit sheet */}
-      {editingId && (
-        <div className="fixed inset-0 z-[85] sella-overlay flex items-end sm:items-center justify-center p-0 sm:p-4">
-          <div className="sella-sheet-glass w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl">
-            <div className="sella-sheet-top px-4 pb-3 border-b border-primary/10 flex items-center justify-between">
-              <h2 className="sella-section-title">{ui("Hindura stock / igiciro", "Edit stock / price")}</h2>
-              <button
-                type="button"
-                onClick={() => setEditingId(null)}
-                className="sella-modal-close sella-btn-glass"
-              >
-                <X size={16} />
-              </button>
-            </div>
-            <div className="px-4 py-4 space-y-3">
-              <div>
-                <label className="text-xs font-semibold text-muted-foreground">
-                  {ui("Umubare", "Quantity")}
-                </label>
-                <input
-                  type="number"
-                  className={cn(fieldClass, "mt-1")}
-                  value={editingQuantity}
-                  onChange={(e) => setEditingQuantity(e.target.value)}
-                />
-              </div>
-              <div className="grid grid-cols-2 gap-2.5">
-                <div>
-                  <label className="text-xs font-semibold text-muted-foreground">
-                    {ui("Kugurisha", "Selling")}
-                  </label>
-                  <input
-                    type="number"
-                    className={cn(fieldClass, "mt-1")}
-                    value={editingSellingPrice}
-                    onChange={(e) => setEditingSellingPrice(e.target.value)}
-                  />
-                </div>
-                <div>
-                  <label className="text-xs font-semibold text-muted-foreground">
-                    {ui("Kurangura", "Cost")}
-                  </label>
-                  <input
-                    type="number"
-                    className={cn(fieldClass, "mt-1")}
-                    value={editingCostPrice}
-                    onChange={(e) => setEditingCostPrice(e.target.value)}
-                  />
-                </div>
-              </div>
-              <div>
-                <label className="text-xs font-semibold text-muted-foreground">
-                  {ui("Barcode", "Barcode")}
-                </label>
-                <input
-                  className={cn(fieldClass, "mt-1")}
-                  placeholder={ui("Barcode...", "Barcode...")}
-                  value={editingBarcode}
-                  onChange={(e) => setEditingBarcode(e.target.value)}
-                />
-              </div>
-            </div>
-            <div className="p-4 border-t border-primary/10 flex gap-2 pb-[max(1rem,var(--sella-safe-bottom))]">
-              <button
-                type="button"
-                onClick={() => setEditingId(null)}
-                className="sella-btn-glass flex-1 h-11 rounded-xl text-sm"
-              >
-                {ui("Bireke", "Cancel")}
-              </button>
-              <button
-                type="button"
-                onClick={() => void handleSaveEdit(editingId)}
-                className="sella-btn-glass-solid flex-[1.4] h-11 rounded-xl text-sm"
-              >
-                {ui("Bika", "Save")}
-              </button>
-            </div>
-          </div>
-        </div>
+      {/* Product modal: details first, "Edit item" opens the form. Keyed so each product starts fresh. */}
+      {sheet && (sheet === "new" || editingItem) && (
+        <ProductModal
+          key={sheet}
+          item={sheet === "new" ? null : editingItem}
+          categories={categories}
+          hideCost={isCashierMode}
+          canWrite={canWrite}
+          canDelete={canWrite && !isCashierMode}
+          onClose={closeSheet}
+          onCreate={handleCreate}
+          onUpdate={handleUpdate}
+          onDelete={(item) => void handleDelete(item)}
+        />
       )}
     </div>
   );

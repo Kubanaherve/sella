@@ -10,7 +10,7 @@ import {
   type EbmPrefs,
 } from "@/lib/ebm";
 
-/** EBM 2.1 helper settings. `mode` is forced to "off" unless the shop has Pro. */
+/** EBM settings: saved buyer TINs for every shop; the EBM 2.1 copy helper is a Pro tool. */
 export function useEbmPrefs() {
   const pro = useProAccess();
   const [prefs, save] = useSyncedSetting<EbmPrefs>({

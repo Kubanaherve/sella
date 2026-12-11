@@ -8,6 +8,7 @@ import { getSupabase, hasSupabaseConfig, isCloudMode } from "@/integrations/supa
 import { normalizePhoneE164 } from "@/lib/phone";
 import { normalizeEmail } from "@/lib/shopIdentity";
 import { parseEdgeError } from "@/lib/edgeError";
+import { deleteAccountErrorMessage } from "@/services/billing";
 import { clearAppUnlock } from "@/lib/appUnlock";
 import { toast } from "sonner";
 import { COMPANY } from "@/lib/company";
@@ -78,20 +79,14 @@ export default function DeleteAccountRequestPage() {
         }
 
         const { data: delData, error: delErr } = await sb.functions.invoke("delete-account", {
-          body: { reason: reason.trim() || "self_service_erasure_portal" },
+          body: { pin: cleanPin, reason: reason.trim() || "self_service_erasure_portal" },
           headers: { Authorization: `Bearer ${loginData.access_token}` },
         });
         if (delErr) {
-          const parsed = await parseEdgeError(
-            delErr,
-            rw ? "Gusiba konti ntibyakunze" : "Account deletion failed"
-          );
-          throw new Error(parsed.message);
+          throw new Error(deleteAccountErrorMessage(await parseEdgeError(delErr), rw));
         }
         if (delData?.error || !delData?.success) {
-          throw new Error(
-            String(delData?.error || (rw ? "Gusiba konti ntibyakunze" : "Account deletion could not be verified"))
-          );
+          throw new Error(deleteAccountErrorMessage({ message: String(delData?.error || "") }, rw));
         }
 
         clearAppUnlock();
@@ -147,7 +142,9 @@ export default function DeleteAccountRequestPage() {
           {rw ? "Gusiba Konti n'Amakuru" : "Account & Data Erasure Portal"}
         </h1>
         <p className="text-xs text-[#6B7280] dark:text-slate-400">
-          Apple App Store (Guideline 5.1.1) &amp; Google Play Data Safety Compliance
+          {rw
+            ? "Siba konti yawe ya Sella n'amakuru y'iduka ryawe, nubwo utabasha gufungura porogaramu."
+            : "Delete your Sella account and your shop's data, even if you cannot open the app."}
         </p>
       </div>
 
@@ -172,7 +169,7 @@ export default function DeleteAccountRequestPage() {
             </div>
           ) : resultMode === "email_opened" ? (
             <div className="p-6 rounded-2xl bg-blue-50 dark:bg-blue-950/50 border border-blue-200 dark:border-blue-900 text-center space-y-3">
-              <Mail size={34} className="text-[#0B3FCC] dark:text-blue-400 mx-auto" />
+              <Mail size={34} className="text-brand-deep dark:text-blue-400 mx-auto" />
               <h3 className="text-base font-bold text-slate-900 dark:text-white">
                 {rw ? "Ohereza Imeyili yo Gusaba Gusiba" : "Send Your Verification Email"}
               </h3>
@@ -185,7 +182,7 @@ export default function DeleteAccountRequestPage() {
                 <button
                   type="button"
                   onClick={() => setResultMode(null)}
-                  className="text-xs font-semibold text-[#0B3FCC] dark:text-blue-400 hover:underline"
+                  className="text-xs font-semibold text-brand-deep dark:text-blue-400 hover:underline"
                 >
                   {rw ? "Subira inyuma" : "Go back"}
                 </button>
@@ -212,10 +209,10 @@ export default function DeleteAccountRequestPage() {
               )}
 
               <div className="space-y-1.5">
-                <label className="block text-xs font-semibold text-[#111827] dark:text-slate-200">
+                <label htmlFor="delete-account-request-phone" className="block text-xs font-semibold text-[#111827] dark:text-slate-200">
                   {rw ? "Nimero ya Telefoni (kuri gusiba ako kanya)" : "Registered Phone Number (for instant deletion)"}
                 </label>
-                <Input
+                <Input id="delete-account-request-phone"
                   type="tel"
                   placeholder="0788 123 456"
                   value={phone}
@@ -225,11 +222,11 @@ export default function DeleteAccountRequestPage() {
               </div>
 
               <div className="space-y-1.5">
-                <label className="block text-xs font-semibold text-[#111827] dark:text-slate-200 flex items-center gap-1.5">
+                <label htmlFor="delete-account-request-pin" className="block text-xs font-semibold text-[#111827] dark:text-slate-200 flex items-center gap-1.5">
                   <Lock size={12} className="text-[#6B7280]" />
                   {rw ? "PIN y'Imibare 4 (yo kwemeza nyir'konti)" : "4-Digit Owner PIN (to verify identity)"}
                 </label>
-                <Input
+                <Input id="delete-account-request-pin"
                   type="password"
                   inputMode="numeric"
                   maxLength={4}
@@ -241,10 +238,10 @@ export default function DeleteAccountRequestPage() {
               </div>
 
               <div className="space-y-1.5">
-                <label className="block text-xs font-semibold text-[#111827] dark:text-slate-200">
+                <label htmlFor="delete-account-request-email" className="block text-xs font-semibold text-[#111827] dark:text-slate-200">
                   {rw ? "Cyangwa Imeyili Yanditse (niba wibagiwe telefoni/PIN)" : "Or Registered Email (if you no longer have your PIN)"}
                 </label>
-                <Input
+                <Input id="delete-account-request-email"
                   type="email"
                   placeholder="name@company.com"
                   value={email}
@@ -254,10 +251,10 @@ export default function DeleteAccountRequestPage() {
               </div>
 
               <div className="space-y-1.5">
-                <label className="block text-xs font-semibold text-[#111827] dark:text-slate-200">
+                <label htmlFor="delete-account-request-reason" className="block text-xs font-semibold text-[#111827] dark:text-slate-200">
                   {rw ? "Impamvu (si itegeko)" : "Reason for leaving (optional)"}
                 </label>
-                <Input
+                <Input id="delete-account-request-reason"
                   type="text"
                   placeholder={rw ? "Urugero: Guhagarika ubucuruzi" : "e.g., Closing business"}
                   value={reason}

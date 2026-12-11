@@ -102,7 +102,7 @@ export function HeroRegisterDuo() {
           <div className="grid grid-cols-2 gap-2 text-xs">
             <div className="p-2.5 rounded-lg border border-slate-200 bg-slate-50 flex items-center justify-between">
               <div className="flex items-center gap-1.5 text-slate-700">
-                <Smartphone size={14} className="text-[#0B3FCC]" />
+                <Smartphone size={14} className="text-brand-deep" />
                 <span className="font-medium">MTN MoMo (*182#)</span>
               </div>
               <span className="font-mono font-semibold text-slate-900">
@@ -124,7 +124,7 @@ export function HeroRegisterDuo() {
           {/* Primary Action Button */}
           <button
             type="button"
-            className="w-full h-10 rounded-xl bg-[#0B3FCC] text-white text-xs font-bold tracking-tight shadow-sm flex items-center justify-center gap-2 cursor-default"
+            className="w-full h-10 rounded-xl bg-brand-deep text-white text-xs font-bold tracking-tight shadow-sm flex items-center justify-center gap-2 cursor-default"
           >
             <CheckCircle2 size={15} />
             <span>{rw ? "Emeza igurisha (Fagitire #184)" : "Confirm Sale & Generate Receipt"}</span>

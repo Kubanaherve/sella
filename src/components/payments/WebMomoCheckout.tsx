@@ -111,6 +111,8 @@ export const WebMomoCheckout: React.FC<WebMomoCheckoutProps> = ({
   paymentStatus: propPaymentStatus,
   onSuccess,
 }) => {
+  // Standalone /subscribe owns the page h1; embedded in Billing it sits under the page title.
+  const TitleTag = standalone ? "h1" : "h2";
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const lang = useAppLanguage();
@@ -294,7 +296,7 @@ export const WebMomoCheckout: React.FC<WebMomoCheckoutProps> = ({
       toast.error(tc("invalid_phone"));
       return;
     }
-    if (!isAuthenticated && !isSandboxReviewer) {
+    if (!isAuthenticated) {
       setSignInError(text("Sign in with your shop phone and 4-digit PIN first.", "Banza winjire ukoresheje telefoni y'iduka na PIN y'imibare 4."));
       return;
     }
@@ -317,16 +319,6 @@ export const WebMomoCheckout: React.FC<WebMomoCheckoutProps> = ({
       setInternalStatus("prompt_sent");
       const { data } = await getSupabase().auth.getSession();
       const token = data.session?.access_token;
-
-      if (!token && isSandboxReviewer) {
-        setReferenceId("MTN-SANDBOX-" + Date.now().toString(36).toUpperCase());
-        setInternalStatus("polling");
-        setStatusCheckCount(1);
-        setTimeout(() => {
-          setInternalStatus("confirmed");
-        }, 4200);
-        return;
-      }
 
       if (!token) {
         setSignInError(text("Sign in with your shop phone and 4-digit PIN first.", "Banza winjire ukoresheje telefoni y'iduka na PIN y'imibare 4."));
@@ -361,7 +353,7 @@ export const WebMomoCheckout: React.FC<WebMomoCheckoutProps> = ({
   };
 
   useEffect(() => {
-    if (activeStatus !== "polling" || !referenceId || referenceId.startsWith("MTN-SANDBOX-")) return;
+    if (activeStatus !== "polling" || !referenceId) return;
 
     let cancelled = false;
 
@@ -389,6 +381,12 @@ export const WebMomoCheckout: React.FC<WebMomoCheckoutProps> = ({
           setInternalStatus("confirmed");
           await refreshSubscription();
           onSuccessRef.current?.();
+          // The server confirmed this payment and numbered its documents:
+          // open the invoice and receipt (they also stay in Billing).
+          if (paypackPoll.current && !onSuccessRef.current) {
+            setInternalStatus("idle");
+            navigate(`/billing?paid=${encodeURIComponent(referenceId)}`);
+          }
           toast.success(
             rw
               ? "Ubwishyu bwemejwe neza! Konti yafunguwe."
@@ -415,7 +413,7 @@ export const WebMomoCheckout: React.FC<WebMomoCheckoutProps> = ({
       cancelled = true;
       window.clearInterval(pollTimer);
     };
-  }, [activeStatus, referenceId, refreshSubscription, rw]);
+  }, [activeStatus, referenceId, refreshSubscription, rw, navigate]);
 
   // ── Language-synced guide video: cross-fade + resume at the same timestamp ──
   const videoSrc = rw ? "/media/sella-momo-guide-rw.mp4" : "/media/sella-momo-guide.mp4";
@@ -520,9 +518,9 @@ export const WebMomoCheckout: React.FC<WebMomoCheckoutProps> = ({
             )}
           </div>
 
-          <h1 className={`mt-1.5 text-2xl sm:text-[32px] font-bold leading-tight tracking-tight ${dark ? "text-white" : ""}`}>
+          <TitleTag className={`mt-1.5 text-2xl sm:text-[32px] font-bold leading-tight tracking-tight ${dark ? "text-white" : ""}`}>
             {tc("pay_title")}
-          </h1>
+          </TitleTag>
           <p className={`mt-1.5 text-sm leading-snug ${dark ? "text-slate-300" : "text-foreground"}`}>
             {tc("pin_hint")}
           </p>
@@ -706,7 +704,7 @@ export const WebMomoCheckout: React.FC<WebMomoCheckoutProps> = ({
                     <motion.span
                       layoutId="sella-billing-interval"
                       transition={{ type: "spring", stiffness: 380, damping: 30 }}
-                      className="absolute inset-0 -z-10 rounded-xl bg-[#1A6FFF] shadow-md shadow-blue-600/25"
+                      className="absolute inset-0 -z-10 rounded-xl bg-brand shadow-md shadow-blue-600/25"
                     />
                   )}
                   {item === "monthly" ? tc("monthly") : tc("yearly_tag")}
@@ -732,7 +730,7 @@ export const WebMomoCheckout: React.FC<WebMomoCheckoutProps> = ({
                   className={`flex w-full items-center justify-between gap-3 rounded-2xl border px-4 py-3.5 text-left transition-all ${
                     dark
                       ? active
-                        ? "border-[#1A6FFF] bg-[#0B1736]/90 shadow-[0_0_24px_rgba(26,111,255,0.18)]"
+                        ? "border-brand bg-[#0B1736]/90 shadow-[0_0_24px_rgba(26,111,255,0.18)]"
                         : "border-white/10 bg-white/[0.03] hover:bg-white/[0.06]"
                       : active
                       ? "border-primary bg-card"
@@ -767,7 +765,7 @@ export const WebMomoCheckout: React.FC<WebMomoCheckoutProps> = ({
           <div
             className={`mt-2 flex min-h-14 items-center rounded-2xl border px-3 transition-colors ${
               dark
-                ? "border-white/15 bg-white/[0.04] focus-within:border-[#1A6FFF] focus-within:bg-white/[0.07]"
+                ? "border-white/15 bg-white/[0.04] focus-within:border-brand focus-within:bg-white/[0.07]"
                 : "border-border bg-card focus-within:border-primary"
             }`}
           >
@@ -834,7 +832,7 @@ export const WebMomoCheckout: React.FC<WebMomoCheckoutProps> = ({
                 onChange={(event) => setPin(event.target.value.replace(/\D/g, ""))}
                 className={`mt-1.5 h-12 w-full rounded-xl border px-3 text-base tracking-[0.3em] outline-none ${
                   dark
-                    ? "border-white/15 bg-[#040816] text-white focus:border-[#1A6FFF]"
+                    ? "border-white/15 bg-[#040816] text-white focus:border-brand"
                     : "border-border bg-background text-foreground focus:border-primary focus:ring-2 focus:ring-primary/15"
                 }`}
                 placeholder="••••"
@@ -849,7 +847,7 @@ export const WebMomoCheckout: React.FC<WebMomoCheckoutProps> = ({
               <button
                 type="submit"
                 disabled={signInLoading || pin.length !== 4}
-                className="mt-3 flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#1A6FFF] hover:bg-[#0B3FCC] px-4 text-sm font-bold text-white transition-colors disabled:cursor-not-allowed disabled:opacity-55"
+                className="mt-3 flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-brand hover:bg-brand-deep px-4 text-sm font-bold text-white transition-colors disabled:cursor-not-allowed disabled:opacity-55"
               >
                 {signInLoading ? <Loader2 size={16} className="animate-spin" /> : null}
                 {signInLoading
@@ -1116,7 +1114,7 @@ export const WebMomoCheckout: React.FC<WebMomoCheckoutProps> = ({
                   </p>
                   <a
                     href="sella://subscription-active"
-                    className="mt-5 flex min-h-14 w-full items-center justify-center rounded-2xl bg-[#1A6FFF] hover:bg-[#0B3FCC] text-base font-bold text-white shadow-lg shadow-blue-600/30 active:scale-[0.98]"
+                    className="mt-5 flex min-h-14 w-full items-center justify-center rounded-2xl bg-brand hover:bg-brand-deep text-base font-bold text-white shadow-lg shadow-blue-600/30 active:scale-[0.98]"
                   >
                     {rw ? "Fungura porogaramu ya Sella →" : "Open Sella App →"}
                   </a>

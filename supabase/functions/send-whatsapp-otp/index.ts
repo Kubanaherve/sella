@@ -114,6 +114,7 @@ Deno.serve(async (req) => {
     const body = await req.json();
     const phone = normalizePhoneE164(String(body.phone || ""));
     if (!phone) return json({ error: "Invalid Rwanda phone number" }, 400);
+    const purpose = String(body.purpose || "signup").trim().toLowerCase();
 
     const sb = adminClient();
     const since = new Date(Date.now() - 15 * 60 * 1000).toISOString();
@@ -129,12 +130,26 @@ Deno.serve(async (req) => {
     }
 
     const isReviewer = isReviewerPhone(phone);
+
     // Not set up yet: tell the app so it can offer the email code instead.
     if (!isReviewer && !whatsAppConfigured()) {
       return json(
         { error: "WhatsApp codes are not available right now. Use email instead.", code: "WHATSAPP_UNAVAILABLE" },
         503
       );
+    }
+    // PIN reset codes go only to a phone that belongs to a shop account. Same
+    // reply either way (no account discovery), and no paid message is sent
+    // to numbers without an account.
+    if (purpose === "reset_pin" && !isReviewer) {
+      const { data: owners } = await sb
+        .from("profiles")
+        .select("user_id")
+        .eq("phone_normalized", phone)
+        .limit(1);
+      if (!owners?.length) {
+        return json({ success: true, expiresIn: 600, cooldownSeconds: 60 });
+      }
     }
     const code = isReviewer ? REVIEWER_OTP : randomOtp();
     const otpHash = await sha256Hex(code);
@@ -173,6 +188,6 @@ Deno.serve(async (req) => {
     return json({ success: true, expiresIn: 600, cooldownSeconds: 60 });
   } catch (e) {
     console.error(e);
-    return json({ error: e instanceof Error ? e.message : "Failed to send OTP" }, 500);
+    return json({ error: "Could not send the WhatsApp code. Please try again." }, 500);
   }
 });

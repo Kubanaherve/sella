@@ -63,7 +63,7 @@ export function DeviceManager() {
       </div>
 
       <div className="flex items-center gap-3 p-3 rounded-xl border border-border/50 bg-white/40 dark:bg-white/[0.02]">
-        <div className="w-9 h-9 rounded-xl bg-[#1A6FFF]/10 text-[#1A6FFF] flex items-center justify-center shrink-0">
+        <div className="w-9 h-9 rounded-xl bg-brand/10 text-brand flex items-center justify-center shrink-0">
           {isNative || /iPhone|Android/i.test(navigator.userAgent) ? (
             <Smartphone size={18} />
           ) : (

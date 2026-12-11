@@ -72,7 +72,7 @@ function FeatureRows({ features, lang, dark = false }: { features: readonly Plan
         <li key={feature.id} className={`flex items-start gap-2.5 text-sm leading-snug ${dark ? "text-slate-200" : "text-slate-700"}`}>
           <span
             className={`mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full ${
-              dark ? "bg-[#1A6FFF] text-white" : "bg-[#1A6FFF]/10 text-[#1A6FFF]"
+              dark ? "bg-brand text-white" : "bg-brand/10 text-brand"
             }`}
           >
             <Check size={10} strokeWidth={3} />
@@ -87,7 +87,7 @@ function FeatureRows({ features, lang, dark = false }: { features: readonly Plan
 function Limits({ product, lang, dark = false }: { product: ProductPlan; lang: string; dark?: boolean }) {
   const limits = planLimitCopy(product);
   const box = dark ? "border-white/10 bg-white/5 text-slate-100" : "border-slate-200 bg-slate-50 text-slate-800";
-  const icon = dark ? "text-[#60A5FA]" : "text-[#1A6FFF]";
+  const icon = dark ? "text-[#60A5FA]" : "text-brand";
   return (
     <div className={`grid grid-cols-1 gap-1.5 rounded-xl border p-3 text-xs font-medium sm:grid-cols-2 ${box}`}>
       <span className="flex items-center gap-2">
@@ -128,7 +128,7 @@ export function PricingCards() {
         type="button"
         onClick={() => setBilling(value)}
         aria-pressed={selected}
-        className={`inline-flex min-h-11 items-center gap-1.5 rounded-lg px-4 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1A6FFF]/40 ${
+        className={`inline-flex min-h-11 items-center gap-1.5 rounded-lg px-4 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40 ${
           selected ? "bg-white text-slate-900 shadow-sm" : "text-slate-600 hover:text-slate-900"
         }`}
       >
@@ -155,14 +155,14 @@ export function PricingCards() {
             {cadenceButton("annual", TEXT.yearly, TEXT.save)}
           </div>
 
-          <div className="flex w-full max-w-3xl flex-col items-start justify-between gap-3 rounded-2xl border border-[#1A6FFF]/20 bg-[#1A6FFF]/[0.04] p-4 sm:flex-row sm:items-center">
-            <div className="flex items-start gap-3">
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#1A6FFF] text-white">
+          <div className="flex w-full max-w-3xl flex-col items-start justify-between gap-3 rounded-2xl border border-brand/20 bg-brand/[0.04] p-3.5 sm:flex-row sm:items-center sm:p-4">
+            <div className="flex min-w-0 items-start gap-3">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand text-white">
                 <Sparkles size={16} />
               </span>
-              <div>
-                <p className="text-sm font-bold text-slate-900">{pick(TEXT.trialTitle, lang)}</p>
-                <p className="text-xs text-slate-600">{pick(TEXT.trialBody, lang)}</p>
+              <div className="min-w-0">
+                <p className="text-sm font-bold text-slate-900 text-pretty">{pick(TEXT.trialTitle, lang)}</p>
+                <p className="text-xs text-slate-600 text-pretty">{pick(TEXT.trialBody, lang)}</p>
               </div>
             </div>
             <Link
@@ -200,7 +200,7 @@ export function PricingCards() {
         </article>
 
         {/* ── Pro ── */}
-        <article className="relative flex flex-col overflow-hidden rounded-3xl border border-[#1A6FFF]/50 bg-[linear-gradient(160deg,#0A1A44_0%,#040816_70%)] p-5 text-white shadow-[0_30px_60px_-30px_rgba(26,111,255,0.6)] sm:p-7">
+        <article className="relative flex flex-col overflow-hidden rounded-3xl border border-brand/50 bg-[linear-gradient(160deg,#0A1A44_0%,#040816_70%)] p-5 text-white shadow-[0_30px_60px_-30px_rgba(26,111,255,0.6)] sm:p-7">
           <span
             aria-hidden
             className="pointer-events-none absolute -right-16 -top-16 h-48 w-48 rounded-full bg-[radial-gradient(closest-side,rgba(26,111,255,0.45),rgba(26,111,255,0))]"
@@ -211,7 +211,7 @@ export function PricingCards() {
                 <h3 className="text-lg font-bold text-white">{pick(TEXT.proName, lang)}</h3>
                 <p className="text-xs text-slate-400">{pick(TEXT.proTag, lang)}</p>
               </div>
-              <span className="shrink-0 rounded-full bg-[#1A6FFF] px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-white">
+              <span className="shrink-0 rounded-full bg-brand px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-white">
                 {pick(TEXT.popular, lang)}
               </span>
             </div>
@@ -227,7 +227,7 @@ export function PricingCards() {
           {!paymentsHidden && (
             <Link
               to={`/subscribe?product=pro&interval=${interval}`}
-              className="relative mt-5 sm:mt-7 inline-flex min-h-12 w-full items-center justify-center gap-1.5 rounded-xl bg-[#1A6FFF] text-sm font-bold text-white shadow-[0_10px_30px_-10px_rgba(26,111,255,0.9)] transition-colors hover:bg-[#3B82F6]"
+              className="relative mt-5 sm:mt-7 inline-flex min-h-12 w-full items-center justify-center gap-1.5 rounded-xl bg-brand text-sm font-bold text-white shadow-[0_10px_30px_-10px_rgba(26,111,255,0.9)] transition-colors hover:bg-[#3B82F6]"
             >
               {pick(TEXT.choosePro, lang)}
               <ArrowRight size={15} />
@@ -241,7 +241,7 @@ export function PricingCards() {
           <ShieldCheck size={15} className="shrink-0 text-emerald-600" />
           {pick(paymentsHidden ? TEXT.storeNote : TEXT.momo, lang)}
         </span>
-        <span className="font-mono text-[11px]">{COMPANY.registeredName}</span>
+        <span className="text-[11px] font-medium tracking-wide">{COMPANY.registeredName}</span>
       </div>
     </div>
   );

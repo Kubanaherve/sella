@@ -74,6 +74,13 @@ export default {
           light: "hsl(var(--navy-light))",
           dark: "hsl(var(--navy-dark))",
         },
+        /* Sella brand blues: keep in step with BRAND.colors (src/lib/brand.ts)
+           and the --sella-brand* variables in src/index.css. */
+        brand: {
+          DEFAULT: "#1A6FFF",
+          deep: "#0B3FCC",
+          strong: "#1D4ED8",
+        },
       },
       borderRadius: {
         lg: "var(--radius)",
@@ -82,10 +89,6 @@ export default {
         xl: "calc(var(--radius) + 2px)",
         "2xl": "calc(var(--radius) + 4px)",
         "3xl": "calc(var(--radius) + 8px)",
-      },
-      boxShadow: {
-        xs: "0 1px 2px 0 rgba(0, 0, 0, 0.05)",
-        "2xs": "0 1px 1px 0 rgba(0, 0, 0, 0.03)",
       },
       keyframes: {
         "accordion-down": {
@@ -117,6 +120,9 @@ export default {
         "scale-in": "scale-in 0.2s ease-out",
       },
       boxShadow: {
+        // xs / 2xs: hairline elevation for buttons and chips (was shadowed by a duplicate key)
+        xs: "0 1px 2px 0 rgba(0, 0, 0, 0.05)",
+        "2xs": "0 1px 1px 0 rgba(0, 0, 0, 0.03)",
         'glass': '0 8px 24px rgba(11, 31, 28, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.5)',
         'glass-dark': '0 16px 40px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.14), inset 0 0 0 1px rgba(255, 255, 255, 0.05)',
         'gold': '0 10px 24px rgba(234, 88, 12, 0.2)',

@@ -1,3 +1,4 @@
+import { BRAND } from "@/lib/brand";
 /**
  * Official digital company stamp for Sella Pro receipts.
  *
@@ -23,7 +24,7 @@ export type StampSpec = {
 };
 
 export const STAMP_COLORS: Record<StampColor, string> = {
-  blue: "#0B3FCC",
+  blue: BRAND.colors.blueDeep,
   navy: "#10156C",
   red: "#C21F2E",
 };

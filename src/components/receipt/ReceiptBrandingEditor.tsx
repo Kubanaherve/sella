@@ -18,23 +18,14 @@ import {
 } from "@/lib/receiptBranding";
 import { STAMP_COLORS, type StampColor, type StampSeal, type StampShape } from "@/lib/receiptStamp";
 import { ui } from "@/lib/uiLang";
+import { Field as SharedField } from "@/components/ui/field";
 import { cn } from "@/lib/utils";
 
-function Field({
-  label,
-  hint,
-  children,
-}: {
-  label: string;
-  hint?: string;
-  children: React.ReactNode;
-}) {
+function Field({ label, hint, children }: { label: string; hint?: string; children: React.ReactElement }) {
   return (
-    <label className="block space-y-1.5">
-      <span className="text-sm font-medium text-foreground">{label}</span>
+    <SharedField label={label} hint={hint} labelClassName="text-sm text-foreground">
       {children}
-      {hint ? <span className="block text-xs text-muted-foreground">{hint}</span> : null}
-    </label>
+    </SharedField>
   );
 }
 
@@ -285,6 +276,7 @@ export function ReceiptBrandingEditor() {
               <Input
                 value={draft.stampLocation}
                 maxLength={24}
+                placeholder={ui("Urugero: Kigali", "e.g. Kigali")}
                 onChange={(e) => update({ stampLocation: e.target.value })}
               />
             </Field>

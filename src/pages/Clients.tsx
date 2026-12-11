@@ -1,5 +1,5 @@
-import { useState, useEffect } from "react";
-import { UserPlus, Phone, User, Trash2, Plus, X } from "lucide-react";
+import { useState, useEffect, useMemo } from "react";
+import { UserPlus, Phone, User, Trash2, Plus, X, Search } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
 import { EmptyState } from "@/components/EmptyState";
 import { ListPageSkeleton } from "@/components/ListPageSkeleton";
@@ -18,6 +18,14 @@ import { toast } from "sonner";
 import { userErrorMessage } from "@/lib/userError";
 import { ui } from "@/lib/uiLang";
 import { isWalkInClient } from "@/lib/kinyarwanda";
+import {
+  findExactCustomer,
+  phoneKey,
+  searchCustomers,
+  tidyCustomerName,
+} from "@/lib/customerSearch";
+
+const PAGE = 100;
 
 interface Client {
   id: string;
@@ -34,6 +42,24 @@ const ClientsPage = () => {
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [formOpen, setFormOpen] = useState(false);
+  const [query, setQuery] = useState("");
+  const [shown, setShown] = useState(PAGE);
+
+  useEffect(() => setShown(PAGE), [query]);
+
+  // Search covers name and phone; the full list renders in pages of 100 so a
+  // shop with thousands of customers stays smooth.
+  const visibleClients = useMemo(() => {
+    if (!query.trim()) return clients;
+    return searchCustomers(clients, query, clients.length);
+  }, [clients, query]);
+
+  // While typing a new customer's name, show saved customers it could be.
+  const similar = useMemo(
+    () => (name.trim().length >= 2 ? searchCustomers(clients, name, 4) : []),
+    [clients, name]
+  );
+  const exactMatch = useMemo(() => findExactCustomer(clients, name), [clients, name]);
 
   const fetchClients = async () => {
     try {
@@ -64,26 +90,44 @@ const ClientsPage = () => {
       toast.error(ui("Ifatabuguzi ryarangiye. Ishyura kugira ngo uhindure abakiriya.", "Your plan has ended. Pay to edit customers."));
       return;
     }
-    if (!name.trim()) {
+    const cleanName = tidyCustomerName(name);
+    const cleanPhone = phone.trim();
+    if (!cleanName) {
       toast.error(ui("Andika izina ry'umukiriya", "Enter the customer name"));
+      return;
+    }
+    if (cleanPhone && phoneKey(cleanPhone).length !== 9) {
+      toast.error(ui("Nimero ya telefone ntiyuzuye (imibare 10: 07X XXX XXXX)", "Phone number looks incomplete (10 digits: 07X XXX XXXX)"));
       return;
     }
 
     setIsSaving(true);
     try {
       // Check if client already exists
-      const existingClient = clients.find(
-        c => c.name.toLowerCase() === name.trim().toLowerCase()
-      );
+      const existingClient = findExactCustomer(clients, cleanName);
 
       if (existingClient) {
-        // Update existing client's phone if provided
-        if (phone.trim()) {
-          await updateClientContact(existingClient.id, { phone: phone.trim() });
+        // Same name already saved: only change the phone when it is new or
+        // different, and say so, so a customer is never silently overwritten.
+        if (cleanPhone && phoneKey(cleanPhone) !== phoneKey(existingClient.phone)) {
+          if (
+            existingClient.phone &&
+            !window.confirm(
+              ui(
+                `${existingClient.name} asanzwe afite ${existingClient.phone}. Gusimbuza ${cleanPhone}?`,
+                `${existingClient.name} already has ${existingClient.phone}. Replace it with ${cleanPhone}?`
+              )
+            )
+          ) {
+            return;
+          }
+          await updateClientContact(existingClient.id, { phone: cleanPhone });
+          toast.success(ui("Telefone y'umukiriya yahinduwe", "Customer phone updated"));
+        } else {
+          toast.message(ui(`${existingClient.name} asanzwe ari mu bakiriya`, `${existingClient.name} is already saved`));
         }
-        toast.success(ui("Umukiriya yahinduwe neza ✨", "Customer updated ✨"));
       } else {
-        await findOrCreateClient(name.trim(), phone.trim() || null);
+        await findOrCreateClient(cleanName, cleanPhone || null);
         toast.success(ui("Umukiriya yongeweho neza ✨", "Customer added ✨"));
       }
 
@@ -150,8 +194,9 @@ const ClientsPage = () => {
 
           <div className="space-y-3">
             <div>
-              <Label htmlFor="name" className="mb-1.5 block text-xs font-medium text-muted-foreground">
-                {ui("Izina", "Name")}
+              <Label htmlFor="name" className="mb-1.5 block text-sm font-medium text-foreground">
+                {ui("Izina ry'umukiriya", "Customer name")}
+                <span className="ml-0.5 text-destructive" aria-hidden="true">*</span>
               </Label>
               <Input
                 id="name"
@@ -161,11 +206,41 @@ const ClientsPage = () => {
                 autoFocus
                 className="bg-white/70 dark:bg-white/5 border-border dark:border-white/10 input-glow text-base h-11"
                 autoComplete="off"
+                autoCapitalize="words"
+                enterKeyHint="next"
               />
+              {similar.length > 0 && (
+                <div className="mt-2 rounded-xl border border-border/70 bg-muted/40 p-2">
+                  <p className="px-1 pb-1 text-xs font-medium text-muted-foreground">
+                    {exactMatch
+                      ? ui("Uyu mukiriya asanzwe ahari:", "This customer is already saved:")
+                      : ui("Abakiriya basa n'iri zina:", "Saved customers with a similar name:")}
+                  </p>
+                  <ul className="space-y-0.5">
+                    {similar.map((c) => (
+                      <li key={c.id}>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setName(c.name);
+                            setPhone(c.phone || "");
+                          }}
+                          className="flex min-h-11 w-full items-center justify-between gap-2 rounded-lg px-2 text-left text-sm hover:bg-background"
+                        >
+                          <span className="truncate font-medium">{c.name}</span>
+                          <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
+                            {c.phone || ui("Nta telefone", "No phone")}
+                          </span>
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
             </div>
 
             <div>
-              <Label htmlFor="phone" className="mb-1.5 block text-xs font-medium text-muted-foreground">
+              <Label htmlFor="phone" className="mb-1.5 block text-sm font-medium text-foreground">
                 {ui("Telefone (si ngombwa)", "Phone (optional)")}
               </Label>
               <Input
@@ -177,6 +252,7 @@ const ClientsPage = () => {
                 className="bg-white/70 dark:bg-white/5 border-border dark:border-white/10 input-glow text-base h-11"
                 inputMode="tel"
                 autoComplete="off"
+                enterKeyHint="done"
               />
             </div>
 
@@ -190,7 +266,7 @@ const ClientsPage = () => {
               ) : (
                 <>
                   <UserPlus size={18} className="mr-2" />
-                  {ui("Bika", "Save")}
+                  {exactMatch ? ui("Vugurura", "Update") : ui("Bika", "Save")}
                 </>
               )}
             </Button>
@@ -201,9 +277,28 @@ const ClientsPage = () => {
         {/* Clients List */}
         <div className="space-y-3">
           {clients.length > 0 && (
-            <h2 className="sella-overline">
-              {ui("Abakiriya", "Customers")} · {clients.length}
-            </h2>
+            <>
+              <div className="relative">
+                <Search
+                  size={17}
+                  aria-hidden="true"
+                  className="pointer-events-none absolute left-3 top-1/2 z-10 -translate-y-1/2 text-muted-foreground"
+                />
+                <Input
+                  type="search"
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  placeholder={ui("Shakisha izina cyangwa telefone", "Search name or phone")}
+                  aria-label={ui("Shakisha abakiriya", "Search customers")}
+                  enterKeyHint="search"
+                  className="pl-10"
+                />
+              </div>
+              <h2 className="sella-overline">
+                {ui("Abakiriya", "Customers")} ·{" "}
+                {query.trim() ? `${visibleClients.length} / ${clients.length}` : clients.length}
+              </h2>
+            </>
           )}
 
           {isLoading ? (
@@ -216,19 +311,23 @@ const ClientsPage = () => {
               actionLabel={canWrite ? ui("Ongeraho umukiriya", "Add customer") : undefined}
               onAction={canWrite ? () => setFormOpen(true) : undefined}
             />
+          ) : visibleClients.length === 0 ? (
+            <p className="py-8 text-center text-sm text-muted-foreground">
+              {ui(`Nta mukiriya uhuye na "${query.trim()}"`, `No customer matches "${query.trim()}"`)}
+            </p>
           ) : (
             <div className="space-y-2">
-              {clients.map((client) => (
+              {visibleClients.slice(0, shown).map((client) => (
                 <div
                   key={client.id}
-                  className="sella-list-card p-3.5 flex items-center justify-between animate-fade-in"
+                  className="sella-list-card p-3.5 flex items-center justify-between gap-2"
                 >
-                  <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-full bg-primary/10 dark:bg-primary/20 flex items-center justify-center">
+                  <div className="flex min-w-0 items-center gap-3">
+                    <div className="w-10 h-10 shrink-0 rounded-full bg-primary/10 dark:bg-primary/20 flex items-center justify-center">
                       <User size={18} className="text-primary dark:text-[#5AC8FA]" />
                     </div>
-                    <div>
-                      <p className="font-medium text-sm text-foreground">{client.name}</p>
+                    <div className="min-w-0">
+                      <p className="truncate font-medium text-sm text-foreground">{client.name}</p>
                       {client.phone && (
                         <a
                           href={`tel:${client.phone}`}
@@ -250,6 +349,18 @@ const ClientsPage = () => {
                   </button>
                 </div>
               ))}
+              {visibleClients.length > shown && (
+                <Button
+                  variant="outline"
+                  className="h-11 w-full rounded-xl"
+                  onClick={() => setShown((n) => n + PAGE)}
+                >
+                  {ui(
+                    `Erekana abandi (${visibleClients.length - shown})`,
+                    `Show more (${visibleClients.length - shown})`
+                  )}
+                </Button>
+              )}
             </div>
           )}
         </div>

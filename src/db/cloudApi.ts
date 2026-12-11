@@ -1,5 +1,6 @@
 import { isWalkInClient } from "@/lib/kinyarwanda";
 import { getSupabase } from "@/integrations/supabase/client";
+import { buildBusinessSummary, summaryWindowStart, type BusinessSummary } from "@/lib/businessSummary";
 import { buildClosingShift, type ClosingShift } from "@/lib/closingShift";
 import { normalizePhoneE164 } from "@/lib/phone";
 import type {
@@ -150,7 +151,8 @@ export async function updateClientContact(
 
 export async function findOrCreateClient(name: string, phone?: string | null): Promise<Client> {
   const user_id = await uid();
-  const trimmed = name.trim();
+  // Collapse repeated spaces so "Jean  Claude" and "Jean Claude" are one customer.
+  const trimmed = name.replace(/\s+/g, " ").trim();
   const { data: existingRows, error: listErr } = await sb()
     .from("clients")
     .select("*")
@@ -946,6 +948,10 @@ export async function addInventoryItem(
       min_order_qty: cleanMinOrder(input.min_order_qty),
       description: input.description || null,
       date_bought: input.date_bought || null,
+      // RRA EBM: only sent when they differ from the database defaults (B, finished product).
+      ...(input.rra_tax_type ? { rra_tax_type: input.rra_tax_type } : {}),
+      ...(input.rra_product_type ? { rra_product_type: input.rra_product_type } : {}),
+      ...(input.rra_item_class_code ? { rra_item_class_code: input.rra_item_class_code } : {}),
     },
     (body) => sb().from("inventory_items").insert(body).select("*").single()
   );
@@ -1240,6 +1246,29 @@ export async function getClosingShift(): Promise<ClosingShift> {
     payments: payments || [],
     debts: debts || [],
     refunds: refundsRes.error ? [] : refundsRes.data || [],
+  });
+}
+
+/** "My business at a glance": only the columns and the two months the summary needs. */
+export async function getBusinessSummary(): Promise<BusinessSummary> {
+  const user_id = await uid();
+  const since = summaryWindowStart();
+  const [salesRes, paymentsRes, debtsRes, refundsRes, inventory] = await Promise.all([
+    sb().from("sales").select("sale_price, cost_price, quantity, created_at").eq("user_id", user_id).gte("created_at", since),
+    sb().from("payments").select("amount, created_at").eq("user_id", user_id).gte("created_at", since),
+    sb().from("debts").select("discount_amount, remaining_balance, status, created_at").eq("user_id", user_id),
+    sb().from("sale_refunds").select("amount, cash_reversed, created_at").eq("user_id", user_id).gte("created_at", since),
+    listInventory(),
+  ]);
+  if (salesRes.error) fail(salesRes.error);
+  if (paymentsRes.error) fail(paymentsRes.error);
+  if (debtsRes.error) fail(debtsRes.error);
+  return buildBusinessSummary({
+    sales: salesRes.data || [],
+    payments: paymentsRes.data || [],
+    debts: debtsRes.data || [],
+    refunds: refundsRes.error ? [] : refundsRes.data || [],
+    inventory,
   });
 }
 

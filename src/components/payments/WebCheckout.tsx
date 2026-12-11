@@ -189,7 +189,7 @@ export function WebCheckout({ shopName }: { shopName: string }) {
                 <button
                   key={product}
                   type="button"
-                  className={`h-10 rounded-md border px-3 text-sm ${intent.product === product ? "border-[#0B3FCC] text-[#0B3FCC]" : "border-[#E6E6E6]"}`}
+                  className={`h-10 rounded-md border px-3 text-sm ${intent.product === product ? "border-brand-deep text-brand-deep" : "border-[#E6E6E6]"}`}
                   onClick={() => setPlan({ ...intent, product })}
                 >
                   {t(product === "pro" ? "WEB-024" as CatalogueId : "WEB-023" as CatalogueId)}
@@ -214,7 +214,7 @@ export function WebCheckout({ shopName }: { shopName: string }) {
             <p className="mt-2 text-[13px] text-[#4B4B4B]">{t("WEB-035" as CatalogueId)}</p>
             <p className="mt-1 text-[13px] tabular-nums text-[#141414]">{digits ? groupDigits(digits) : ""}</p>
             {!user ? (
-              <Link to={`/login?next=${encodeURIComponent(billingPath(intent))}`} className="mt-4 inline-flex h-11 items-center text-sm font-semibold text-[#0B3FCC]">
+              <Link to={`/login?next=${encodeURIComponent(billingPath(intent))}`} className="mt-4 inline-flex h-11 items-center text-sm font-semibold text-brand-deep">
                 {t("WEB-004" as CatalogueId)}
               </Link>
             ) : (
@@ -222,7 +222,7 @@ export function WebCheckout({ shopName }: { shopName: string }) {
                 ref={continueRef}
                 type="button"
                 disabled={!digits}
-                className="mt-4 h-11 rounded-md bg-[#0B3FCC] px-4 text-sm font-semibold text-white disabled:opacity-50"
+                className="mt-4 h-11 rounded-md bg-brand-deep px-4 text-sm font-semibold text-white disabled:opacity-50"
                 onClick={() => setStage("review")}
               >
                 {t("WEB-036" as CatalogueId)}
@@ -252,7 +252,7 @@ export function WebCheckout({ shopName }: { shopName: string }) {
               <div className="flex justify-between gap-4"><dt>{periodLabel}</dt><dd className="font-semibold tabular-nums">{formatRwf(amount)}</dd></div>
             </dl>
             <div className="mt-5 flex flex-col gap-2">
-              <button type="button" disabled={busy} className="h-11 rounded-md bg-[#0B3FCC] text-sm font-semibold text-white disabled:opacity-60" onClick={() => void requestPayment()}>
+              <button type="button" disabled={busy} className="h-11 rounded-md bg-brand-deep text-sm font-semibold text-white disabled:opacity-60" onClick={() => void requestPayment()}>
                 {t("WEB-038" as CatalogueId, lang, { amount: formatRwf(amount) })}
               </button>
               <button
@@ -283,7 +283,7 @@ export function WebCheckout({ shopName }: { shopName: string }) {
       {stage === "updating" && (
         <div className="mt-5 rounded-xl border border-[#E6E6E6] p-4">
           <p className="text-sm">{t("WEB-042" as CatalogueId)}</p>
-          <button type="button" className="mt-3 h-10 text-sm font-semibold text-[#0B3FCC]" onClick={() => void refreshSubscription()}>
+          <button type="button" className="mt-3 h-10 text-sm font-semibold text-brand-deep" onClick={() => void refreshSubscription()}>
             {t("WEB-040" as CatalogueId)}
           </button>
         </div>
@@ -294,7 +294,7 @@ export function WebCheckout({ shopName }: { shopName: string }) {
           <p className="sella-check is-on text-sm font-semibold" role="status">{t("SALE-024" as CatalogueId)}</p>
           <p className="mt-2 text-sm tabular-nums">{formatRwf(amount)} · {referenceId}</p>
           {periodEnd ? <p className="mt-1 text-sm text-[#4B4B4B]">{new Date(periodEnd).toLocaleDateString()}</p> : null}
-          <Link to="/dashboard" className="mt-4 inline-flex h-11 items-center rounded-md bg-[#0B3FCC] px-4 text-sm font-semibold text-white">
+          <Link to="/dashboard" className="mt-4 inline-flex h-11 items-center rounded-md bg-brand-deep px-4 text-sm font-semibold text-white">
             {t("WEB-041" as CatalogueId)}
           </Link>
         </div>
@@ -305,7 +305,7 @@ export function WebCheckout({ shopName }: { shopName: string }) {
           <p className="text-sm">{note || (stage === "unknown" ? t("WEB-044" as CatalogueId) : t("WEB-043" as CatalogueId))}</p>
           <div className="mt-3 flex flex-wrap gap-3">
             {stage === "unknown" && referenceId ? (
-              <button type="button" className="h-10 text-sm font-semibold text-[#0B3FCC]" onClick={() => setStage("pending")}>{t("WEB-040" as CatalogueId)}</button>
+              <button type="button" className="h-10 text-sm font-semibold text-brand-deep" onClick={() => setStage("pending")}>{t("WEB-040" as CatalogueId)}</button>
             ) : null}
             <Link to="/support" className="inline-flex h-10 items-center text-sm font-semibold">{t("WEB-049" as CatalogueId)}</Link>
             {stage === "failed" && (

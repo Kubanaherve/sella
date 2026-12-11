@@ -173,7 +173,7 @@ const REST = { scale: 1, x: 0, y: 0, opacity: 1, filter: "brightness(1)" };
 
 type PillTone = "blue" | "green" | "emerald" | "amber";
 const PILL_ICON_TONE: Record<PillTone, string> = {
-  blue: "bg-[#1A6FFF] text-white",
+  blue: "bg-brand text-white",
   green: "bg-[#25D366] text-white",
   emerald: "bg-emerald-500 text-white",
   amber: "bg-amber-400 text-slate-900",
@@ -318,7 +318,7 @@ export function DeviceShowcase({ copy }: { copy: LandingCopy }) {
             </motion.div>
           </motion.div>
           <motion.div
-            className="relative mx-auto w-[min(52vw,205px)] sm:absolute sm:-bottom-6 sm:right-[-2%] sm:mx-0 sm:w-[34%]"
+            className="relative mx-auto w-[min(58vw,220px)] sm:absolute sm:-bottom-6 sm:right-[-2%] sm:mx-0 sm:w-[34%]"
             style={{ ...(reduce ? {} : front), zIndex: laptopFront ? 5 : 20 }}
             onPointerEnter={() => setFocus("phone")}
           >
@@ -333,10 +333,11 @@ export function DeviceShowcase({ copy }: { copy: LandingCopy }) {
         </motion.div>
       </motion.div>
 
-      <CalloutPill index={0} tone="blue" icon={<WifiOff size={13} />} label={copy.pills.offline} depth={reduce ? undefined : float} focus={pillFocus(0)} className="left-0 top-[6%] sm:-left-4 sm:top-[2%]" />
-      <CalloutPill index={1} tone="emerald" icon={<Banknote size={13} />} label={copy.pills.collected} depth={reduce ? undefined : float} focus={pillFocus(1)} className="right-0 top-[14%] sm:left-[34%] sm:right-auto sm:top-[-7%]" />
-      <CalloutPill index={2} tone="green" icon={<FileText size={13} />} label={copy.pills.receipt} depth={reduce ? undefined : front} focus={pillFocus(2)} className="bottom-[22%] left-0 sm:-left-6 sm:bottom-[18%]" />
-      <CalloutPill index={3} tone="amber" icon={<KeyRound size={13} />} label={copy.pills.pin} depth={reduce ? undefined : float} focus={pillFocus(3)} className="bottom-[2%] right-0 sm:bottom-[-6%] sm:right-[30%]" />
+      {/* Hide floating pills on the narrowest phones — they crowd the hero. */}
+      <CalloutPill index={0} tone="blue" icon={<WifiOff size={13} />} label={copy.pills.offline} depth={reduce ? undefined : float} focus={pillFocus(0)} className="hidden left-0 top-[6%] min-[400px]:block sm:-left-4 sm:top-[2%]" />
+      <CalloutPill index={1} tone="emerald" icon={<Banknote size={13} />} label={copy.pills.collected} depth={reduce ? undefined : float} focus={pillFocus(1)} className="hidden right-0 top-[14%] min-[400px]:block sm:left-[34%] sm:right-auto sm:top-[-7%]" />
+      <CalloutPill index={2} tone="green" icon={<FileText size={13} />} label={copy.pills.receipt} depth={reduce ? undefined : front} focus={pillFocus(2)} className="hidden bottom-[22%] left-0 min-[400px]:block sm:-left-6 sm:bottom-[18%]" />
+      <CalloutPill index={3} tone="amber" icon={<KeyRound size={13} />} label={copy.pills.pin} depth={reduce ? undefined : float} focus={pillFocus(3)} className="hidden bottom-[2%] right-0 min-[400px]:block sm:bottom-[-6%] sm:right-[30%]" />
     </div>
   );
 }
@@ -404,7 +405,7 @@ export function WorkflowSwitcher({ copy }: { copy: LandingCopy }) {
                 aria-controls={`${baseId}-panel`}
                 tabIndex={selected ? 0 : -1}
                 onClick={() => setActive(tab.id)}
-                className={`relative min-h-11 rounded-xl px-2 py-2 text-left text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1A6FFF]/50 sm:text-sm lg:px-4 lg:py-3 ${
+                className={`relative min-h-11 rounded-xl px-2 py-2 text-left text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/50 sm:text-sm lg:px-4 lg:py-3 ${
                   selected ? "text-white" : "text-slate-600 hover:text-slate-900"
                 }`}
               >
@@ -439,14 +440,14 @@ export function WorkflowSwitcher({ copy }: { copy: LandingCopy }) {
         >
           <AnimatePresence mode="wait" initial={false}>
             <motion.div key={current.id} {...fade} transition={reduce ? { duration: 0.15 } : SPRING} className="space-y-4">
-              <p className="text-[11px] font-bold uppercase tracking-wider text-[#1A6FFF] lg:hidden">{current.label}</p>
+              <p className="text-[11px] font-bold uppercase tracking-wider text-brand lg:hidden">{current.label}</p>
               <h3 className="font-['Sora',Inter,sans-serif] text-xl font-bold tracking-tight text-slate-900 sm:text-2xl">
                 {current.title}
               </h3>
               <ul className="space-y-3">
                 {current.points.map((point) => (
                   <li key={point} className="flex items-start gap-3 text-sm leading-relaxed text-slate-600">
-                    <CheckCircle2 size={18} className="mt-0.5 shrink-0 text-[#1A6FFF]" />
+                    <CheckCircle2 size={18} className="mt-0.5 shrink-0 text-brand" />
                     <span>{point}</span>
                   </li>
                 ))}
@@ -488,7 +489,7 @@ function StoryStepBlock({ step, index, textRef, copy }: { step: StoryStep; index
         transition={{ duration: 0.8, ease: EASE_OUT }}
         className="max-w-md"
       >
-        <span className="font-mono text-xs font-semibold text-[#1A6FFF]">0{index + 1}</span>
+        <span className="font-mono text-xs font-semibold text-brand">0{index + 1}</span>
         <h3 className="mt-3 font-['Sora',Inter,sans-serif] text-2xl font-bold tracking-tight text-white sm:text-3xl">{step.title}</h3>
         <p className="mt-3 text-base leading-relaxed text-slate-300">{step.body}</p>
       </motion.div>
@@ -556,7 +557,7 @@ export function StoryScroll({ copy }: { copy: LandingCopy }) {
           </div>
           {/* Progress rail */}
           <div aria-hidden className="absolute left-0 top-1/2 h-48 w-px -translate-y-1/2 bg-white/10">
-            <motion.div className="h-full w-full origin-top bg-[#1A6FFF]" style={{ scaleY: reduce ? 1 : fill }} />
+            <motion.div className="h-full w-full origin-top bg-brand" style={{ scaleY: reduce ? 1 : fill }} />
             {steps.map((s, i) => (
               <span
                 key={s.key}
@@ -688,7 +689,7 @@ export function ScreensGallery({ copy }: { copy: LandingCopy }) {
             return (
               <motion.li
                 key={item.key}
-                className="relative w-[54vw] max-w-[200px] shrink-0 snap-start sm:w-[232px] sm:max-w-[232px]"
+                className="relative w-[min(58vw,210px)] max-w-[210px] shrink-0 snap-start sm:w-[232px] sm:max-w-[232px]"
                 style={{ zIndex: hovered === i ? 10 : 1 }}
                 initial={reduce ? false : { opacity: 0, y: 24 }}
                 whileInView={{ opacity: 1, y: 0 }}
@@ -706,7 +707,7 @@ export function ScreensGallery({ copy }: { copy: LandingCopy }) {
                   type="button"
                   onClick={() => setOpen(i)}
                   aria-label={`${copy.gallery.open}: ${item.title}`}
-                  className="group block w-full cursor-zoom-in rounded-[2rem] text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1A6FFF] focus-visible:ring-offset-4"
+                  className="group block w-full cursor-zoom-in rounded-[2rem] text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-4"
                 >
                   <motion.div
                     layoutId={reduce || open === i ? undefined : `shot-${item.key}`}
@@ -728,7 +729,7 @@ export function ScreensGallery({ copy }: { copy: LandingCopy }) {
           })}
         </ul>
         <div aria-hidden className="mx-4 h-[3px] overflow-hidden rounded-full bg-slate-200 sm:mx-0 sm:max-w-xs">
-          <motion.div className="h-full origin-left rounded-full bg-[#1A6FFF]" style={{ scaleX: progress }} />
+          <motion.div className="h-full origin-left rounded-full bg-brand" style={{ scaleX: progress }} />
         </div>
       </div>
       <AnimatePresence>{open !== null && <Lightbox items={items} index={open} onClose={() => setOpen(null)} onStep={step} copy={copy} />}</AnimatePresence>

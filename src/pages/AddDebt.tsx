@@ -3,6 +3,7 @@ import { visibleEmail } from "@/lib/shopIdentity";
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Field } from "@/components/ui/field";
 import { toast } from "sonner";
 import { userErrorMessage } from "@/lib/userError";
 import { createSaleOrder, listInventory } from "@/db/api";
@@ -22,6 +23,7 @@ import {
   Minus,
   Package,
   Plus,
+  ScanLine,
   Search,
   ShoppingCart,
   Trash2,
@@ -30,6 +32,7 @@ import {
 import { CustomerAutocomplete } from "@/components/CustomerAutocomplete";
 import { useCustomerSuggestions } from "@/hooks/useCustomerSuggestions";
 import { SaleComplete } from "@/components/sale/SaleComplete";
+import { CameraScanner, cameraScanSupported } from "@/components/sale/CameraScanner";
 import type { ReceiptData } from "@/lib/receipt";
 import { getReceiptPrefs } from "@/lib/receiptPrefs";
 import { cn } from "@/lib/utils";
@@ -39,6 +42,8 @@ import { useProAccess } from "@/hooks/useProAccess";
 import { applyKitchenSale } from "@/lib/kitchenRuntime";
 import { pastelForName, paymentMethodStyle, stockTone, UI } from "@/lib/uiTheme";
 import { useBarcodeScanner } from "@/hooks/useBarcodeScanner";
+import { playPosSound } from "@/lib/posSound";
+import { findByBarcode } from "@/lib/barcode";
 
 type CartLine = {
   id: string;
@@ -73,6 +78,9 @@ const NewSalePage: React.FC = () => {
   const [qtyDraft, setQtyDraft] = useState(1);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [query, setQuery] = useState("");
+  const [cameraOpen, setCameraOpen] = useState(false);
+  const canCameraScan = useMemo(() => cameraScanSupported(), []);
+  const closeCamera = useCallback(() => setCameraOpen(false), []);
   const [category, setCategory] = useState<string>("all");
   const [catalogLimit, setCatalogLimit] = useState(60);
 
@@ -144,23 +152,24 @@ const NewSalePage: React.FC = () => {
 
   const handleBarcodeScanned = useCallback(
     (code: string) => {
-      const trimmed = code.trim().toLowerCase();
-      const match = inventory.find((i) => {
-        const b = (i as InventoryItem & { barcode?: string | null }).barcode?.trim().toLowerCase();
-        const s = (i as InventoryItem & { sku?: string | null }).sku?.trim().toLowerCase();
-        return b === trimmed || s === trimmed || i.id === trimmed;
-      });
+      const match = findByBarcode(
+        inventory as Array<InventoryItem & { barcode?: string | null; sku?: string | null }>,
+        code
+      );
 
       if (!match) {
+        playPosSound("error");
         toast.error(ui(`Nta kicuruzwa gifite barcode/SKU: ${code}`, `No item with barcode/SKU: ${code}`));
         return;
       }
 
       if (match.quantity <= 0) {
+        playPosSound("error");
         toast.error(`${match.item_name} ${labels.outOfStock}`);
         return;
       }
 
+      playPosSound("scan");
       void hapticLight();
       setCart((prev) => {
         const existing = prev.find((c) => c.id === match.id);
@@ -250,6 +259,7 @@ const NewSalePage: React.FC = () => {
         },
       ];
     });
+    playPosSound("added");
     setQtyItem(null);
     // The row turns green with "In cart N": no toast needed.
   };
@@ -446,6 +456,8 @@ const NewSalePage: React.FC = () => {
           ? activeAcct?.displayName || null
           : (profile && "owner_name" in profile && (profile.owner_name as string | null)) || activeAcct?.displayName || null,
         receiptNumber: result.receiptNumber,
+        saleId: result.queuedOffline ? null : result.debt?.id ?? null,
+        shopTin: profile && "store_tin" in profile ? (profile.store_tin as string | null) : null,
         createdAt: new Date().toISOString(),
         customerName: customerName.trim() || ui("Umukiriya wanyuze", "Walk-in customer"),
         customerPhone: customerPhone.trim() || null,
@@ -476,6 +488,7 @@ const NewSalePage: React.FC = () => {
       };
 
       saleKey.current = null;
+      playPosSound("success");
       setComplete(receipt);
       setCart([]);
       setPaySlices([{ method: "cash", amount: 0 }]);
@@ -514,6 +527,7 @@ const NewSalePage: React.FC = () => {
       // No toast: the receipt printing on screen is the confirmation.
     } catch (err) {
       console.error(err);
+      playPosSound("error");
       toast.error(
         userErrorMessage(err, labels.saleFailed)
       );
@@ -648,13 +662,39 @@ const NewSalePage: React.FC = () => {
         </main>
       ) : (
         <main className="sella-checkout flex-1 min-h-0 overflow-y-auto overscroll-contain px-3 py-3 space-y-4 pb-4">
-          <section className="sella-list-card p-3 space-y-2">
+          {/* overflow-visible + z-index: the customer suggestions drop over the cards below. */}
+          <section className="sella-list-card relative z-20 !overflow-visible p-3 space-y-2">
             <h2 className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
               {ui("Umukiriya", "Customer")}
             </h2>
+            <label htmlFor="checkout-customer-name" className="block text-sm font-medium text-foreground">
+              {ui("Izina ry'umukiriya", "Customer name")}
+              {remaining > 0 && <span className="ml-0.5 text-destructive" aria-hidden="true">*</span>}
+            </label>
+            <CustomerAutocomplete
+              id="checkout-customer-name"
+              value={customerName}
+              onChange={setCustomerName}
+              onSelect={(c) => {
+                setCustomerName(c.name);
+                setCustomerPhone(c.phone || "");
+              }}
+              suggestions={customers}
+              placeholder={labels.customerName}
+              aria-label={labels.customerName}
+              invalid={missingField === "name"}
+            />
+            {missingField === "name" && (
+              <p className="text-[11px] font-medium leading-snug text-destructive">{labels.customerRequired}</p>
+            )}
+            <label htmlFor="checkout-customer-phone" className="block pt-1 text-sm font-medium text-foreground">
+              {ui("Telefone", "Phone")}
+              {remaining > 0 && <span className="ml-0.5 text-destructive" aria-hidden="true">*</span>}
+            </label>
             <Input
               ref={phoneInputRef}
               id="checkout-customer-phone"
+              type="tel"
               placeholder={ui("Nimero ya WhatsApp 07X…", "WhatsApp number 07X…")}
               value={customerPhone}
               onChange={(e) => setCustomerPhone(e.target.value)}
@@ -673,28 +713,13 @@ const NewSalePage: React.FC = () => {
                 ? ui("Ngombwa ku ideni. Resi ijya kuri iyi nimero.", "Required for credit. The receipt goes to this number.")
                 : ui("Si ngombwa. Shyiramo nimero niba ashaka resi.", "Optional. Add a number if they want a receipt.")}
             </p>
-            <CustomerAutocomplete
-              id="checkout-customer-name"
-              value={customerName}
-              onChange={setCustomerName}
-              onSelect={(c) => {
-                setCustomerName(c.name);
-                setCustomerPhone(c.phone || "");
-              }}
-              suggestions={customers}
-              placeholder={labels.customerName}
-              aria-label={labels.customerName}
-              invalid={missingField === "name"}
-            />
-            {missingField === "name" && (
-              <p className="text-[11px] font-medium leading-snug text-destructive">{labels.customerRequired}</p>
-            )}
             {remaining > 0 && (
               <div>
-                <label className="text-xs text-muted-foreground">
+                <label htmlFor="checkout-due-date" className="text-xs text-muted-foreground">
                   {labels.dueDate}
                 </label>
                 <Input
+                  id="checkout-due-date"
                   type="date"
                   value={dueDate}
                   onChange={(e) => setDueDate(e.target.value)}
@@ -726,9 +751,11 @@ const NewSalePage: React.FC = () => {
               <span className="font-semibold">{formatCurrency(merchandise)}</span>
             </div>
             <div className="flex items-center justify-between gap-3 text-sm">
-              <span className="text-muted-foreground">{labels.discount}</span>
+              <label htmlFor="checkout-discount" className="text-muted-foreground">{labels.discount}</label>
               <Input
+                id="checkout-discount"
                 className="h-9 w-28 text-right"
+                placeholder="0"
                 value={discount}
                 inputMode="numeric"
                 onChange={(e) => setDiscount(e.target.value.replace(/[^\d]/g, ""))}
@@ -749,7 +776,7 @@ const NewSalePage: React.FC = () => {
               <button
                 type="button"
                 onClick={addPaySlice}
-                className="text-xs font-semibold text-primary"
+                className="-my-3 -mr-1 px-1 text-xs font-semibold text-primary"
               >
                 {ui("+ Gabanya", "+ Split payment")}
               </button>
@@ -795,16 +822,21 @@ const NewSalePage: React.FC = () => {
                       type="button"
                       className="w-11 h-11 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center ml-auto"
                       onClick={() => removePaySlice(idx)}
+                      aria-label={ui("Kuraho ubu buryo bwo kwishyura", "Remove this payment")}
                     >
                       <Trash2 size={16} />
                     </button>
                   )}
                 </div>
+                <label htmlFor={`checkout-pay-amount-${idx}`} className="block text-xs font-medium text-muted-foreground">
+                  {labels.amount}
+                </label>
                 <div className="flex gap-2">
                   <Input
+                    id={`checkout-pay-amount-${idx}`}
                     className="flex-1"
                     inputMode="numeric"
-                    placeholder={labels.amount}
+                    placeholder={ui("Andika amafaranga yishyuwe", "Enter amount paid")}
                     value={p.amount || ""}
                     onChange={(e) => syncPayAmount(idx, e.target.value)}
                   />
@@ -818,8 +850,9 @@ const NewSalePage: React.FC = () => {
                   </Button>
                 </div>
                 {(p.method === "momo" || p.method === "airtel") && (
+                  <Field label={ui("Referansi ya Tx (si ngombwa)", "Transaction reference (optional)")}>
                   <Input
-                    placeholder={ui("Referansi ya Tx (si ngombwa)", "Transaction reference (optional)")}
+                    placeholder={ui("Andika referansi ya Mobile Money", "Enter the Mobile Money reference")}
                     value={p.referenceNumber || ""}
                     onChange={(e) =>
                       setPaySlices((prev) =>
@@ -831,6 +864,7 @@ const NewSalePage: React.FC = () => {
                       )
                     }
                   />
+                  </Field>
                 )}
               </div>
             ))}
@@ -937,20 +971,33 @@ const NewSalePage: React.FC = () => {
               </button>
             </div>
             <div className="px-4 py-3 space-y-2 border-b border-primary/10">
-              <div className="relative">
-                <Search
-                  size={16}
-                  aria-hidden="true"
-                  className="pointer-events-none absolute left-3 top-1/2 z-10 -translate-y-1/2 text-primary/55"
-                />
-                <Input
-                  className="sella-input-glass pl-9 h-11"
-                  placeholder={labels.searchProducts}
-                  value={query}
-                  onChange={(e) => setQuery(e.target.value)}
-                  type="search"
-                  enterKeyHint="search"
-                />
+              <div className="flex items-center gap-2">
+                <div className="relative min-w-0 flex-1">
+                  <Search
+                    size={16}
+                    aria-hidden="true"
+                    className="pointer-events-none absolute left-3 top-1/2 z-10 -translate-y-1/2 text-primary/55"
+                  />
+                  <Input
+                    className="sella-input-glass pl-9 h-11"
+                    aria-label={labels.searchProducts}
+                    placeholder={labels.searchProducts}
+                    value={query}
+                    onChange={(e) => setQuery(e.target.value)}
+                    type="search"
+                    enterKeyHint="search"
+                  />
+                </div>
+                {canCameraScan ? (
+                  <button
+                    type="button"
+                    onClick={() => setCameraOpen(true)}
+                    aria-label={ui("Sikana barcode na kamera", "Scan a barcode with the camera")}
+                    className="sella-btn-glass flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-primary"
+                  >
+                    <ScanLine size={20} aria-hidden="true" />
+                  </button>
+                ) : null}
               </div>
               {categories.length > 1 && (
                 <div className="-mx-1 -my-1.5 flex gap-2 overflow-x-auto px-1 py-1.5">
@@ -1058,7 +1105,7 @@ const NewSalePage: React.FC = () => {
                 onClick={() => setCatalogOpen(false)}
               >
                 {cartCount
-                  ? ui(`Komeza · ${cartCount} mu gitebo`, `Done · ${cartCount} in cart`)
+                  ? ui(`Komeza · ${cartCount} mu gatebo`, `Done · ${cartCount} in cart`)
                   : labels.close}
               </button>
             </div>
@@ -1094,11 +1141,13 @@ const NewSalePage: React.FC = () => {
                 type="button"
                 className="w-12 h-12 rounded-2xl sella-btn-glass"
                 onClick={() => setQtyDraft((q) => Math.max(1, q - 1))}
+                aria-label={ui("Gabanya umubare", "Decrease quantity")}
               >
                 <Minus size={20} />
               </button>
               <input
                 className="w-20 text-center text-3xl font-bold tabular-nums bg-transparent"
+                aria-label={ui("Umubare", "Quantity")}
                 value={qtyDraft}
                 inputMode="numeric"
                 onChange={(e) =>
@@ -1113,6 +1162,7 @@ const NewSalePage: React.FC = () => {
                 onClick={() =>
                   setQtyDraft((q) => Math.min(qtyItem.quantity, q + 1))
                 }
+                aria-label={ui("Ongera umubare", "Increase quantity")}
               >
                 <Plus size={20} />
               </button>
@@ -1230,6 +1280,8 @@ const NewSalePage: React.FC = () => {
           </div>
         </div>
       )}
+
+      <CameraScanner open={cameraOpen} onClose={closeCamera} onScan={handleBarcodeScanned} />
 
       {complete && (
         <SaleComplete

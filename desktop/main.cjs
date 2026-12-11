@@ -161,7 +161,7 @@ app.whenReady().then(() => {
                 type: "info",
                 title: "Sella",
                 message: "Sella",
-                detail: "Shop software by KUBANA Friend TECHNOLOGIES.\nUpdates are installed from the website when a signed build is published.",
+                detail: "Shop software by KUBANA Friend TECHNOLOGIES LTD.\nUpdates are installed from the website when a signed build is published.",
               });
             },
           },

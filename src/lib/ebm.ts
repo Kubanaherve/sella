@@ -3,11 +3,11 @@ import { cleanTin, isValidTin } from "@/lib/receiptBranding";
 import { toRwf } from "@/lib/money";
 
 /**
- * Optional RRA EBM 2.1 quick-copy helper (Sella Pro).
+ * RRA EBM 2.1 quick-copy text (shown until the shop's VSDC device is active) and saved buyer TINs.
  *
- * Sella never signs, numbers, or submits an invoice and never fakes an RRA SDC
- * signature. After a sale it only lays out the buyer TIN, items, and total in
- * a form that is quick to paste into RRA's own EBM 2.1 app.
+ * Fiscal receipts are signed by the RRA VSDC (see rraVsdc.ts). Until a shop's
+ * EBM device is active, this helper lays out the buyer TIN, items and total
+ * after every sale for RRA's EBM 2.1 app. It never creates an SDC signature.
  */
 
 export const EBM_PREFS_KEY = "sella_ebm_prefs_v1";
@@ -21,7 +21,8 @@ export type EbmPrefs = {
   buyers: Record<string, { name: string; tin: string }>;
 };
 
-export const DEFAULT_EBM_PREFS: EbmPrefs = { mode: "off", buyers: {} };
+/** The helper always shows for Pro shops whose EBM device is not active yet. */
+export const DEFAULT_EBM_PREFS: EbmPrefs = { mode: "always", buyers: {} };
 
 const MAX_BUYERS = 200;
 
@@ -34,7 +35,8 @@ export function ebmBuyerKey(name: string | null | undefined, phone: string | nul
 
 export function sanitizeEbmPrefs(input: unknown): EbmPrefs {
   const raw = (input && typeof input === "object" ? input : {}) as Record<string, unknown>;
-  const mode: EbmMode = raw.mode === "ask" || raw.mode === "always" ? raw.mode : "off";
+  // EBM is part of every sale: older "off" / "ask" settings are treated as "always".
+  const mode: EbmMode = "always";
   const buyers: EbmPrefs["buyers"] = {};
   const src = raw.buyers && typeof raw.buyers === "object" ? (raw.buyers as Record<string, unknown>) : {};
   for (const [key, value] of Object.entries(src).slice(0, MAX_BUYERS)) {

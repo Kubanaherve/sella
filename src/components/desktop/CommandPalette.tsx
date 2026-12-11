@@ -122,6 +122,8 @@ export function CommandPalette({ open, onOpenChange, items, canWrite }: Props) {
           <Search size={16} className="text-muted-foreground shrink-0" />
           <input
             ref={inputRef}
+            type="search"
+            aria-label="Shakisha (Search)"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Shakisha ibikoresho, cyangwa jya ahandi…"

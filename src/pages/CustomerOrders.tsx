@@ -89,7 +89,7 @@ export default function CustomerOrdersPage() {
   const currentStep = order ? getStepIndex(order.status) : 0;
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] dark:bg-[#030712] text-slate-900 dark:text-slate-100 selection:bg-[#1A6FFF] selection:text-white pb-16">
+    <div className="min-h-screen bg-[#F8FAFC] dark:bg-[#030712] text-slate-900 dark:text-slate-100 selection:bg-brand selection:text-white pb-16">
       <Seo
         title="Gukurikirana Komande (Order Tracking) — Sella"
         description="Reba aho komande yawe igeze, igihe igereza mu ntoki zawe, n'ibisubizo byo kwishyura."
@@ -131,6 +131,9 @@ export default function CustomerOrdersPage() {
           <div className="relative flex-1">
             <Search className="absolute left-3.5 top-3 text-muted-foreground" size={16} />
             <Input
+              type="search"
+              aria-label="Nimero ya komande (Order number)"
+              autoCapitalize="characters"
               value={searchKey}
               onChange={(e) => setSearchKey(e.target.value)}
               placeholder="Andika nimero ya komande (ORD-...)"

@@ -135,7 +135,7 @@ export const CartSheet: React.FC<CartSheetProps> = ({ onProceedToCheckout }) => 
               </div>
               <div className="flex justify-between text-sm font-bold text-slate-900 dark:text-white pt-1 border-t border-slate-200 dark:border-white/10">
                 <span>Amafaranga Yose hamwe:</span>
-                <span className="text-[#0B3FCC] dark:text-[#3B82F6] tabular-nums">
+                <span className="text-brand-deep dark:text-[#3B82F6] tabular-nums">
                   {formatCurrency(totalAmountRwf)}
                 </span>
               </div>

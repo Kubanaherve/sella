@@ -124,6 +124,15 @@ export interface InventoryItem {
   weight?: string | null;
   material?: string | null;
   is_available?: boolean | null;
+  /** RRA EBM: tax type A (exempt), B (18%), C, D. */
+  rra_tax_type?: "A" | "B" | "C" | "D" | null;
+  /** RRA EBM: 1 raw material, 2 finished product, 3 service (no stock). */
+  rra_product_type?: "1" | "2" | "3" | null;
+  /** RRA item classification code (10 digits, from the VSDC list). */
+  rra_item_class_code?: string | null;
+  /** Assigned when the product is registered with RRA. Read-only for the app. */
+  rra_item_code?: string | null;
+  rra_registered_at?: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -153,6 +162,9 @@ export type InventoryWriteInput = {
   weight?: string | null;
   material?: string | null;
   is_available?: boolean | null;
+  rra_tax_type?: "A" | "B" | "C" | "D" | null;
+  rra_product_type?: "1" | "2" | "3" | null;
+  rra_item_class_code?: string | null;
 };
 
 export type InventoryUpdatePatch = Partial<
@@ -181,6 +193,9 @@ export type InventoryUpdatePatch = Partial<
     | "weight"
     | "material"
     | "is_available"
+    | "rra_tax_type"
+    | "rra_product_type"
+    | "rra_item_class_code"
   >
 >;
 

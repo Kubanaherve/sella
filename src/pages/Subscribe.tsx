@@ -101,7 +101,7 @@ export default function SubscribePage() {
               type="button"
               onClick={() => setAppLanguage("rw")}
               className={`min-h-8 px-3 rounded-full text-xs font-semibold transition-colors ${
-                rw ? "bg-[#1A6FFF] text-white" : "text-slate-300 hover:text-white"
+                rw ? "bg-brand text-white" : "text-slate-300 hover:text-white"
               }`}
               aria-pressed={rw}
             >
@@ -111,7 +111,7 @@ export default function SubscribePage() {
               type="button"
               onClick={() => setAppLanguage("en")}
               className={`min-h-8 px-3 rounded-full text-xs font-semibold transition-colors ${
-                !rw ? "bg-[#1A6FFF] text-white" : "text-slate-300 hover:text-white"
+                !rw ? "bg-brand text-white" : "text-slate-300 hover:text-white"
               }`}
               aria-pressed={!rw}
             >

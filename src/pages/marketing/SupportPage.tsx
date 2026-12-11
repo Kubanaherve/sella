@@ -29,7 +29,7 @@ export default function SupportPage() {
       />
       <div className="max-w-3xl mx-auto px-4 pb-16 grid sm:grid-cols-2 gap-4">
         {links.map((item) => (
-          <Link key={item.to} to={item.to} className="rounded-3xl border border-slate-200/80 dark:border-white/10 bg-white/80 dark:bg-white/[0.04] p-5 hover:border-[#1A6FFF] transition-colors">
+          <Link key={item.to} to={item.to} className="rounded-3xl border border-slate-200/80 dark:border-white/10 bg-white/80 dark:bg-white/[0.04] p-5 hover:border-brand transition-colors">
             <h2 className="font-bold">{t(item.title)}</h2>
             <p className="text-sm text-slate-600 dark:text-white/65 mt-2 leading-relaxed">
               {item.to === "/contact" ? t(item.body, { email: COMPANY.businessEmail }) : t(item.body)}

@@ -1,6 +1,5 @@
 import { useState, useCallback, useEffect } from "react";
 import { Lock, RefreshCw, ShieldCheck } from "lucide-react";
-import { accountHost } from "@/lib/site";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/contexts/AuthContext";
 import { useAppLanguage } from "@/i18n/useAppLanguage";
@@ -15,19 +14,20 @@ type NoticeProps = {
 };
 
 /**
- * Store-Safe Account Status Card (Apple App Store Guideline 3.1.3(b) & Google Play compliant).
- * The website is presented as plain text, never as a clickable anchor or payment button.
+ * Plan status card for the phone apps. Like AccountStatusModal it never says
+ * where or how to pay (Apple 3.1.1 / 3.1.3(f), Google Play Payments policy):
+ * it shows the status, refreshes it, and unlocks by itself once the plan is
+ * active again.
  */
 export function ProMembershipNotice({ status, onDismiss }: NoticeProps) {
   const { subscription, refreshSubscription, canWrite, mode } = useAuth();
   const lang = useAppLanguage();
   const rw = lang === "rw";
   const [isRefreshing, setIsRefreshing] = useState(false);
-  const host = accountHost();
   const currentStatus = status || accessLabel(subscription);
   const isEntitled = mode === "local" || (hasWriteAccess(subscription) && canWrite);
 
-  // Auto-listen in background so paying on the website unlocks this screen without tapping
+  // Keep checking in the background so a renewed plan unlocks this screen without tapping
   useEffect(() => {
     if (isEntitled || mode !== "cloud") return;
     void refreshSubscription();
@@ -81,8 +81,8 @@ export function ProMembershipNotice({ status, onDismiss }: NoticeProps) {
                 ? "Konti irakora"
                 : "Plan active"
               : rw
-                ? "Konti ntirishyurwa"
-                : "Plan not paid"}
+                ? "Ifatabuguzi ntirikora"
+                : "Plan not active"}
           </h2>
           <p className="text-xs text-neutral-500 dark:text-neutral-400">
             Retail Workspace
@@ -105,30 +105,13 @@ export function ProMembershipNotice({ status, onDismiss }: NoticeProps) {
         </span>
       </div>
 
-      <div className="space-y-2 text-sm leading-relaxed text-neutral-700 dark:text-neutral-300">
-        <p className="font-medium text-neutral-900 dark:text-neutral-100">
-          {rw ? "Uko wishyura mu buryo bworoshye:" : "How to pay in 3 easy steps:"}
+      {!isEntitled && (
+        <p className="text-sm leading-relaxed text-neutral-700 dark:text-neutral-300">
+          {rw
+            ? "Bimwe mu bikorwa birafunze kuko ifatabuguzi ry'iri duka ritarimo gukora. Iyo ryongerewe, iduka rihita rifunguka hano."
+            : "Some features are locked because this shop's plan is not active. When the plan is renewed, the shop unlocks here by itself."}
         </p>
-        <ol className="list-decimal pl-5 space-y-1.5 text-xs sm:text-sm text-neutral-600 dark:text-neutral-400">
-          <li>
-            {rw ? "Fungura urubuga " : "Open "}
-            <strong className="font-semibold text-neutral-900 dark:text-neutral-100 font-mono tracking-tight select-all">
-              {host}
-            </strong>
-            {rw ? " muri browser yawe." : " in your browser."}
-          </li>
-          <li>
-            {rw
-              ? "Injira na numero yawe na PIN ya 4, wishyure na MTN MoMo cyangwa Airtel Money."
-              : "Enter your phone + 4-digit PIN and pay with MTN MoMo or Airtel Money."}
-          </li>
-          <li>
-            {rw
-              ? "Garuka hano — Sella irahita ifunguka ako kanya."
-              : "Come back here — Sella listens and unlocks automatically."}
-          </li>
-        </ol>
-      </div>
+      )}
 
       <div className="pt-2 flex items-center justify-end gap-2.5">
         <Button
@@ -142,7 +125,7 @@ export function ProMembershipNotice({ status, onDismiss }: NoticeProps) {
           <RefreshCw
             className={`w-3.5 h-3.5 ${isRefreshing ? "animate-spin" : ""}`}
           />
-            {isRefreshing ? (rw ? "Tegereza…" : "Checking…") : rw ? "Reba niba byishyuwe" : "Check if paid"}
+            {isRefreshing ? (rw ? "Tegereza…" : "Checking…") : rw ? "Reba uko bihagaze" : "Check status"}
         </Button>
 
         {onDismiss ? (

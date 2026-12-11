@@ -72,7 +72,7 @@ export function RegisterDemo() {
               <div className="flex justify-between"><span>{t("SALE-015" as CatalogueId)}</span><span className="tabular-nums">{played ? francs(PAID) : "—"}</span></div>
               <div className="flex justify-between"><span>{t("SALE-019" as CatalogueId)}</span><span className="font-semibold tabular-nums">{francs(owed)}</span></div>
               {!played && (
-                <button type="button" className="mt-2 h-11 w-full rounded-md bg-[#0B3FCC] text-sm font-semibold text-white" onClick={() => setPlayed(true)}>
+                <button type="button" className="mt-2 h-11 w-full rounded-md bg-brand-deep text-sm font-semibold text-white" onClick={() => setPlayed(true)}>
                   {t("WEB-013" as CatalogueId)}
                 </button>
               )}

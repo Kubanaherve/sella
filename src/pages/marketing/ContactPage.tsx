@@ -48,7 +48,7 @@ export default function ContactPage() {
           {t("WEB-233")}
         </label>
         <textarea id="contact-message" value={message} onChange={(e) => setMessage(e.target.value)} rows={6} className="w-full rounded-2xl border border-slate-200 dark:border-white/15 bg-white dark:bg-slate-950 px-4 py-3 text-sm" />
-        <button type="submit" className="h-12 px-5 rounded-2xl bg-[#1A6FFF] text-white text-sm font-bold">
+        <button type="submit" className="h-12 px-5 rounded-2xl bg-brand text-white text-sm font-bold">
           {t("WEB-234")}
         </button>
         <p className="text-xs text-slate-500 dark:text-white/55" role="status">

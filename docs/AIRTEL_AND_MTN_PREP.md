@@ -39,27 +39,57 @@ AIRTEL_ENV=sandbox
 Sandbox base: `https://openapiuat.airtel.africa`  
 Production later: `https://openapi.airtel.africa` (after KYC / contract).
 
-## MTN MoMo — while waiting for activation
+## MTN MoMo — direct Collection API (wired)
 
-Portal: https://momodeveloper.mtn.com  
+Code: `supabase/functions/_shared/mtnMomo.ts`, used by `paypack-cashin`
+(start), `payment-status` (app polling) and `mtn-momo-callback` (MTN's callback).
 
-When approved, you will receive:
+How a payment is confirmed:
 
-- Subscription key (Collection product)
-- API User + API Key  
-- Target environment (`sandbox` then `production`)
+1. The shop owner picks a plan and enters an MTN number (078/079).
+2. `paypack-cashin` records a pending `mtn_momo` payment and calls MTN
+   `requesttopay`; MTN sends the PIN prompt to the phone.
+3. The app polls `payment-status`; MTN may also call `mtn-momo-callback`.
+   Both ask MTN's own status API (`GET requesttopay/{X-Reference-Id}`) with our
+   credentials. MTN callbacks are unsigned, so their body is never trusted.
+4. Only MTN `SUCCESSFUL` with the plan's exact amount, RWF and our reference
+   unlocks the plan (once). `FAILED` / timeout marks the payment rejected.
+5. Sandbox (`MTN_MOMO_TARGET_ENV=sandbox`) never unlocks a plan unless the
+   project is a test project (`ENABLE_TEST_PAYMENTS=true`, not production).
 
-Set:
+### Sandbox
 
-```text
-MTN_MOMO_SUBSCRIPTION_KEY=...
-MTN_MOMO_API_USER=...
-MTN_MOMO_API_KEY=...
-MTN_MOMO_ENV=sandbox
-MTN_MOMO_TARGET_ENV=sandbox
+```bash
+node scripts/test-momo-sandbox.mjs
 ```
 
-Until then, leave `PAYMENT_MODE=test` so the app records pending payments without pretending money moved.
+Creates a sandbox API user and key from `MOMO_SUBSCRIPTION_KEY` (if missing),
+saves them to `.env`, and runs a test payment against MTN's sandbox number.
+
+### Go live (needs the company's MTN MoMo merchant account)
+
+1. Apply the database migration first (it lets payments be recorded as
+   `mtn_momo`), then deploy the functions:
+
+```bash
+supabase db push
+supabase functions deploy paypack-cashin payment-status mtn-momo-callback
+```
+
+   Deploying with no MTN secrets changes nothing: MTN numbers keep their
+   current route until step 4. Note `db push` also applies any other pending
+   migrations; check `supabase migration list` first.
+2. In the MTN MoMo partner portal (MTN Rwanda), with the company's merchant
+   account, open **Collections** and get the production subscription key.
+3. Create the production API user and API key there. Set its callback host to
+   `YOUR_PROJECT_REF.supabase.co`.
+4. Set the Supabase secrets:
+
+```bash
+supabase secrets set MTN_MOMO_SUBSCRIPTION_KEY=... MTN_MOMO_API_USER=... MTN_MOMO_API_KEY=... MTN_MOMO_TARGET_ENV=mtnrwanda MTN_MOMO_BASE=https://proxy.momoapi.mtn.com MTN_MOMO_CALLBACK_URL=https://YOUR_PROJECT_REF.supabase.co/functions/v1/mtn-momo-callback PAYMENT_MODE=live APP_ENV=production ENABLE_TEST_PAYMENTS=false
+```
+
+5. Pay the smallest plan once with a real MTN number and check `/admin/payments`.
 
 ## Test lifecycle (no real money)
 
@@ -74,10 +104,15 @@ Until then, leave `PAYMENT_MODE=test` so the app records pending payments withou
 
 | Item | Value |
 |------|--------|
-| Company | KUBANA FRIEND TECHNOLOGIES |
+| Company | KUBANA Friend TECHNOLOGIES LTD |
+| Company code / TIN | 157374984 |
+| Registered office | P.O. Box 4062, Kigali, Rwanda, Kigarama, Nyagahinga, Rusororo, Gasabo, Umujyi wa Kigali, Rwanda |
+| Phone | +250796580545 |
+| Email | hervekubana.dev@gmail.com |
+| Chief Executive Officer | Friend Herve KUBANA |
 | Product | SELLA |
 | Merchant brand | SELLA |
-| Founder | Hervé Friend Kubana |
-| Business email | `VITE_BUSINESS_EMAIL` / `hello@sella.app` |
+
+These match the RDB certificate (registered 2026/11/14) and `RDB_REGISTRATION` in `src/lib/company.ts`.
 
 Keep MTN / Airtel merchant registration under the same legal entity.

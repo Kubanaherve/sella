@@ -81,7 +81,7 @@ export function RegisterTaskDemo() {
           onClick={() => setActiveView("sale")}
           className={`flex items-center gap-2 px-3 sm:px-4 py-2.5 text-xs sm:text-sm font-semibold border-b-2 transition-all ${
             activeView === "sale"
-              ? "border-[#0B3FCC] text-[#0B3FCC] bg-blue-50/40 rounded-t-lg"
+              ? "border-brand-deep text-brand-deep bg-blue-50/40 rounded-t-lg"
               : "border-transparent text-slate-600 hover:text-slate-900 hover:bg-slate-50 rounded-t-lg"
           }`}
         >
@@ -94,7 +94,7 @@ export function RegisterTaskDemo() {
           onClick={() => setActiveView("debt")}
           className={`flex items-center gap-2 px-3 sm:px-4 py-2.5 text-xs sm:text-sm font-semibold border-b-2 transition-all ${
             activeView === "debt"
-              ? "border-[#0B3FCC] text-[#0B3FCC] bg-blue-50/40 rounded-t-lg"
+              ? "border-brand-deep text-brand-deep bg-blue-50/40 rounded-t-lg"
               : "border-transparent text-slate-600 hover:text-slate-900 hover:bg-slate-50 rounded-t-lg"
           }`}
         >
@@ -107,7 +107,7 @@ export function RegisterTaskDemo() {
           onClick={() => setActiveView("stock")}
           className={`flex items-center gap-2 px-3 sm:px-4 py-2.5 text-xs sm:text-sm font-semibold border-b-2 transition-all ${
             activeView === "stock"
-              ? "border-[#0B3FCC] text-[#0B3FCC] bg-blue-50/40 rounded-t-lg"
+              ? "border-brand-deep text-brand-deep bg-blue-50/40 rounded-t-lg"
               : "border-transparent text-slate-600 hover:text-slate-900 hover:bg-slate-50 rounded-t-lg"
           }`}
         >
@@ -161,7 +161,7 @@ export function RegisterTaskDemo() {
                 <CheckCircle2 size={13} className="text-emerald-600" />
                 <span>{played ? (rw ? "Igurisha ryemejwe" : "Sale recorded") : (rw ? "Ntirarandikwa" : "Not recorded yet")}</span>
               {!played && (
-                <button type="button" className="h-10 rounded-md bg-[#0B3FCC] px-3 text-xs font-semibold text-white" onClick={() => setPlayed(true)}>
+                <button type="button" className="h-10 rounded-md bg-brand-deep px-3 text-xs font-semibold text-white" onClick={() => setPlayed(true)}>
                   {rw ? "Andika iri gurisha" : "Record this sale"}
                 </button>
               )}
@@ -200,7 +200,7 @@ export function RegisterTaskDemo() {
 
                   <div className="flex justify-between text-slate-700 bg-slate-50 p-2 rounded-lg border border-slate-200/80">
                     <span className="flex items-center gap-1.5">
-                      <Smartphone size={13} className="text-[#0B3FCC]" />
+                      <Smartphone size={13} className="text-brand-deep" />
                       <span>{rw ? "MTN MoMo (*182#) yakiriwe" : "MTN MoMo received"}</span>
 
                     </span>
@@ -228,7 +228,7 @@ export function RegisterTaskDemo() {
                   <button
                     type="button"
                     onClick={() => setActiveView("debt")}
-                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0B3FCC] hover:underline"
+                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-brand-deep hover:underline"
                   >
                     <span>{rw ? "Reba uko byageze mu bitabo by'amadeni" : "See debt ledger record"}</span>
                     <ArrowRight size={14} />
@@ -316,7 +316,7 @@ export function RegisterTaskDemo() {
                   <button
                     type="button"
                     onClick={() => setActiveView("stock")}
-                    className="inline-flex items-center gap-1 font-semibold text-[#0B3FCC] hover:underline"
+                    className="inline-flex items-center gap-1 font-semibold text-brand-deep hover:underline"
                   >
                     <span>{rw ? "Komeza ku bubiko (Stock)" : "Next: Check stock"}</span>
                     <ArrowRight size={13} />
@@ -342,7 +342,7 @@ export function RegisterTaskDemo() {
                 </p>
               </div>
               <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-blue-50 text-blue-900 border border-blue-200 self-start sm:self-auto">
-                <CheckCircle2 size={13} className="text-[#0B3FCC]" />
+                <CheckCircle2 size={13} className="text-brand-deep" />
                 <span>{rw ? "Sitoki yavuguruwe" : "Stock Synced"}</span>
               </span>
             </div>
@@ -387,10 +387,10 @@ export function RegisterTaskDemo() {
                 </div>
 
                 <div className="p-3 bg-blue-50/70 rounded-xl border border-blue-200">
-                  <span className="text-[10px] uppercase font-semibold text-[#0B3FCC] block">
+                  <span className="text-[10px] uppercase font-semibold text-brand-deep block">
                     {rw ? "Sitoki isigaye" : "Remaining Stock"}
                   </span>
-                  <span className="text-xl font-mono font-bold text-[#0B3FCC]">
+                  <span className="text-xl font-mono font-bold text-brand-deep">
                     {stockNow}
                   </span>
                   <span className="text-[10px] text-blue-600 block">{rw ? "Hasigaye muri shop" : "in shop now"}</span>
@@ -418,7 +418,7 @@ export function RegisterTaskDemo() {
               <button
                 type="button"
                 onClick={handleReset}
-                className="inline-flex items-center gap-1 font-semibold text-[#0B3FCC] hover:underline"
+                className="inline-flex items-center gap-1 font-semibold text-brand-deep hover:underline"
               >
                 <RotateCcw size={13} />
                 <span>{rw ? "Ongera ugerageze kuva ku ntangiriro" : "Replay from beginning"}</span>

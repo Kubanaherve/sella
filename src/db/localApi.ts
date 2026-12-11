@@ -1,5 +1,6 @@
 import { isWalkInClient } from "@/lib/kinyarwanda";
 import { db, newId, nowIso } from "./localDb";
+import { buildBusinessSummary, type BusinessSummary } from "@/lib/businessSummary";
 import { buildClosingShift, type ClosingShift } from "@/lib/closingShift";
 import type {
   Client,
@@ -15,7 +16,8 @@ import type {
   SalePaymentStatus,
 } from "./types";
 import { normalizePhoneE164 } from "@/lib/phone";
-import { hashPin, verifyPin } from "@/lib/pin";
+import { hashPin, needsRehash, verifyPin } from "@/lib/pin";
+import { guardedPinCheck } from "@/lib/pinLockout";
 import { normalizeEmail } from "@/lib/shopIdentity";
 import { generateLocalShopCode } from "@/lib/shopCode";
 import { normalizeBusinessCategory } from "@/lib/businessCategories";
@@ -144,21 +146,39 @@ export async function loginLocal(input: {
     .equals(phone_normalized)
     .first();
   if (!profile) return { error: "Numero cyangwa PIN sibyo" };
-  if (!(await verifyPin(input.pin, profile.pin_hash))) {
-    return { error: "Numero cyangwa PIN sibyo" };
+  let ok: boolean;
+  try {
+    ok = await guardedPinCheck(`login:${phone_normalized}`, () => verifyPin(input.pin, profile.pin_hash));
+  } catch (err) {
+    return { error: err instanceof Error ? err.message : "Numero cyangwa PIN sibyo" };
   }
+  if (!ok) return { error: "Numero cyangwa PIN sibyo" };
+  await upgradeProfilePinHash(profile.id, input.pin, profile.pin_hash);
   await setSession(profile.id);
   return { profile };
+}
+
+/** Replace an old unsalted hash with PBKDF2 once the PIN has been confirmed. */
+async function upgradeProfilePinHash(profileId: string, pin: string, current: string | null | undefined) {
+  if (!needsRehash(current)) return;
+  try {
+    await db.profiles.update(profileId, { pin_hash: await hashPin(pin), updated_at: nowIso() });
+  } catch {
+    /* keep the old hash; it still verifies */
+  }
 }
 
 export async function logoutLocal() {
   await setSession(null);
 }
 
+/** Owner PIN check on this device: limited to 8 wrong tries per 15 minutes. Throws when locked. */
 export async function verifyProfilePin(profileId: string, pin: string): Promise<boolean> {
   const profile = await db.profiles.get(profileId);
   if (!profile) return false;
-  return verifyPin(pin, profile.pin_hash);
+  const ok = await guardedPinCheck(`owner:${profileId}`, () => verifyPin(pin, profile.pin_hash));
+  if (ok) await upgradeProfilePinHash(profileId, pin, profile.pin_hash);
+  return ok;
 }
 
 async function assertOwnerPin(pin: string): Promise<void> {
@@ -171,7 +191,7 @@ async function assertOwnerPin(pin: string): Promise<void> {
 export async function changePin(profileId: string, oldPin: string, newPin: string) {
   const profile = await db.profiles.get(profileId);
   if (!profile) throw new Error("Profile missing");
-  if (!(await verifyPin(oldPin, profile.pin_hash))) {
+  if (!(await guardedPinCheck(`owner:${profileId}`, () => verifyPin(oldPin, profile.pin_hash)))) {
     throw new Error("PIN ya mbere sibyo");
   }
   if (!/^\d{4}$/.test(newPin)) {
@@ -308,7 +328,8 @@ export async function recordCashSale(input: {
 
 export async function findOrCreateClient(name: string, phone?: string | null): Promise<Client> {
   const profileId = await requireProfileId();
-  const trimmed = name.trim();
+  // Collapse repeated spaces so "Jean  Claude" and "Jean Claude" are one customer.
+  const trimmed = name.replace(/\s+/g, " ").trim();
   const all = await db.clients
     .filter((c) => ownedByProfile(c, profileId))
     .toArray();
@@ -1195,6 +1216,17 @@ export async function getClosingShift(): Promise<ClosingShift> {
     db.debts.filter((d) => ownedByProfile(d, profileId)).toArray(),
   ]);
   return buildClosingShift({ sales, payments, debts });
+}
+
+export async function getBusinessSummary(): Promise<BusinessSummary> {
+  const profileId = await requireProfileId();
+  const [sales, payments, debts, inventory] = await Promise.all([
+    db.sales.filter((s) => ownedByProfile(s, profileId)).toArray(),
+    db.payments.filter((p) => ownedByProfile(p, profileId)).toArray(),
+    db.debts.filter((d) => ownedByProfile(d, profileId)).toArray(),
+    listInventory(),
+  ]);
+  return buildBusinessSummary({ sales, payments, debts, inventory });
 }
 
 export async function resetSalesMoney(ownerPin: string) {

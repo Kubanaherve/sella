@@ -127,10 +127,10 @@ export function OwnerOnboardingCard({
           <NextIcon size={17} />
         </span>
         <div className="min-w-0 flex-1">
-          <p className="sella-overline !text-primary">
+          <p className="sella-overline !text-primary whitespace-nowrap">
             {ui(`Gutangira · ${completedCount}/${steps.length}`, `Setup · ${completedCount}/${steps.length}`)}
           </p>
-          <p className="sella-card-title truncate">{next.title}</p>
+          <p className="sella-card-title line-clamp-2 break-words">{next.title}</p>
         </div>
         <button
           type="button"

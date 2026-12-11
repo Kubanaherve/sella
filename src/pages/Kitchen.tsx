@@ -284,8 +284,8 @@ export default function KitchenPage() {
             </div>
             <div className="flex-1 space-y-3 overflow-y-auto px-4 py-4">
               <div>
-                <label className="text-xs font-semibold text-muted-foreground">{ui("Igiryo kigurishwa *", "Dish you sell *")}</label>
-                <select className={cn(fieldClass, "mt-1")} value={dishId} onChange={(e) => setDishId(e.target.value)}>
+                <label htmlFor="kitchen-dish-id" className="text-xs font-semibold text-muted-foreground">{ui("Igiryo kigurishwa *", "Dish you sell *")}</label>
+                <select id="kitchen-dish-id" className={cn(fieldClass, "mt-1")} value={dishId} onChange={(e) => setDishId(e.target.value)}>
                   <option value="">{ui("Hitamo…", "Choose…")}</option>
                   {dishChoices.map((i) => (
                     <option key={i.id} value={i.id}>
@@ -303,6 +303,7 @@ export default function KitchenPage() {
                     <div key={idx} className="grid grid-cols-[minmax(0,1fr)_5.5rem_2.75rem] items-center gap-2">
                       <select
                         className={fieldClass}
+                        aria-label={ui(`Ikintu cya ${idx + 1}`, `Ingredient ${idx + 1}`)}
                         value={row.itemId}
                         onChange={(e) => setDraft(draft.map((d, i) => (i === idx ? { ...d, itemId: e.target.value } : d)))}
                       >

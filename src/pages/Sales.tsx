@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { Field } from "@/components/ui/field";
 import { useNavigate } from "react-router-dom";
 import { cn } from "@/lib/utils";
 import { clientDisplayName, formatCurrency, formatDateRw, formatDateTime } from "@/lib/kinyarwanda";
@@ -8,10 +9,11 @@ import type { SalePaymentStatus } from "@/db/types";
 import { useAuth } from "@/contexts/AuthContext";
 import { WriteGate } from "@/components/WriteGate";
 import { useCashierMode } from "@/hooks/useCashierMode";
-import { Calendar, Download, TrendingUp, Trash2 } from "lucide-react";
+import { Calendar, Download, TrendingUp, Trash2, Banknote, Wallet } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
 import { EmptyState } from "@/components/EmptyState";
 import { ListPageSkeleton } from "@/components/ListPageSkeleton";
+import { StatCard, StatGrid } from "@/components/ui/stat-card";
 import { Button } from "@/components/ui/button";
 import { notify } from "@/lib/notify";
 import { ui } from "@/lib/uiLang";
@@ -297,34 +299,34 @@ const ReportsPage = () => {
         </div>
 
         <div className="sella-sales-kpis">
-        <section className="glass-card-dark">
-          <div className="relative z-10">
-            <p className="flex items-center gap-1.5 text-xs font-medium text-white/75">
-              <TrendingUp size={14} aria-hidden />
-              {ui("Igiteranyo cy'igurisha", "Total sales")}
-            </p>
-            <p className="mt-1 text-[1.625rem] font-semibold leading-tight tabular-nums tracking-tight text-white">
-              {formatCurrency(summary.expectedTotal)}
-            </p>
-            <p className="mt-0.5 text-[11px] text-white/60">
-              {ui(`Iminsi ${reports.length} yanditswe`, `${reports.length} ${reports.length === 1 ? "day" : "days"} recorded`)}
-            </p>
-            <dl className="mt-3 grid grid-cols-2 divide-x divide-white/15 rounded-xl bg-white/10 py-2">
-              <div className="min-w-0 px-3">
-                <dt className="truncate text-[11px] text-white/70">{ui("Yinjiye", "Received")}</dt>
-                <dd className="truncate text-[15px] font-semibold tabular-nums text-white">
-                  {formatCurrency(summary.receivedTotal)}
-                </dd>
-              </div>
-              <div className="min-w-0 px-3">
-                <dt className="truncate text-[11px] text-white/70">{ui("Ideni risigaye", "Unpaid")}</dt>
-                <dd className="truncate text-[15px] font-semibold tabular-nums text-white">
-                  {formatCurrency(summary.unpaidDebt)}
-                </dd>
-              </div>
-            </dl>
-          </div>
-        </section>
+        <StatGrid className="sella-sales-stats" label={ui("Incamake y'igurisha", "Sales summary")}>
+          <StatCard
+            wide
+            icon={TrendingUp}
+            label={ui("Igiteranyo cy'igurisha", "Total sales")}
+            value={Math.round(summary.expectedTotal).toLocaleString("en-US")}
+            unit="FRW"
+            title={formatCurrency(summary.expectedTotal)}
+            sub={ui(`Iminsi ${reports.length} yanditswe`, `${reports.length} ${reports.length === 1 ? "day" : "days"} recorded`)}
+          />
+          <StatCard
+            icon={Banknote}
+            tone="green"
+            label={ui("Yinjiye", "Received")}
+            value={Math.round(summary.receivedTotal).toLocaleString("en-US")}
+            unit="FRW"
+            title={formatCurrency(summary.receivedTotal)}
+          />
+          <StatCard
+            icon={Wallet}
+            tone="red"
+            alert={summary.unpaidDebt > 0}
+            label={ui("Ideni risigaye", "Unpaid")}
+            value={Math.round(summary.unpaidDebt).toLocaleString("en-US")}
+            unit="FRW"
+            title={formatCurrency(summary.unpaidDebt)}
+          />
+        </StatGrid>
         </div>
 
         {loading ? (
@@ -446,16 +448,18 @@ const ReportsPage = () => {
           <p className="text-xs text-muted-foreground">
             {ui("Ibi bizasiba amateka ya raporo y'igurisha kugirango utangire bushya.", "This clears your sales report history so you can start fresh.")}
           </p>
-          <input
-            type="password"
-            inputMode="numeric"
-            maxLength={4}
-            autoComplete="off"
-            placeholder={ui("PIN y'umuyobozi", "Owner PIN")}
-            value={clearPin}
-            onChange={(e) => setClearPin(e.target.value.replace(/\D/g, "").slice(0, 4))}
-            className="sella-input-glass w-full rounded-xl px-3 py-2 text-sm"
-          />
+          <Field label={ui("PIN y'umuyobozi (imibare 4)", "Owner PIN (4 digits)")} required>
+            <input
+              type="password"
+              inputMode="numeric"
+              maxLength={4}
+              autoComplete="off"
+              placeholder={ui("Andika PIN", "Enter PIN")}
+              value={clearPin}
+              onChange={(e) => setClearPin(e.target.value.replace(/\D/g, "").slice(0, 4))}
+              className="sella-input-glass w-full rounded-xl px-3 py-2 text-sm"
+            />
+          </Field>
           <div className="flex gap-2">
             <Button
               onClick={handleClearSalesReportHistory}

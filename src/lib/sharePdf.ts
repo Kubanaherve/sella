@@ -86,8 +86,19 @@ export async function sharePdfBlob(opts: {
   return "downloaded";
 }
 
-/** Open the system print dialog for a PDF blob (new tab / iframe). */
-export async function printPdfBlob(blob: Blob): Promise<void> {
+/**
+ * Open the system print dialog for a PDF blob (new tab / iframe).
+ *
+ * In the Android and iOS apps the web view has no print dialog (window.print
+ * and blob tabs do nothing there), so the PDF goes to the system share sheet:
+ * AirPrint on iOS, and on Android the printer apps the shop has installed
+ * (Bluetooth / built-in POS printer apps that accept PDFs).
+ */
+export async function printPdfBlob(blob: Blob, fileName = `sella-print-${Date.now()}.pdf`): Promise<void> {
+  if (Capacitor.isNativePlatform()) {
+    await sharePdfBlob({ blob, fileName, title: "Print" });
+    return;
+  }
   const url = URL.createObjectURL(blob);
   const win = window.open(url, "_blank");
   if (win) {
