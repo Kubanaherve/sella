@@ -170,7 +170,10 @@ export async function handlePaymentInitiate(body: Json, authorization: string): 
   const userId = await userIdFromAuth(authorization);
   if (!userId) return { status: 401, body: { error: "Sign in required" } };
 
-  const phone = digits(String(body.phone || ""));
+  let phone = digits(String(body.phone || ""));
+  // MTN wants the MSISDN with the country code: 078… → 25078…
+  if (phone.startsWith("0") && phone.length === 10) phone = `250${phone.slice(1)}`;
+  else if (phone.length === 9 && phone.startsWith("7")) phone = `250${phone}`;
   if (phone.length < 8 || phone.length > 15) {
     return { status: 400, body: { error: "Enter the phone number that will approve the payment" } };
   }

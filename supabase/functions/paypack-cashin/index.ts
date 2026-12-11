@@ -4,7 +4,7 @@ import { adminClient } from "../_shared/supabaseAdmin.ts";
 import { planAmountRwf } from "../_shared/subscriptionActivate.ts";
 import { asProductPlan } from "../_shared/planCatalog.ts";
 import { paypackCashinNumber } from "../_shared/phone.ts";
-import { collectPayment, logWebhook } from "../_shared/paymentProviders.ts";
+import { collectPayment, logWebhook, resolveCollector } from "../_shared/paymentProviders.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 
 Deno.serve(async (req) => {
@@ -29,11 +29,19 @@ Deno.serve(async (req) => {
     const amount = planAmountRwf(planTier, productPlan);
     const network =
       String(body.network || "mtn").toLowerCase() === "airtel" ? "airtel" : "mtn";
-    const method = network === "airtel" ? "airtel_paypack" : "momo_paypack";
 
     if (!phone || !paypackNumber) {
       return json({ error: "Use a Rwandan MoMo or Airtel number: 078, 079, 072, or 073" }, 400);
     }
+
+    // Throws (500, nothing recorded) when the live project has no collector.
+    const collector = resolveCollector(network);
+    const method =
+      collector === "mtn_momo"
+        ? "mtn_momo"
+        : network === "airtel"
+          ? "airtel_paypack"
+          : "momo_paypack";
 
     const reference = `sella_${userData.user.id.slice(0, 8)}_${Date.now()}`;
     const sb = adminClient();

@@ -116,6 +116,7 @@ export function paymentState(entry: BillingHistoryEntry): PaymentState {
 
 const METHOD_LABELS: Record<string, string> = {
   momo_paypack: "MTN MoMo",
+  mtn_momo: "MTN MoMo",
   airtel_paypack: "Airtel Money",
   momo_manual: "MTN MoMo (manual)",
   airtel_manual: "Airtel Money (manual)",

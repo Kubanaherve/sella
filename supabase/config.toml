@@ -62,3 +62,6 @@ verify_jwt = true
 
 [functions.subscription-expiry-reminders]
 verify_jwt = false
+
+[functions.mtn-momo-callback]
+verify_jwt = false
