@@ -103,8 +103,8 @@ export function PracticeTab({ shop, onIssued }: { shop: ShopIdentity; onIssued: 
       >
         <p className="font-bold uppercase tracking-wide">{mode === "training" ? "TRAINING MODE" : "PROFORMA"}</p>
         {mode === "training"
-          ? ui("Ni iy'imyitozo gusa: nta gurisha ryandikwa, stock ntigabanuka. Resi yanditseho TRAINING.", "For practice only: no sale is recorded and stock does not move. The receipt says TRAINING.")
-          : ui("Ni igiciro giteganyijwe ku mukiriya: nta gurisha, nta stock. Resi yanditseho PROFORMA.", "A quote for a customer: no sale and no stock movement. The receipt says PROFORMA.")}
+          ? ui("Ni iy'imyitozo gusa: nta gurisha ryandikwa, sitoki ntigabanuka. Resi yanditseho TRAINING.", "For practice only: no sale is recorded and stock does not move. The receipt says TRAINING.")
+          : ui("Ni igiciro giteganyijwe ku mukiriya: nta gurisha, nta sitoki. Resi yanditseho PROFORMA.", "A quote for a customer: no sale and no stock movement. The receipt says PROFORMA.")}
         {" "}
         {ui("Yanditseho kandi 'THIS IS NOT AN OFFICIAL RECEIPT'.", "It also says 'THIS IS NOT AN OFFICIAL RECEIPT'.")}
       </div>

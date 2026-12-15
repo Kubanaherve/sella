@@ -30,7 +30,9 @@ import {
 } from "@/lib/paymentRef";
 import {
   assertPaymentMethod,
+  assertSaleLine,
   extendTotal,
+  isTillInvoiceNo,
   lineTotal,
   normalizePaymentSlices,
   paymentStatusFromBalances,
@@ -535,11 +537,16 @@ export async function createSaleOrder(
   }
   if (!input.items.length) throw new Error("Hitamo ibicuruzwa");
 
-  const normalizedItems = input.items.map((item) => ({
-    ...item,
-    quantity: saleQuantity(item.quantity),
-    unit_price: Math.max(0, toRwf(item.unit_price)),
-  }));
+  const normalizedItems = input.items.map((item) => {
+    assertSaleLine(item);
+    return {
+      ...item,
+      item_name: item.custom ? String(item.item_name).trim().slice(0, 120) : item.item_name,
+      inventory_item_id: item.custom ? null : item.inventory_item_id,
+      quantity: saleQuantity(item.quantity),
+      unit_price: Math.max(0, toRwf(item.unit_price)),
+    };
+  });
 
   const merchandise = sumRwf(
     normalizedItems.map((i) => lineTotal(i.unit_price, i.quantity))
@@ -575,16 +582,24 @@ export async function createSaleOrder(
     orderTotal,
     normalized.remaining
   );
-  const receiptNumber = `R-${Date.now().toString(36).toUpperCase()}-${Math.random()
-    .toString(36)
-    .slice(2, 6)
-    .toUpperCase()}`;
+  const wanted = isTillInvoiceNo(input.receiptNumber) ? input.receiptNumber : null;
+  const taken = wanted
+    ? await db.debts.filter((d) => ownedByProfile(d, profileId) && d.receipt_number === wanted).first()
+    : null;
+  const receiptNumber =
+    wanted && !taken
+      ? wanted
+      : `R-${Date.now().toString(36).toUpperCase()}-${Math.random()
+          .toString(36)
+          .slice(2, 6)
+          .toUpperCase()}`;
   const primaryMethod =
     normalized.slices[0]?.method ||
     (input.paymentMethod ? assertPaymentMethod(input.paymentMethod) : null);
 
   const needed = new Map<string, { qty: number; name: string }>();
   for (const item of normalizedItems) {
+    if (!item.inventory_item_id) continue;
     const prev = needed.get(item.inventory_item_id);
     needed.set(item.inventory_item_id, {
       qty: (prev?.qty || 0) + item.quantity,
@@ -660,7 +675,7 @@ export async function createSaleOrder(
       await db.debt_items.bulkAdd(debtItems);
 
       for (const item of normalizedItems) {
-        const inv = await db.inventory_items.get(item.inventory_item_id);
+        const inv = item.inventory_item_id ? await db.inventory_items.get(item.inventory_item_id) : undefined;
         const sale: Sale = {
           id: newId(),
           profile_id: profileId,
@@ -871,6 +886,24 @@ export async function listRecentSales(limit = 40): Promise<
     });
   }
   return out;
+}
+
+/** Sale rows on or after `sinceIso` (POS dashboard figures). */
+export async function listSalesSince(sinceIso: string): Promise<
+  Array<{ debt_id: string | null; quantity: number; sale_price: number; created_at: string }>
+> {
+  const profileId = await requireProfileId();
+  const rows = await db.sales
+    .where("created_at")
+    .aboveOrEqual(sinceIso)
+    .filter((s) => ownedByProfile(s, profileId))
+    .toArray();
+  return rows.map((s) => ({
+    debt_id: s.debt_id ?? null,
+    quantity: s.quantity,
+    sale_price: s.sale_price,
+    created_at: s.created_at,
+  }));
 }
 
 /** Inventory item ids with at least one sale on or after `sinceIso`. */

@@ -7,8 +7,23 @@ const appSource = readFileSync(resolve(__dirname, "../App.tsx"), "utf8");
 
 function shellRoutes(): string[] {
   const start = appSource.indexOf("<Route element={<AppShell />}>");
-  const end = appSource.indexOf("</Route>", start);
-  return [...appSource.slice(start, end).matchAll(/path="([^"]+)"/g)].map((m) => m[1]);
+  // Find the AppShell block's own closing tag, skipping nested layout routes (e.g. /pos).
+  // Routes inside the shell are one per line: "<Route … />" is a leaf, "<Route …>" opens a layout.
+  let depth = 0;
+  let end = appSource.length;
+  let offset = start;
+  for (const raw of appSource.slice(start).split("\n")) {
+    const l = raw.trim();
+    if (l.startsWith("</Route>")) depth -= 1;
+    else if (l.startsWith("<Route") && !l.endsWith("/>")) depth += 1;
+    if (depth === 0) {
+      end = offset;
+      break;
+    }
+    offset += raw.length + 1;
+  }
+  // Absolute paths only: nested children ("bill", "cart") inherit their parent's guard.
+  return [...appSource.slice(start, end).matchAll(/path="(\/[^"]*)"/g)].map((m) => m[1]);
 }
 
 // Shell routes that are intentionally reachable without the PIN gate.

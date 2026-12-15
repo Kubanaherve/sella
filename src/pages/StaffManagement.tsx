@@ -280,10 +280,10 @@ export const StaffManagementPage: React.FC = () => {
             size="sm"
             onClick={() => setAddModalOpen(true)}
             className="btn-navy gap-1.5 h-11 min-w-11"
-            aria-label={ui("Ongera Umukozi", "Add cashier")}
+            aria-label={ui("Ongeraho umukozi", "Add cashier")}
           >
             <UserPlus size={16} aria-hidden="true" />
-            <span className="hidden sm:inline">{ui("Ongera Umukozi", "Add cashier")}</span>
+            <span className="hidden sm:inline">{ui("Ongeraho umukozi", "Add cashier")}</span>
           </Button>
         }
       />
@@ -296,7 +296,7 @@ export const StaffManagementPage: React.FC = () => {
               <Store size={17} />
             </span>
             <div className="min-w-0 flex-1">
-              <p className="sella-caption">{ui("Shop Code yo guha abakozi", "Shop code for staff")}</p>
+              <p className="sella-caption">{ui("Kode y'iduka yo guha abakozi", "Shop code for staff")}</p>
               <code className="text-[15px] font-semibold tracking-wider text-primary">
                 {shopCode || "SEL-••••"}
               </code>
@@ -359,7 +359,7 @@ export const StaffManagementPage: React.FC = () => {
             <h3 className="sella-card-title">{ui("Nta bakozi barongerwamo", "No staff added yet")}</h3>
             <p className="text-xs text-muted-foreground max-w-sm mx-auto">
               {ui(
-                "Kanda kuri « Ongera Umukozi » kugira ngo wandike umukozi wemerewe gucuruza mu iduka ryawe.",
+                "Kanda « Ongeraho umukozi » wandike umukozi wemerewe kugurisha mu iduka ryawe.",
                 "Tap “Add cashier” to register a staff member who can sell in your shop."
               )}
             </p>
@@ -368,7 +368,7 @@ export const StaffManagementPage: React.FC = () => {
               size="sm"
               className="btn-navy gap-1.5"
             >
-              <UserPlus size={15} /> {ui("Ongera Umukozi wa Mbere", "Add your first cashier")}
+              <UserPlus size={15} /> {ui("Ongeraho umukozi wa mbere", "Add your first cashier")}
             </Button>
           </div>
         ) : (
@@ -503,7 +503,7 @@ export const StaffManagementPage: React.FC = () => {
                   <UserPlus size={18} />
                 </div>
                 <div>
-                  <h3 className="font-semibold text-base">{ui("Ongera Umukozi", "Add cashier")}</h3>
+                  <h3 className="font-semibold text-base">{ui("Ongeraho umukozi", "Add cashier")}</h3>
                   <p className="text-xs text-muted-foreground">{shopName}</p>
                 </div>
               </div>

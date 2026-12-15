@@ -1,5 +1,6 @@
 import { lazy, Suspense, useMemo, useState } from "react";
-import { BarChart3, Building2, Eye, GraduationCap, Receipt, ShieldAlert, ShieldCheck, Truck } from "lucide-react";
+import { BarChart3, Building2, Eye, GraduationCap, Mail, MessageCircle, Receipt, ShieldAlert, ShieldCheck, Truck } from "lucide-react";
+import { COMPANY } from "@/lib/company";
 import { PageHeader } from "@/components/PageHeader";
 import { useAuth } from "@/contexts/AuthContext";
 import { useCashierMode } from "@/hooks/useCashierMode";
@@ -101,18 +102,97 @@ export default function EbmPage() {
 }
 
 function NotActive({ configured }: { configured: boolean }) {
+  const message = encodeURIComponent(
+    ui(
+      "Muraho Sella, ndashaka gufungura EBM ya RRA ku iduka ryanjye. TIN: ___ · Branch ID: ___ · Nimero y'igikoresho (serial): ___",
+      "Hello Sella, I would like to activate RRA EBM for my shop. TIN: ___ · Branch ID: ___ · Device serial: ___",
+    ),
+  );
+  const waNumber = COMPANY.phone.replace(/\D/g, "");
+  const steps: Array<[string, string]> = [
+    [
+      "Saba RRA kwandikisha iduka kuri EBM (VSDC). Uzahabwa TIN, Branch ID na nimero y'igikoresho (serial).",
+      "Ask RRA to register your shop for EBM (VSDC). You will receive your TIN, Branch ID and a device serial number.",
+    ],
+    [
+      "Twoherereze ayo makuru kuri WhatsApp cyangwa imeyili. Ntukoherereze undi muntu urufunguzo rwa EBM (cmcKey).",
+      "Send those details to Sella by WhatsApp or email. Never share the EBM key (cmcKey) with anyone else.",
+    ],
+    [
+      "Sella ifatanya na RRA gutangiza igikoresho. Iyo birangiye, iyi paji irafunguka kandi buri resi isinywa na RRA.",
+      "Sella initialises the device with RRA. When it is done, this page opens and every receipt is signed by RRA.",
+    ],
+  ];
   return (
-    <div role="status" className="rounded-2xl border border-amber-500/30 bg-amber-500/10 p-4 text-sm">
-      <p className="flex items-center gap-2 font-semibold text-foreground">
-        <ShieldAlert size={17} className="text-amber-600" aria-hidden />
-        {configured ? ui("EBM ntirakora", "EBM is not active yet") : ui("Nta EBM ihujwe n'iri duka", "No EBM connected to this shop")}
-      </p>
-      <p className="mt-1.5 text-muted-foreground">
-        {ui(
-          "Resi za RRA, gusubiza (NR), kopi, imyitozo, proforma na raporo za X/Z/PLU bikora iyo igikoresho cya VSDC cy'iduka cyatangijwe na RRA. Konti yo kuri internet irakenewe.",
-          "RRA receipts, refunds (NR), copies, training, proforma and the X/Z/PLU reports work once the shop's VSDC device has been initialised with RRA. An online account is needed.",
+    <div className="space-y-3">
+      <div role="status" className="rounded-2xl border border-emerald-500/25 bg-emerald-500/10 p-4 text-sm">
+        <p className="flex items-center gap-2 font-semibold text-foreground">
+          <ShieldCheck size={17} className="text-emerald-600" aria-hidden />
+          {ui("EBM si itegeko kugira ngo ukoreshe Sella", "EBM is optional in Sella")}
+        </p>
+        <p className="mt-1.5 text-muted-foreground">
+          {ui(
+            "Kugurisha, resi, sitoki n'amadeni byose bikora nta EBM. Resi zisanzwe zisigaramo umwanya wa RRA urimo ubusa kugeza EBM ikora.",
+            "Sales, receipts, stock and credit all work without EBM. Ordinary receipts keep an empty RRA box until EBM is active.",
+          )}
+        </p>
+      </div>
+
+      <section className="rounded-2xl border border-border bg-card p-4 text-sm" aria-labelledby="ebm-setup">
+        <h2 id="ebm-setup" className="flex items-center gap-2 font-semibold text-foreground">
+          <ShieldAlert size={17} className="text-amber-600" aria-hidden />
+          {configured
+            ? ui("EBM yawe iri gutangizwa", "Your EBM is being set up")
+            : ui("Niba RRA igusaba EBM", "If RRA requires EBM for your shop")}
+        </h2>
+        {configured ? (
+          <p className="mt-1.5 text-muted-foreground">
+            {ui(
+              "Twakiriye amakuru y'igikoresho cyawe. Iyi paji irafunguka igihe RRA izaba yemeje igikoresho. Ntacyo ukeneye guhindura mu igurisha.",
+              "We have your device details. This page opens as soon as RRA confirms the device. Nothing changes in how you sell meanwhile.",
+            )}
+          </p>
+        ) : (
+          <>
+            <p className="mt-1.5 text-muted-foreground">
+              {ui(
+                "Amaduka yanditse ku musoro wa TVA (VAT) cyangwa yasabwe na RRA agomba gutanga resi za EBM. Dore uko bikorwa:",
+                "Shops registered for VAT, or asked by RRA, must issue EBM receipts. Here is how to switch it on:",
+              )}
+            </p>
+            <ol className="mt-3 space-y-2.5">
+              {steps.map(([rw, en], i) => (
+                <li key={i} className="flex gap-3">
+                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-semibold text-primary">{i + 1}</span>
+                  <span className="text-foreground/90">{ui(rw, en)}</span>
+                </li>
+              ))}
+            </ol>
+            <div className="mt-4 grid gap-2 sm:grid-cols-2">
+              <a
+                href={`https://wa.me/${waNumber}?text=${message}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[#1FA855] px-4 text-sm font-semibold text-white"
+              >
+                <MessageCircle size={16} aria-hidden /> {ui("Saba gufungura kuri WhatsApp", "Request activation on WhatsApp")}
+              </a>
+              <a
+                href={`mailto:${COMPANY.businessEmail}?subject=${encodeURIComponent("RRA EBM activation")}&body=${message}`}
+                className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-border px-4 text-sm font-semibold text-foreground"
+              >
+                <Mail size={16} aria-hidden /> {ui("Ohereza imeyili", "Send an email")}
+              </a>
+            </div>
+          </>
         )}
-      </p>
+        <p className="mt-3 text-xs text-muted-foreground">
+          {ui(
+            "EBM ikenera konti yo kuri interineti. Kuri iyi telefone gusa (nta konti), Sella ikora nta EBM.",
+            "EBM needs an online account. On a device-only shop, Sella works without EBM.",
+          )}
+        </p>
+      </section>
     </div>
   );
 }

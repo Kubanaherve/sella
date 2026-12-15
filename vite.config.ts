@@ -181,6 +181,8 @@ function sellaStaffApiPlugin() {
 
 // https://vitejs.dev/config/
 export default defineConfig(({ mode }) => ({
+  // The barcode worker loads its decoder on demand (code splitting needs ES workers).
+  worker: { format: "es" },
   server: {
     host: "::",
     port: 8080,
@@ -242,6 +244,8 @@ export default defineConfig(({ mode }) => ({
       workbox: {
         globPatterns: [
           "**/*.{js,css,html,ico,svg,woff2}",
+          // Barcode decoder (ZXing) so the till scans offline.
+          "assets/*.wasm",
           "apple-touch-icon.png",
           "brand/sella-icon.png",
           "pwa-*.png",

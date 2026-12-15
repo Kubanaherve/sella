@@ -16,7 +16,9 @@ import type {
 } from "@/db/types";
 import {
   assertPaymentMethod,
+  assertSaleLine,
   extendTotal,
+  isTillInvoiceNo,
   lineTotal,
   normalizePaymentSlices,
   saleQuantity,
@@ -407,11 +409,17 @@ export async function createSaleOrder(
 ): Promise<CreateSaleOrderResult> {
   if (!input.items.length) throw new Error("Hitamo ibicuruzwa");
 
-  const normalizedItems = input.items.map((item) => ({
-    ...item,
-    quantity: saleQuantity(item.quantity),
-    unit_price: Math.max(0, toRwf(item.unit_price)),
-  }));
+  const normalizedItems = input.items.map((item) => {
+    assertSaleLine(item);
+    return {
+      ...item,
+      item_name: item.custom ? String(item.item_name).trim().slice(0, 120) : item.item_name,
+      inventory_item_id: item.custom ? null : item.inventory_item_id,
+      quantity: saleQuantity(item.quantity),
+      unit_price: Math.max(0, toRwf(item.unit_price)),
+    };
+  });
+  const hasCustomLines = normalizedItems.some((i) => i.custom);
 
   const merchandise = sumRwf(
     normalizedItems.map((i) => lineTotal(i.unit_price, i.quantity))
@@ -455,11 +463,12 @@ export async function createSaleOrder(
       amount: s.amount,
       reference_number: s.referenceNumber || null,
     })),
-    items: normalizedItems.map((i) => ({
-      inventory_item_id: i.inventory_item_id,
-      quantity: i.quantity,
-      unit_price: i.unit_price,
-    })),
+    ...(isTillInvoiceNo(input.receiptNumber) ? { receipt_number: input.receiptNumber } : {}),
+    items: normalizedItems.map((i) =>
+      i.custom
+        ? { custom: true, item_name: i.item_name, quantity: i.quantity, unit_price: i.unit_price }
+        : { inventory_item_id: i.inventory_item_id, quantity: i.quantity, unit_price: i.unit_price }
+    ),
     ...(input.cashierUserId ? { cashier_user_id: input.cashierUserId } : {}),
     ...(input.cashierName ? { cashier_name: input.cashierName } : {}),
     ...(input.shopId ? { shop_id: input.shopId } : {}),
@@ -482,6 +491,16 @@ export async function createSaleOrder(
         );
       }
       if (isNetworkFailure(res.error)) throw res.error;
+      if (hasCustomLines && /Igicuruzwa ntabwo kibonetse|invalid input syntax for type uuid/i.test(msg)) {
+        throw new Error(
+          "Server update required for custom amounts: apply migration 20261215100000_pos_custom_lines_card.sql"
+        );
+      }
+      if (/payment_method_check|Uburyo bwo kwishyura ntibwemewe/i.test(msg) && slices.some((s) => s.method === "card")) {
+        throw new Error(
+          "Server update required for card payments: apply migration 20261215100000_pos_custom_lines_card.sql"
+        );
+      }
       throw new Error(msg || "Sale failed");
     }
     data = res.data;
@@ -495,6 +514,7 @@ export async function createSaleOrder(
       if (Array.isArray(cachedInv) && cachedInv.length > 0) {
         const deductedMap = new Map<string, number>();
         for (const it of normalizedItems) {
+          if (!it.inventory_item_id) continue;
           deductedMap.set(
             it.inventory_item_id,
             (deductedMap.get(it.inventory_item_id) || 0) + it.quantity
@@ -524,7 +544,9 @@ export async function createSaleOrder(
       owner_key: ownerKey,
     });
     const now = new Date().toISOString();
-    const receiptNumber = `OFF-${idempotencyKey.slice(0, 8).toUpperCase()}`;
+    const receiptNumber = isTillInvoiceNo(input.receiptNumber)
+      ? input.receiptNumber
+      : `OFF-${idempotencyKey.slice(0, 8).toUpperCase()}`;
     const provisionalDebt: Debt = {
       // Prefixed so follow-up payments cannot hit RPC with a fake debt UUID
       id: `offline:${queued.id}`,
@@ -730,6 +752,27 @@ export async function recordPayment(input: {
     notes: (payment.notes as string) || null,
     created_at: String(payment.created_at),
   };
+}
+
+/** Sale rows on or after `sinceIso` (POS dashboard figures). Only the four columns needed. */
+export async function listSalesSince(sinceIso: string): Promise<
+  Array<{ debt_id: string | null; quantity: number; sale_price: number; created_at: string }>
+> {
+  const user_id = await uid();
+  const { data, error } = await sb()
+    .from("sales")
+    .select("debt_id, quantity, sale_price, created_at")
+    .eq("user_id", user_id)
+    .gte("created_at", sinceIso)
+    .order("created_at", { ascending: false })
+    .limit(5000);
+  if (error) fail(error);
+  return (data || []).map((r) => ({
+    debt_id: (r.debt_id as string | null) ?? null,
+    quantity: Number(r.quantity) || 0,
+    sale_price: Number(r.sale_price) || 0,
+    created_at: String(r.created_at),
+  }));
 }
 
 export async function listRecentSales(limit = 40): Promise<

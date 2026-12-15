@@ -128,6 +128,19 @@ export function thermalReceiptContent(
   }
 
   const fiscal = f ? fiscalPart(data, f) : undefined;
+  if (!fiscal && data.taxes?.length) {
+    // Prices include VAT: show what part of the total is tax, never add it.
+    if (!totals.some((r) => r.label === ui("Yose hamwe", "Total"))) {
+      totals.splice(1 + (discount > 0 ? 2 : 0), 0, { label: ui("Yose hamwe", "Total"), value: rwf(data.total) });
+    }
+    const at = totals.findIndex((r) => r.label === ui("Yose hamwe", "Total"));
+    const rows: ThermalRow[] = [];
+    for (const t of data.taxes) {
+      rows.push({ label: `Total ${t.label}`, value: rwf(t.taxable) });
+      if (t.rate > 0) rows.push({ label: `VAT ${t.label} (incl.)`, value: (t.taxCents / 100).toFixed(2) });
+    }
+    totals.splice(at + 1, 0, ...rows);
+  }
   if (fiscal) {
     const at = totals.findIndex((r) => r.label === ui("Yose hamwe", "Total"));
     totals.splice(at + 1, 0, ...fiscal.taxRows);

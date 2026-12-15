@@ -57,6 +57,8 @@ function MobileAppShell() {
   const immersive =
     location.pathname.startsWith("/add-debt") ||
     location.pathname.startsWith("/new-sale") ||
+    location.pathname === "/pos" ||
+    location.pathname.startsWith("/pos/") ||
     location.pathname.startsWith("/subscribe");
 
   // No floating button: it covered the amount column in the dashboard lists.

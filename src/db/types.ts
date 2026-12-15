@@ -1,4 +1,5 @@
-export type PaymentMethod = "momo" | "cash" | "airtel" | "bank";
+/** "card" is a card terminal payment recorded at the till (server migration 20261215100000). */
+export type PaymentMethod = "momo" | "cash" | "airtel" | "bank" | "card";
 export type DebtStatus = "active" | "paid" | "bad_debt";
 export type SalePaymentStatus = "paid" | "credit" | "partial";
 
@@ -244,11 +245,18 @@ export type CreateSaleOrderInput = {
   shopId?: string | null;
   /** Stable across retries of this checkout, including offline replay. */
   idempotencyKey?: string | null;
+  /**
+   * Invoice number chosen by the till (`S-YYMMDD-TAG-0001`). Kept when it is
+   * free for this shop, so the cloud record and the printed receipt match.
+   */
+  receiptNumber?: string | null;
   items: Array<{
-    inventory_item_id: string;
+    /** Null only for a custom-amount line (`custom: true`): no stock moves. */
+    inventory_item_id: string | null;
     item_name: string;
     quantity: number;
     unit_price: number;
+    custom?: boolean;
   }>;
 };
 

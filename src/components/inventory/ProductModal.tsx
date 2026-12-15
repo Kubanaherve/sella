@@ -197,7 +197,7 @@ export function ProductModal({
       try {
         await onCreate(buildCreateInput(draft, values));
         void hapticLight();
-        notify.success(ui("Ikintu cyongewe muri stock", "Item added to stock"));
+        notify.success(ui("Ikintu cyongewe muri sitoki", "Item added to stock"));
         onClose();
       } catch (err) {
         notify.fromError(err, ui("Habaye ikosa mu kongera ikintu", "Could not add the item"));
@@ -407,7 +407,7 @@ export function ProductModal({
                     <select id="pm-ptype" className={selectClass} value={draft.productType} onChange={(e) => setField("productType", e.target.value)}>
                       <option value="2">{ui("Igicuruzwa cyarangiye", "Finished product")}</option>
                       <option value="1">{ui("Ibikoresho fatizo", "Raw material")}</option>
-                      <option value="3">{ui("Serivisi (nta stock)", "Service (no stock)")}</option>
+                      <option value="3">{ui("Serivisi (nta sitoki)", "Service (no stock)")}</option>
                     </select>
                   </div>
                 </div>

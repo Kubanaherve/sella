@@ -239,8 +239,8 @@ export function BusinessGlanceDialog({
           </DialogTitle>
           <DialogDescription className="mt-0.5 text-xs">
             {showProfit
-              ? ui("Inyungu, amafaranga yinjiye, stock n'amadeni.", "Profit, money in, stock and debts.")
-              : ui("Amafaranga yinjiye, stock n'amadeni.", "Money in, stock and debts.")}
+              ? ui("Inyungu, amafaranga yinjiye, sitoki n'amadeni.", "Profit, money in, stock and debts.")
+              : ui("Amafaranga yinjiye, sitoki n'amadeni.", "Money in, stock and debts.")}
           </DialogDescription>
         </div>
 
@@ -331,7 +331,7 @@ export function BusinessGlanceDialog({
                 icon={Package}
                 tone="slate"
                 subTone={data && data.stock.out > 0 ? "red" : data && data.stock.low > 0 ? "amber" : undefined}
-                label={ui("Stock isigaye", "Stock left")}
+                label={ui("Sitoki isigaye", "Stock left")}
                 value={ui(`${money(data?.stock.units ?? 0)} ibintu`, `${money(data?.stock.units ?? 0)} items`)}
                 sub={
                   data && (data.stock.low > 0 || data.stock.out > 0)
@@ -404,7 +404,7 @@ export function BusinessGlanceButton({ onClick }: { onClick: () => void }) {
           {ui("Uko ubucuruzi buhagaze", "Your business at a glance")}
         </span>
         <span className="block truncate text-xs text-muted-foreground">
-          {ui("Inyungu, amafaranga, stock, amadeni", "Profit, money, stock, debts")}
+          {ui("Inyungu, amafaranga, sitoki, amadeni", "Profit, money, stock, debts")}
         </span>
       </span>
       <ChevronRight size={16} className="shrink-0 text-muted-foreground transition-transform duration-150 group-hover:translate-x-0.5" aria-hidden />

@@ -137,11 +137,11 @@ export default function KitchenPage() {
       notify.success(
         changed > 0
           ? ui(`Stock y'ibiryo ${changed} yahinduwe`, `${changed} dish stock level(s) updated`)
-          : ui("Stock y'ibiryo irahuye", "Dish stock is already up to date")
+          : ui("Sitoki y'ibiryo irahuye", "Dish stock is already up to date")
       );
     } catch (error) {
       console.error(error);
-      notify.fromError(error, ui("Ntibyashobotse guhuza stock", "Could not sync stock"));
+      notify.fromError(error, ui("Ntibyashobotse guhuza sitoki", "Could not sync stock"));
     } finally {
       setSyncing(false);
     }
@@ -166,7 +166,7 @@ export default function KitchenPage() {
     <div className="sella-page">
       <PageHeader
         title={ui("Igikoni n'ibisobanuro", "Kitchen & recipes")}
-        subtitle={ui("Stock ikurwaho yonyine iyo igiryo kigurishijwe", "Stock comes off by itself when a dish sells")}
+        subtitle={ui("Sitoki ikurwaho yonyine iyo igiryo kigurishijwe", "Stock comes off by itself when a dish sells")}
         right={
           <button
             type="button"
@@ -257,7 +257,7 @@ export default function KitchenPage() {
               className="sella-btn-glass flex min-h-11 w-full items-center justify-center gap-2 rounded-xl text-sm"
             >
               <RefreshCw size={16} className={cn(syncing && "animate-spin")} />
-              {ui("Huza stock y'ibiryo n'ibikoresho", "Sync dish stock with ingredients")}
+              {ui("Huza sitoki y'ibiryo n'ibikoresho", "Sync dish stock with ingredients")}
             </button>
           </>
         )}

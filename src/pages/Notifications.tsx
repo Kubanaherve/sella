@@ -94,7 +94,7 @@ const NotificationsPage = () => {
     <div className="sella-page">
       <PageHeader
         title={ui("Imenyesha", "Notifications")}
-        subtitle={ui("Ubutumwa bwa subscription n'ubwishyu", "Plan and payment updates")}
+        subtitle={ui("Ubutumwa bw'ifatabuguzi n'ubwishyu", "Plan and payment updates")}
         backTo="/more"
       />
 

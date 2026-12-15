@@ -56,7 +56,7 @@ export function saleQuantity(quantity: unknown): number {
   return stockQuantity(quantity, 1);
 }
 
-const PAYMENT_METHODS = ["cash", "momo", "airtel", "bank"] as const;
+const PAYMENT_METHODS = ["cash", "momo", "airtel", "bank", "card"] as const;
 
 export function assertPaymentMethod(method: string): PaymentSlice["method"] {
   if (!(PAYMENT_METHODS as readonly string[]).includes(method)) {
@@ -105,7 +105,7 @@ export function clampPaid(amount: Rwf, due: Rwf): Rwf {
 }
 
 export type PaymentSlice = {
-  method: "cash" | "momo" | "airtel" | "bank";
+  method: "cash" | "momo" | "airtel" | "bank" | "card";
   amount: Rwf;
   referenceNumber?: string | null;
 };
@@ -170,4 +170,18 @@ export function paymentStatusFromBalances(
   if (r <= 0) return "paid";
   if (r >= t) return "credit";
   return "partial";
+}
+
+/** Till invoice numbers the server and local store accept as receipt numbers. */
+export function isTillInvoiceNo(v: unknown): v is string {
+  return typeof v === "string" && /^S-\d{6}-[2-9A-Z]{4}-\d{4,6}$/.test(v);
+}
+
+/** A custom-amount line must carry a name; product lines must carry a product id. */
+export function assertSaleLine(item: { inventory_item_id: string | null; item_name: string; custom?: boolean }): void {
+  if (item.custom) {
+    if (!String(item.item_name || "").trim()) throw new Error("Andika icyo amafaranga ari yo");
+    return;
+  }
+  if (!item.inventory_item_id) throw new Error("Igicuruzwa ntabwo kibonetse");
 }

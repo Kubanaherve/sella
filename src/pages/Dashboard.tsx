@@ -19,6 +19,7 @@ import {
   Receipt,
   HandCoins,
   Plus,
+  ScanLine,
   Wallet,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -43,6 +44,7 @@ import { isCashierModeActive } from "@/lib/cashierMode";
 import { listInventory } from "@/db/api";
 import { listShopStaff } from "@/lib/staff";
 import { ui } from "@/lib/uiLang";
+import { PosDashboardPanel } from "@/components/pos/PosDashboardPanel";
 
 interface DashboardStats {
   totalUnpaid: number;
@@ -475,21 +477,34 @@ const DashboardPage = () => {
                 </div>
               </section>
 
-              {/* Primary action: one tap into the POS. The desktop sidebar has its own button. */}
+              {/* Primary action: one tap into the scanning till. The classic sale form stays available. */}
               {canWrite && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    void hapticLight();
-                    navigate("/new-sale");
-                  }}
-                  className="sella-btn-confirm sella-dash-cta"
-                  style={{ order: 1 }}
-                >
-                  <Plus size={20} strokeWidth={2.5} aria-hidden />
-                  {labels.newSale}
-                </button>
+                <div className="sella-dash-cta flex flex-col gap-1" style={{ order: 1 }}>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      void hapticLight();
+                      navigate("/pos/bill");
+                    }}
+                    className="sella-btn-confirm w-full"
+                  >
+                    <ScanLine size={20} strokeWidth={2.5} aria-hidden />
+                    {ui("Tangira kwishyuza", "Start billing")}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => navigate("/new-sale")}
+                    className="mx-auto flex min-h-10 items-center gap-1.5 px-3 text-[13px] font-medium text-muted-foreground hover:text-foreground"
+                  >
+                    <Plus size={15} aria-hidden />
+                    {ui("Ifishi isanzwe yo kugurisha", "Classic sale form")}
+                  </button>
+                </div>
               )}
+
+              <div style={{ order: 2 }}>
+                <PosDashboardPanel canWrite={canWrite} isCashier={isCashierMode} />
+              </div>
 
               {/* Recent sales: real rows from the sales book */}
               <section className="sella-stat !p-0" style={{ order: 5 }} aria-labelledby="dash-recent">

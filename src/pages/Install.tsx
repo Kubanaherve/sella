@@ -73,8 +73,8 @@ const InstallPage = () => {
           {isInstalled ? (
             <div className="bg-green-50 text-green-600 p-4 rounded-xl mb-6">
               <Check size={32} className="mx-auto mb-2" />
-              <p className="font-medium">App yamaze ku-installwa!</p>
-              <p className="text-sm mt-1">Ushobora kuyifungura kuri home screen</p>
+              <p className="font-medium">Porogaramu yashyizwe kuri telefone!</p>
+              <p className="text-sm mt-1">Uyisanga ku ipaji ibanza ya telefone yawe</p>
             </div>
           ) : isIOS ? (
             <div className="space-y-4 text-left bg-muted/50 p-4 rounded-xl mb-6">

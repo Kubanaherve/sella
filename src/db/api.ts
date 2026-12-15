@@ -6,6 +6,7 @@ const isCloudBackend = () => isCloudMode() && hasSupabaseConfig();
 
 // Auth / local-only helpers (always Dexie for local mode; cloud uses Supabase Auth)
 export const getSessionProfile = local.getSessionProfile;
+export const usesCloudBackend = isCloudBackend;
 export const setSession = local.setSession;
 export const signupLocal = local.signupLocal;
 export const loginLocal = local.loginLocal;
@@ -61,6 +62,9 @@ export async function recordPayment(...args: Parameters<typeof local.recordPayme
 }
 export async function listRecentSales(...args: Parameters<typeof local.listRecentSales>) {
   return isCloudBackend() ? cloud.listRecentSales(...args) : local.listRecentSales(...args);
+}
+export async function listSalesSince(sinceIso: string) {
+  return isCloudBackend() ? cloud.listSalesSince(sinceIso) : local.listSalesSince(sinceIso);
 }
 export async function listItemIdsSoldSince(sinceIso: string) {
   return isCloudBackend() ? cloud.listItemIdsSoldSince(sinceIso) : local.listItemIdsSoldSince(sinceIso);

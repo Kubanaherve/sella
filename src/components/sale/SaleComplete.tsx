@@ -379,7 +379,7 @@ export function SaleComplete({ data: saleData, onClose }: Props) {
               <div className="relative z-10 mt-2 inline-flex items-center gap-1.5 rounded-full border border-amber-300/40 bg-amber-500/20 px-2.5 py-1 text-xs font-medium text-amber-100">
                 <span>
                   {ui(
-                    "Stock ntiremezwa · bizahuzwa interineti ikigaruka",
+                    "Sitoki ntiremezwa · bizahuzwa interineti ikigaruka",
                     "Stock unconfirmed · syncs automatically when online"
                   )}
                 </span>

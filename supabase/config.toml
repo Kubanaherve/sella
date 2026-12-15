@@ -65,3 +65,6 @@ verify_jwt = false
 
 [functions.mtn-momo-callback]
 verify_jwt = false
+
+[functions.oauth-complete-shop]
+verify_jwt = true

@@ -299,7 +299,7 @@ export function RefundDialog({ original, journal, onClose, onDone }: { original:
         </label>
         <label className="relative z-10 flex items-center gap-2 text-sm">
           <input type="checkbox" checked={restock} onChange={(e) => setRestock(e.target.checked)} className="h-4 w-4" />
-          {ui("Subiza ibicuruzwa muri stock", "Put the goods back in stock")}
+          {ui("Subiza ibicuruzwa muri sitoki", "Put the goods back in stock")}
         </label>
         <Button type="button" disabled={!ready || busy} onClick={() => void submit()} className="relative z-10 h-12 rounded-xl bg-rose-600 text-white hover:bg-rose-700">
           {busy ? ui("RRA irimo gusinya…", "RRA is signing…") : `${ui("Subiza", "Refund")} −${fmt(total)} FRW`}

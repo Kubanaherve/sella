@@ -21,6 +21,7 @@ import {
   ShieldCheck,
   LifeBuoy,
   Lock,
+  ScanLine,
 } from "lucide-react";
 import { version as appVersion } from "../../package.json";
 import { PageHeader } from "@/components/PageHeader";
@@ -91,6 +92,13 @@ const MorePage = () => {
     badge?: string;
     group?: "shop" | "account" | "help" | "admin" | "exit";
   }> = [
+    {
+      icon: ScanLine,
+      label: ui("Isanduku: sikana ugurishe", "Till: scan and sell"),
+      hint: ui("Barcode, fagitire zabitswe, printer ya resi", "Barcodes, saved bills, receipt printer"),
+      path: "/pos/bill",
+      group: "shop",
+    },
     {
       icon: MessageCircle,
       label: labels.assistantRow,

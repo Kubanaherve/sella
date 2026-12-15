@@ -65,12 +65,23 @@
 	<key>UIViewControllerBasedStatusBarAppearance</key>
 	<true/>
 	<key>NSCameraUsageDescription</key>
-	<string>Sella uses the camera only if you choose to take a photo while attaching a file.</string>
+	<string>Sella uses the camera to scan product barcodes and QR codes at the till, and to take a photo when you attach a file. Camera images are processed on your device and are not uploaded.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>Sella opens your photo library only when you choose a file to attach.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
 	<string>Sella saves receipts or reports to your photo library only when you ask it to.</string>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>com.sella.app.auth</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>com.sella.app</string>
+			</array>
+		</dict>
+	</array>
 </dict>
 </plist>

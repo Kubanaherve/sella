@@ -49,6 +49,11 @@ export type ReceiptData = {
   fiscalQr?: string | null;
   /** Sella Pro: custom header, footer, and company stamp. Omitted for Normal shops. */
   branding?: ReceiptBranding | null;
+  /**
+   * VAT included in the prices, per RRA tax type (POS till, VAT-registered shops).
+   * Ignored when `fiscal` is set: the VSDC's own tax rows are printed instead.
+   */
+  taxes?: Array<{ label: string; rate: number; taxable: number; taxCents: number }>;
 };
 
 /** Deterministic accent from shop name (not a trademark claim). */
@@ -122,6 +127,8 @@ export function labelMethod(m: PaymentMethod): string {
       return "Airtel Money";
     case "bank":
       return "Bank";
+    case "card":
+      return "Card";
     default:
       return "Cash";
   }

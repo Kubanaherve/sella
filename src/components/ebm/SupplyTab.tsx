@@ -29,7 +29,7 @@ function ItemPicker({ items, value, onChange, label }: { items: InventoryItem[];
       onChange={(e) => onChange(e.target.value)}
       className="h-10 w-full min-w-0 rounded-lg border border-input bg-background px-2 text-sm"
     >
-      <option value="">{ui("Hitamo igicuruzwa cyo muri stock…", "Choose the stock item…")}</option>
+      <option value="">{ui("Hitamo igicuruzwa cyo muri sitoki…", "Choose the stock item…")}</option>
       {items.map((i) => (
         <option key={i.id} value={i.id}>
           {i.item_name}
@@ -99,7 +99,7 @@ function Purchases({ stock }: { stock: InventoryItem[] }) {
     setBusy(k);
     try {
       await decidePurchase({ sale: p, accept, mapping: mapping[k] ?? {} });
-      toast.success(accept ? ui("Byemejwe, stock yongerewe", "Accepted, stock increased") : ui("Byanzwe", "Rejected"));
+      toast.success(accept ? ui("Byemejwe, sitoki yongerewe", "Accepted, stock increased") : ui("Byanzwe", "Rejected"));
       await load();
     } catch (e) {
       toast.error(errorText(e));
@@ -169,7 +169,7 @@ function Purchases({ stock }: { stock: InventoryItem[] }) {
                 {!p.decided && (
                   <div className="mt-3 flex gap-2">
                     <Button type="button" disabled={!complete || busy === k} onClick={() => void decide(p, true)} className="h-10 flex-1 gap-1.5 rounded-xl">
-                      <Check size={15} /> {ui("Emeza, ongera stock", "Accept, add to stock")}
+                      <Check size={15} /> {ui("Emeza, ongera sitoki", "Accept, add to stock")}
                     </Button>
                     <Button type="button" variant="outline" disabled={busy === k} onClick={() => void decide(p, false)} className="h-10 gap-1.5 rounded-xl">
                       <X size={15} /> {ui("Anga", "Reject")}
@@ -208,7 +208,7 @@ function Imports({ stock }: { stock: InventoryItem[] }) {
     setBusy(k);
     try {
       await decideImport({ item: i, approve, inventoryItemId: pick[k] || null });
-      toast.success(approve ? ui("Byemejwe, stock yongerewe", "Approved, stock increased") : ui("Byanzwe", "Cancelled"));
+      toast.success(approve ? ui("Byemejwe, sitoki yongerewe", "Approved, stock increased") : ui("Byanzwe", "Cancelled"));
       await load();
     } catch (e) {
       toast.error(errorText(e));
@@ -257,7 +257,7 @@ function Imports({ stock }: { stock: InventoryItem[] }) {
                     </div>
                     <div className="mt-2 flex gap-2">
                       <Button type="button" disabled={!pick[k] || busy === k} onClick={() => void decide(i, true)} className="h-10 flex-1 gap-1.5 rounded-xl">
-                        <Check size={15} /> {ui("Emeza, ongera stock", "Approve, add to stock")}
+                        <Check size={15} /> {ui("Emeza, ongera sitoki", "Approve, add to stock")}
                       </Button>
                       <Button type="button" variant="outline" disabled={busy === k} onClick={() => void decide(i, false)} className="h-10 gap-1.5 rounded-xl">
                         <X size={15} /> {ui("Anga", "Cancel")}

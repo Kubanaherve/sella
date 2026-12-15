@@ -11,6 +11,7 @@ import { formatCurrency } from "@/lib/kinyarwanda";
 import { toast } from "sonner";
 import { userErrorMessage } from "@/lib/userError";
 import { ui } from "@/lib/uiLang";
+import { CheckCircle2 } from "lucide-react";
 
 export default function SyncConflictsPage() {
   const { profile } = useAuth();
@@ -82,23 +83,32 @@ export default function SyncConflictsPage() {
   return (
     <div className="sella-page">
       <PageHeader
-        title="Ibikeneye isuzuma"
-        subtitle="Ibyabaye conflict ntibisibwa. Owner ashobora kongera kubohereza cyangwa gufunga."
+        title={ui("Igurisha ritegereje", "Pending sales")}
+        subtitle={ui(
+          "Igurisha ritarageze kuri seriveri. Nyir'iduka arishobora kongera kohereza cyangwa kurifunga.",
+          "Sales that did not reach the server. The owner can send them again or close them."
+        )}
       />
       {isCashier && (
         <p className="mx-4 mt-3 text-sm text-rose-700">
-          Cashier Mode ntishobora gukemura izi sales.
+          {ui("Umukozi ntashobora gukemura iri gurisha. Saba nyir'iduka.", "Cashiers cannot resolve these sales. Ask the owner.")}
         </p>
       )}
       {rows.length === 0 ? (
-        <p className="mx-4 mt-6 text-sm text-slate-500">{ui("Nta sale itegeye isuzuma.", "No sales are waiting for review.")}</p>
+        <div className="mx-4 mt-6 flex flex-col items-center gap-2 rounded-2xl border border-border bg-card px-6 py-10 text-center">
+          <CheckCircle2 size={28} className="text-emerald-600" aria-hidden />
+          <p className="font-semibold text-foreground">{ui("Nta gurisha ritegereje", "No pending sales")}</p>
+          <p className="max-w-xs text-sm text-muted-foreground">
+            {ui("Igurisha ryose ryageze kuri seriveri.", "Every sale has reached the server.")}
+          </p>
+        </div>
       ) : (
         <ul className="mx-4 mt-3 space-y-3 pb-8">
           {rows.map((row) => {
             const view = describeConflict(row);
             return (
               <li key={row.id} className="rounded-2xl border border-slate-200 bg-white p-3 text-sm">
-                <p className="font-semibold">{view.clientName || "Walk-in"}</p>
+                <p className="font-semibold">{view.clientName || ui("Umukiriya wanyuze", "Walk-in customer")}</p>
                 <p className="text-slate-500">{view.phone || "—"}</p>
                 <p className="mt-1 font-bold">{formatCurrency(view.amount)}</p>
                 <p className="text-xs text-slate-500">

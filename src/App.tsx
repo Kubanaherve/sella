@@ -17,6 +17,7 @@ import { DesktopSplash } from "./components/DesktopSplash";
 import { isDesktopApp, isNativeApp } from "./lib/platform";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { ConfigGate } from "./components/ConfigGate";
+import { NativeOAuthBridge } from "./components/auth/NativeOAuthBridge";
 import { Analytics } from "./components/marketing/Analytics";
 import { Capacitor } from "@capacitor/core";
 
@@ -37,6 +38,12 @@ const SignupPage = lazy(() => import("./pages/Signup"));
 const SettingsPage = lazy(() => import("./pages/Settings"));
 const EbmPage = lazy(() => import("./pages/Ebm"));
 const AddDebtPage = lazy(() => import("./pages/AddDebt"));
+const OAuthCallbackPage = lazy(() => import("./pages/OAuthCallback"));
+const PosLayout = lazy(() => import("./pages/pos/PosLayout"));
+const PosBillingScreen = lazy(() => import("./pages/pos/BillingScreen"));
+const PosCartScreen = lazy(() => import("./pages/pos/CartScreen"));
+const PosHeldBills = lazy(() => import("./pages/pos/HeldBills"));
+const PosReceiptScreen = lazy(() => import("./pages/pos/ReceiptScreen"));
 const DebtsPage = lazy(() => import("./pages/Debts"));
 const SalesPage = lazy(() => import("./pages/Sales"));
 const InventoryPage = lazy(() => import("./pages/Inventory"));
@@ -164,6 +171,7 @@ const App = () => {
         <AccountStatusProvider>
         <BrowserRouter>
           <Analytics />
+          <NativeOAuthBridge />
           <SubscriptionGuard>
             {!isNativeApp() && !isDesktopApp() && (
               <Suspense fallback={null}>
@@ -185,6 +193,7 @@ const App = () => {
                 <Route path="/app" element={<AuthPage />} />
                 <Route path="/login" element={<LoginPage />} />
                 <Route path="/signup" element={<SignupPage />} />
+                <Route path="/auth/callback" element={<OAuthCallbackPage />} />
                 <Route path="/settings" element={<SettingsPage />} />
                 <Route path="/billing" element={<BillingPage />} />
                 <Route path="/subscribe" element={<ErrorBoundary label="subscribe"><SubscribePage /></ErrorBoundary>} />
@@ -216,6 +225,13 @@ const App = () => {
                   <Route path="/inbox" element={<InboxPage />} />
                   <Route path="/add-debt" element={<ErrorBoundary label="sale"><AddDebtPage /></ErrorBoundary>} />
                   <Route path="/new-sale" element={<ErrorBoundary label="sale"><AddDebtPage /></ErrorBoundary>} />
+                  <Route path="/pos" element={<ErrorBoundary label="pos"><PosLayout /></ErrorBoundary>}>
+                    <Route index element={<PosBillingScreen />} />
+                    <Route path="bill" element={<PosBillingScreen />} />
+                    <Route path="cart" element={<PosCartScreen />} />
+                    <Route path="held" element={<PosHeldBills />} />
+                    <Route path="receipt/:id" element={<PosReceiptScreen />} />
+                  </Route>
                   <Route path="/receipt-settings" element={<ReceiptSettingsPage />} />
                   <Route path="/account" element={<AccountPage />} />
                   <Route path="/kitchen" element={<ProFeatureGate feature="Kitchen & recipes"><ErrorBoundary label="kitchen"><KitchenPage /></ErrorBoundary></ProFeatureGate>} />

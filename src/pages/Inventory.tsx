@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { labels, formatCurrency } from "@/lib/kinyarwanda";
 import {
   addInventoryItem,
@@ -146,6 +146,15 @@ const InventoryPage: React.FC = () => {
   const filtersActive = Boolean(searchQuery.trim()) || status !== "all" || category !== "all";
 
   const openNew = () => setSheet("new");
+  // /inventory?add=1 (dashboard "Add product") opens the new-product form once.
+  const [params, setParams] = useSearchParams();
+  useEffect(() => {
+    if (params.get("add") === "1") {
+      if (canWrite) setSheet("new");
+      params.delete("add");
+      setParams(params, { replace: true });
+    }
+  }, [params, setParams, canWrite]);
   const openItem = (item: InventoryItem) => setSheet(item.id);
   const closeSheet = useCallback(() => setSheet(null), []);
   const toggleStatus = (next: StatusFilter) => setStatus((cur) => (cur === next ? "all" : next));

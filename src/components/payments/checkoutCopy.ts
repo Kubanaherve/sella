@@ -29,8 +29,8 @@ export const CHECKOUT_COPY: Record<string, CheckoutCopyEntry> = {
     ar: "شهرياً",
   },
   yearly_tag: {
-    en: "Yearly (-2 mo)",
-    rw: "Ku mwaka (-2 mo)",
+    en: "Yearly (2 months free)",
+    rw: "Ku mwaka (amezi 2 ku buntu)",
     zh: "按年 (立省2个月)",
     ar: "سنوياً (وفر شهرين)",
   },
@@ -71,8 +71,8 @@ export const CHECKOUT_COPY: Record<string, CheckoutCopyEntry> = {
     ar: "يُدفع شهرياً عبر Mobile Money",
   },
   billed_yearly: {
-    en: "10-month price for 12 months (2 mo free)",
-    rw: "Amezi 12 ku giciro cy'amezi 10 (2 y'ubuntu)",
+    en: "12 months for the price of 10 (2 months free)",
+    rw: "Amezi 12 ku giciro cy'amezi 10 (amezi 2 ku buntu)",
     zh: "12个月仅收10个月费用 (免费送2个月)",
     ar: "12 شهراً بسعر 10 أشهر (شهران مجاناً)",
   },

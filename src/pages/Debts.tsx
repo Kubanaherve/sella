@@ -831,7 +831,7 @@ const DebtsPage = () => {
               title={formatCurrency(totalUnpaid)}
               sub={ui(
                 `Abakiriya ${ledger.customers.toLocaleString("en-US")} · amadeni ${ledger.debts.toLocaleString("en-US")}`,
-                `${ledger.customers.toLocaleString("en-US")} customers · ${ledger.debts.toLocaleString("en-US")} debts`
+                `${ledger.customers.toLocaleString("en-US")} ${ledger.customers === 1 ? "customer" : "customers"} · ${ledger.debts.toLocaleString("en-US")} ${ledger.debts === 1 ? "debt" : "debts"}`
               )}
             />
             <StatCard

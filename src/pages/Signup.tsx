@@ -1,3 +1,4 @@
+import { SocialSignInButtons } from "@/components/auth/SocialSignInButtons";
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { Button } from "@/components/ui/button";
@@ -502,6 +503,8 @@ export default function SignupPage() {
               ) : null}
             </form>
           ) : (
+            <>
+            <SocialSignInButtons mode="signup" />
             <form onSubmit={handleDetailsSubmit} className="space-y-4">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="space-y-1.5">
@@ -673,6 +676,7 @@ export default function SignupPage() {
                 )}
               </Button>
             </form>
+            </>
           )}
 
           <div className="pt-2 text-center space-y-3 border-t border-slate-100 dark:border-slate-800">

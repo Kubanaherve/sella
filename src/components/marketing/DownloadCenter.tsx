@@ -116,7 +116,7 @@ const NATIVE: NativeCard[] = [
     requirement: { en: "Requires iOS 15 or later", rw: "Bisaba iOS 15 cyangwa irenga" },
     bullets: [
       { en: "Counter POS with 4-digit staff PINs", rw: "POS ya kontwari na PIN z'abakozi z'imibare 4" },
-      { en: "WhatsApp receipts and AirPrint printing", rw: "Resi kuri WhatsApp no kuprinta na AirPrint" },
+      { en: "WhatsApp receipts and AirPrint printing", rw: "Resi kuri WhatsApp no gucapa ukoresheje AirPrint" },
     ],
   },
   {
@@ -134,7 +134,7 @@ const NATIVE: NativeCard[] = [
     requirement: { en: "Windows 10 and 11, 64-bit", rw: "Windows 10 na 11, 64-bit" },
     bullets: [
       { en: "Bulk stock import from Excel or CSV", rw: "Kwinjiza sitoki nyinshi uvuye muri Excel cyangwa CSV" },
-      { en: "USB barcode scanner and receipt printing", rw: "Scanner ya USB no kuprinta resi" },
+      { en: "USB barcode scanner and receipt printing", rw: "Scanner ya USB no gucapa resi" },
     ],
   },
   {

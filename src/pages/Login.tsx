@@ -1,3 +1,4 @@
+import { SocialSignInButtons } from "@/components/auth/SocialSignInButtons";
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { Button } from "@/components/ui/button";
@@ -247,6 +248,8 @@ export default function LoginPage() {
               )}
             </div>
           )}
+
+          {authMethod === "owner_pin" ? <SocialSignInButtons mode="login" /> : null}
 
           {authMethod === "owner_pin" ? (
             <form onSubmit={handleOwnerPinLogin} className="space-y-4">
