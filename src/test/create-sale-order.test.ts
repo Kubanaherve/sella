@@ -260,7 +260,7 @@ describe("createSaleOrder (local)", () => {
         selling_price: 7000,
         barcode: "600111",
       })
-    ).rejects.toThrow(/Barcode/);
+    ).rejects.toThrow(/Barcode|Barikode/);
 
     await createSaleOrder({
       clientName: "Walk-in",

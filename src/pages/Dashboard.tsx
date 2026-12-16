@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
+import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { labels, formatCurrency } from "@/lib/kinyarwanda";
 import {
   buildDebtAlerts,
@@ -45,6 +45,8 @@ import { listInventory } from "@/db/api";
 import { listShopStaff } from "@/lib/staff";
 import { ui } from "@/lib/uiLang";
 import { PosDashboardPanel } from "@/components/pos/PosDashboardPanel";
+import { SellWizard } from "@/components/sale/SellWizard";
+import { BookUser, ShoppingBasket } from "lucide-react";
 
 interface DashboardStats {
   totalUnpaid: number;
@@ -139,6 +141,16 @@ function formatMoneyParts(amount: number): { main: string; suffix: string } {
 
 const DashboardPage = () => {
   const navigate = useNavigate();
+  // Selling happens in small step cards over this screen. /dashboard?sell=1 (or =credit) opens them.
+  const [sellOpen, setSellOpen] = useState<null | "paid" | "credit">(null);
+  const [sellParams, setSellParams] = useSearchParams();
+  useEffect(() => {
+    const want = sellParams.get("sell");
+    if (!want) return;
+    setSellOpen(want === "credit" ? "credit" : "paid");
+    sellParams.delete("sell");
+    setSellParams(sellParams, { replace: true });
+  }, [sellParams, setSellParams]);
   const { openAccountStatusModal } = useAccountStatus();
   const location = useLocation();
   const {
@@ -477,27 +489,30 @@ const DashboardPage = () => {
                 </div>
               </section>
 
-              {/* Primary action: one tap into the scanning till. The classic sale form stays available. */}
+              {/* Primary action: Sell opens the step cards; Ideni starts them on credit. */}
               {canWrite && (
-                <div className="sella-dash-cta flex flex-col gap-1" style={{ order: 1 }}>
+                <div className="sella-dash-cta grid grid-cols-[1fr_auto] gap-2" style={{ order: 1 }}>
                   <button
                     type="button"
                     onClick={() => {
                       void hapticLight();
-                      navigate("/pos/bill");
+                      setSellOpen("paid");
                     }}
-                    className="sella-btn-confirm w-full"
+                    className="flex h-[52px] items-center justify-center gap-2 rounded-2xl bg-blue-600 text-[15px] font-semibold text-white shadow-lg shadow-blue-600/25 transition active:scale-[0.98]"
                   >
-                    <ScanLine size={20} strokeWidth={2.5} aria-hidden />
-                    {ui("Tangira kwishyuza", "Start billing")}
+                    <ShoppingBasket size={19} aria-hidden />
+                    {ui("Gurisha", "Sell")}
                   </button>
                   <button
                     type="button"
-                    onClick={() => navigate("/new-sale")}
-                    className="mx-auto flex min-h-10 items-center gap-1.5 px-3 text-[13px] font-medium text-muted-foreground hover:text-foreground"
+                    onClick={() => {
+                      void hapticLight();
+                      setSellOpen("credit");
+                    }}
+                    className="flex h-[52px] items-center justify-center gap-1.5 rounded-2xl border border-amber-200 bg-amber-50 px-4 text-[13.5px] font-semibold text-amber-700 transition active:scale-[0.98] dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-300"
                   >
-                    <Plus size={15} aria-hidden />
-                    {ui("Ifishi isanzwe yo kugurisha", "Classic sale form")}
+                    <BookUser size={17} aria-hidden />
+                    {ui("Ideni", "Ideni")}
                   </button>
                 </div>
               )}
@@ -666,6 +681,11 @@ const DashboardPage = () => {
         )}
       </main>
       <BusinessGlanceDialog open={glanceOpen} onOpenChange={setGlanceOpen} showProfit={proAccess} />
+      <SellWizard
+        open={sellOpen !== null}
+        startAsCredit={sellOpen === "credit"}
+        onClose={() => setSellOpen(null)}
+      />
     </div>
   );
 };

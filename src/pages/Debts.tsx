@@ -1,4 +1,5 @@
 import { useEffect, useState, useRef, useCallback } from "react";
+import { confirmAction } from "@/components/ui/confirm-dialog";
 import { visibleEmail } from "@/lib/shopIdentity";
 import { useNavigate } from "react-router-dom";
 import { useAppLanguage } from "@/i18n/useAppLanguage";
@@ -749,7 +750,16 @@ const DebtsPage = () => {
         });
         return;
       }
-      if (!confirm(`${labels.confirmDelete} ${customer.name}?`)) return;
+      const ok = await confirmAction({
+        tone: "danger",
+        title: ui(`Gusiba ideni rya ${customer.name}?`, `Delete ${customer.name}'s debt?`),
+        description: ui(
+          "Ideni n'ibyishyuwe kuri ryo bizasibwa. Uzasabwa PIN y'umuyobozi.",
+          "The debt and its payments will be deleted. You will be asked for the owner PIN."
+        ),
+        confirmLabel: ui("Komeza", "Continue"),
+      });
+      if (!ok) return;
       const pin = await askOwnerPin("PIN y'umuyobozi kugira ngo usibe iri deni");
       if (!pin) return;
       await requestDebtDelete({
@@ -799,7 +809,7 @@ const DebtsPage = () => {
             </Button>
             )}
             <Button
-              onClick={() => navigate("/new-sale")}
+              onClick={() => navigate("/dashboard?sell=credit")}
               size="sm"
               className="btn-navy h-11 min-w-0 px-3 text-sm rounded-xl max-w-[9.5rem]"
               aria-label={ui("Ongeraho ideni", "Add debt")}
@@ -870,7 +880,7 @@ const DebtsPage = () => {
             title={labels.noDebts}
             description={ui("Iyo ugurishije ku ideni, rigaragara hano.", "Sales on credit show up here.")}
             actionLabel={labels.newSale}
-            onAction={() => navigate("/new-sale")}
+            onAction={() => navigate("/dashboard?sell=credit")}
           />
         ) : (
           <div className="sella-card-grid space-y-2">
@@ -1017,7 +1027,7 @@ const DebtsPage = () => {
                   </p>
                 )}
                 <p className="text-xs text-muted-foreground pt-1">
-                  {ui("Ishura kuri shop", "Pay to the shop")}: <span className="font-semibold text-foreground">{payPhone}</span>
+                  {ui("Ishyura ku iduka", "Pay to the shop")}: <span className="font-semibold text-foreground">{payPhone}</span>
                 </p>
               </div>
 

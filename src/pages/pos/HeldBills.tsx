@@ -1,5 +1,7 @@
 /** Saved (held) bills on this device: resume one into the till or discard it. */
 import { useCallback, useEffect, useState } from "react";
+import { notify } from "@/lib/notify";
+import { confirmAction } from "@/components/ui/confirm-dialog";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { ArrowLeft, Bookmark, Loader2, Play, Trash2 } from "lucide-react";
@@ -32,7 +34,7 @@ export default function HeldBills() {
       await resume(id);
       navigate("/pos/cart", { replace: true });
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : String(e));
+      notify.fromError(e, ui("Fagitire zabitswe ntizabonetse", "Could not load saved bills"));
     } finally {
       setBusy(null);
     }
@@ -40,7 +42,13 @@ export default function HeldBills() {
 
   const doDiscard = async (b: PosBill) => {
     if (!ownerKey) return;
-    if (!window.confirm(ui("Gusiba iyi fagitire yabitswe?", `Delete the saved bill "${b.held_label || "Bill"}"? It was never charged.`))) return;
+    const ok = await confirmAction({
+      tone: "danger",
+      title: ui("Gusiba iyi fagitire yabitswe?", `Delete the saved bill "${b.held_label || "Bill"}"?`),
+      description: ui("Ntiyigeze yishyurwa, kandi sitoki ntizahinduka.", "It was never charged, and stock is not affected."),
+      confirmLabel: ui("Siba", "Delete"),
+    });
+    if (!ok) return;
     await discardHeld(ownerKey, b.id);
     await load();
   };

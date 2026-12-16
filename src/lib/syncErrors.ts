@@ -35,6 +35,12 @@ export function syncFailureDisposition(
   if (operation === "record_payment" && isPermanentReferenceConflict(message)) {
     return "conflict";
   }
+  if (operation === "adjust_stock" && isPermanentStockFailure(message)) {
+    return "conflict";
+  }
+  if (operation === "create_inventory_item" && /duplicate key|inventory_items_user_(barcode|sku)/i.test(message)) {
+    return "conflict";
+  }
   return "retry";
 }
 

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { confirmAction } from "@/components/ui/confirm-dialog";
 import { ChefHat, Plus, RefreshCw, Trash2, UtensilsCrossed, X } from "lucide-react";
 import { Link } from "react-router-dom";
 import { listInventory } from "@/db/api";
@@ -125,7 +126,13 @@ export default function KitchenPage() {
 
   const remove = async (recipe: Recipe) => {
     if (!canWrite) return;
-    if (!confirm(ui(`Gusiba ibisobanuro bya ${recipe.dishName}?`, `Delete the recipe for ${recipe.dishName}?`))) return;
+    const ok = await confirmAction({
+      tone: "danger",
+      title: ui(`Gusiba ibisobanuro bya ${recipe.dishName}?`, `Delete the recipe for ${recipe.dishName}?`),
+      description: ui("Ibikoresho byo mu bubiko ntibizahinduka.", "Your kitchen stock is not changed."),
+      confirmLabel: ui("Siba", "Delete"),
+    });
+    if (!ok) return;
     await saveRecipes(recipes.filter((r) => r.id !== recipe.id));
   };
 

@@ -64,7 +64,7 @@ export function PosDashboardPanel({ canWrite, isCashier }: { canWrite: boolean; 
   };
 
   const actions = [
-    { label: ui("Fagitire nshya", "Create bill"), icon: ScanLine, to: "/pos/bill", show: canWrite },
+    { label: ui("Sikana barcode", "Barcode till"), icon: ScanLine, to: "/pos/bill", show: canWrite },
     { label: ui("Ongeraho igicuruzwa", "Add product"), icon: PackagePlus, to: "/inventory?add=1", show: canWrite && !isCashier },
     { label: ui("Sitoki", "Stock"), icon: Boxes, to: "/inventory", show: true },
     { label: ui("Raporo", "Reports"), icon: BarChart3, to: "/sales", show: !isCashier },
@@ -121,7 +121,17 @@ export function PosDashboardPanel({ canWrite, isCashier }: { canWrite: boolean; 
               ].map(([k, v]) => (
                 <div key={k} className="rounded-xl bg-muted/60 px-2 py-2">
                   <dt className="text-[11px] text-muted-foreground">{k}</dt>
-                  <dd className="truncate text-sm font-semibold tabular-nums">{v}</dd>
+                  {/* Money keeps its full figure: a small currency label instead of cutting it off. */}
+                  <dd className="whitespace-nowrap text-[13px] font-semibold tabular-nums sm:text-sm">
+                    {v.endsWith(" FRW") ? (
+                      <>
+                        {v.slice(0, -4)}
+                        <span className="ml-0.5 text-[9.5px] font-medium text-muted-foreground">FRW</span>
+                      </>
+                    ) : (
+                      v
+                    )}
+                  </dd>
                 </div>
               ))}
             </dl>

@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo } from "react";
+import { confirmAction } from "@/components/ui/confirm-dialog";
 import { UserPlus, Phone, User, Trash2, Plus, X, Search } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
 import { EmptyState } from "@/components/EmptyState";
@@ -112,12 +113,14 @@ const ClientsPage = () => {
         if (cleanPhone && phoneKey(cleanPhone) !== phoneKey(existingClient.phone)) {
           if (
             existingClient.phone &&
-            !window.confirm(
-              ui(
-                `${existingClient.name} asanzwe afite ${existingClient.phone}. Gusimbuza ${cleanPhone}?`,
-                `${existingClient.name} already has ${existingClient.phone}. Replace it with ${cleanPhone}?`
-              )
-            )
+            !(await confirmAction({
+              title: ui("Gusimbuza nimero ya telefone?", "Replace the phone number?"),
+              description: ui(
+                `${existingClient.name} asanzwe afite ${existingClient.phone}. Izasimburwa na ${cleanPhone}.`,
+                `${existingClient.name} already has ${existingClient.phone}. It will be replaced with ${cleanPhone}.`
+              ),
+              confirmLabel: ui("Simbuza", "Replace"),
+            }))
           ) {
             return;
           }
@@ -148,7 +151,13 @@ const ClientsPage = () => {
       toast.error(ui("Ifatabuguzi ryarangiye. Ishyura kugira ngo usibe.", "Your plan has ended. Pay to delete."));
       return;
     }
-    if (!window.confirm(ui(`Gusiba ${client.name}?`, `Delete ${client.name}?`))) return;
+    const ok = await confirmAction({
+      tone: "danger",
+      title: ui(`Gusiba ${client.name}?`, `Delete ${client.name}?`),
+      description: ui("Umukiriya azavanwa ku rutonde rw'abakiriya.", "The customer will be removed from your customer list."),
+      confirmLabel: ui("Siba", "Delete"),
+    });
+    if (!ok) return;
     const clientId = client.id;
     try {
       await deleteClient(clientId);

@@ -1,8 +1,9 @@
 import { lazy, Suspense, useCallback, useEffect, useState, type ReactNode } from "react";
 import { Toaster as Sonner } from "@/components/ui/sonner";
+import { ConfirmHost } from "@/components/ui/confirm-dialog";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { AuthProvider, useAuth } from "./contexts/AuthContext";
 import { AccountStatusProvider } from "./contexts/AccountStatusContext";
 import { ThemeProvider } from "./contexts/ThemeContext";
@@ -18,6 +19,7 @@ import { isDesktopApp, isNativeApp } from "./lib/platform";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { ConfigGate } from "./components/ConfigGate";
 import { NativeOAuthBridge } from "./components/auth/NativeOAuthBridge";
+import { NativeBackButton } from "./components/NativeBackButton";
 import { Analytics } from "./components/marketing/Analytics";
 import { Capacitor } from "@capacitor/core";
 
@@ -56,6 +58,7 @@ const ForgotPasswordPage = lazy(() => import("./pages/ForgotPassword"));
 const ResetPasswordPage = lazy(() => import("./pages/ResetPassword"));
 const ImportCustomersPage = lazy(() => import("./pages/ImportCustomers"));
 const ImportInventoryPage = lazy(() => import("./pages/ImportInventory"));
+const ReceiveStockPage = lazy(() => import("./pages/ReceiveStock"));
 const AccountPage = lazy(() => import("./pages/Settings"));
 const SyncConflictsPage = lazy(() => import("./pages/SyncConflicts"));
 const AdminPaymentsPage = lazy(() => import("./pages/AdminPayments"));
@@ -94,7 +97,12 @@ const queryClient = new QueryClient();
 const SPLASH_KEY = "sella_splash_seen_v10_launch";
 
 function ThemedToasts() {
-  return <Sonner richColors />;
+  return (
+    <>
+      <Sonner />
+      <ConfirmHost />
+    </>
+  );
 }
 
 function DesktopBoot({ children }: { children: ReactNode }) {
@@ -172,6 +180,7 @@ const App = () => {
         <BrowserRouter>
           <Analytics />
           <NativeOAuthBridge />
+          <NativeBackButton />
           <SubscriptionGuard>
             {!isNativeApp() && !isDesktopApp() && (
               <Suspense fallback={null}>
@@ -219,12 +228,14 @@ const App = () => {
                   <Route path="/debts" element={<ErrorBoundary label="debts"><DebtsPage /></ErrorBoundary>} />
                   <Route path="/sales" element={<ErrorBoundary label="sales"><SalesPage /></ErrorBoundary>} />
                   <Route path="/inventory" element={<ErrorBoundary label="inventory"><InventoryPage /></ErrorBoundary>} />
+                  <Route path="/inventory/receive" element={<ErrorBoundary label="receive-stock"><ReceiveStockPage /></ErrorBoundary>} />
                   <Route path="/more" element={<MorePage />} />
                   <Route path="/assistant" element={<ProFeatureGate feature="Ask the Shop"><AssistantPage /></ProFeatureGate>} />
                   <Route path="/clients" element={<ClientsPage />} />
                   <Route path="/inbox" element={<InboxPage />} />
-                  <Route path="/add-debt" element={<ErrorBoundary label="sale"><AddDebtPage /></ErrorBoundary>} />
-                  <Route path="/new-sale" element={<ErrorBoundary label="sale"><AddDebtPage /></ErrorBoundary>} />
+                  <Route path="/add-debt" element={<Navigate to="/dashboard?sell=credit" replace />} />
+                  <Route path="/new-sale" element={<Navigate to="/dashboard?sell=1" replace />} />
+                  <Route path="/sale-form" element={<ErrorBoundary label="sale"><AddDebtPage /></ErrorBoundary>} />
                   <Route path="/pos" element={<ErrorBoundary label="pos"><PosLayout /></ErrorBoundary>}>
                     <Route index element={<PosBillingScreen />} />
                     <Route path="bill" element={<PosBillingScreen />} />

@@ -5,6 +5,7 @@
  * printer; without one the PDF goes to the system print / share sheet.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { notify } from "@/lib/notify";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { toast } from "sonner";
 import QRCode from "qrcode";
@@ -160,7 +161,7 @@ export default function ReceiptScreen() {
       });
       if (r === "downloaded") toast.success(ui("PDF yamanuwe", "PDF downloaded"));
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : String(e));
+      notify.fromError(e, ui("Resi ntiyakunze", "Could not finish the receipt"));
     } finally {
       setBusy(null);
     }

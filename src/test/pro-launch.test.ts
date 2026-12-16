@@ -304,9 +304,11 @@ describe("RRA EBM 2.1 quick-copy helper", () => {
     payments: [{ method: "cash", amount: 3000 }],
   } as unknown as ReceiptData;
 
-  it("is off by default and maps the three modes", () => {
+  it("signs every sale by default, keeps the owner's 'only when asked' choice, and maps the modes", () => {
     expect(sanitizeEbmPrefs(undefined).mode).toBe("always");
-    expect(sanitizeEbmPrefs({ mode: "off" }).mode).toBe("always");
+    expect(sanitizeEbmPrefs({ mode: "always" }).mode).toBe("always");
+    expect(sanitizeEbmPrefs({ mode: "ask" }).mode).toBe("ask");
+    expect(sanitizeEbmPrefs({ mode: "off" }).mode).toBe("ask");
     expect(ebmShouldOffer("off")).toBe("hidden");
     expect(ebmShouldOffer("ask")).toBe("prompt");
     expect(ebmShouldOffer("always")).toBe("card");

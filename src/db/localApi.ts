@@ -1,4 +1,5 @@
 import { isWalkInClient } from "@/lib/kinyarwanda";
+import { ui } from "@/lib/uiLang";
 import { db, newId, nowIso } from "./localDb";
 import { buildBusinessSummary, type BusinessSummary } from "@/lib/businessSummary";
 import { buildClosingShift, type ClosingShift } from "@/lib/closingShift";
@@ -44,6 +45,7 @@ import {
 } from "@/lib/money";
 import { calendarDateKeyInKigali, isWithinLastDaysKigali, resolveSoldAt } from "@/lib/dates";
 import { buildLedgerDailyReports, netSalesVolume } from "@/lib/reporting";
+import { barcodeKey, DuplicateBarcodeError } from "@/lib/barcode";
 
 const SESSION_KEY = "sella_session_profile_id";
 
@@ -87,30 +89,30 @@ export async function signupLocal(input: {
   businessCategory?: string | null;
 }): Promise<{ profile: Profile } | { error: string }> {
   const phone_normalized = normalizePhoneE164(input.phone);
-  if (!phone_normalized) return { error: "Numero ntiyemewe" };
+  if (!phone_normalized) return { error: ui("Numero ntiyemewe", "Invalid phone number") };
   if (!/^\d{4}$/.test(input.pin)) {
-    return { error: "PIN igomba kuba imibare 4" };
+    return { error: ui("PIN igomba kuba imibare 4", "PIN must be 4 digits") };
   }
   const businessName = input.businessName.trim();
-  if (businessName.length < 2) return { error: "Andika izina ry'ubucuruzi" };
+  if (businessName.length < 2) return { error: ui("Andika izina ry'ubucuruzi", "Enter the shop name") };
   // Email is optional: owners sign up with their phone.
   const email = normalizeEmail(input.email ?? "");
-  if (email && !email.includes("@")) return { error: "Andika email neza" };
+  if (email && !email.includes("@")) return { error: ui("Andika email neza", "Enter a valid email") };
 
   if (!(await isShopNameAvailableLocal(businessName))) {
-    return { error: "Iri zina ryarafashwe — hitamo irindi" };
+    return { error: ui("Iri zina ryarafashwe — hitamo irindi", "This shop name is taken — choose another") };
   }
 
   const existing = await db.profiles
     .where("phone_normalized")
     .equals(phone_normalized)
     .first();
-  if (existing) return { error: "Iyi numero isanzwe ikoreshwa" };
+  if (existing) return { error: ui("Iyi numero isanzwe ikoreshwa", "This phone number is already registered") };
 
   const emailTaken = email
     ? await db.profiles.where("email_normalized").equals(email).first()
     : undefined;
-  if (emailTaken) return { error: "Iyi email isanzwe ikoreshwa" };
+  if (emailTaken) return { error: ui("Iyi email isanzwe ikoreshwa", "This email is already registered") };
 
   let shop_code = generateLocalShopCode();
   while (await db.profiles.where("shop_code").equals(shop_code).first()) {
@@ -147,14 +149,14 @@ export async function loginLocal(input: {
     .where("phone_normalized")
     .equals(phone_normalized)
     .first();
-  if (!profile) return { error: "Numero cyangwa PIN sibyo" };
+  if (!profile) return { error: ui("Numero cyangwa PIN sibyo", "Wrong phone number or PIN") };
   let ok: boolean;
   try {
     ok = await guardedPinCheck(`login:${phone_normalized}`, () => verifyPin(input.pin, profile.pin_hash));
   } catch (err) {
-    return { error: err instanceof Error ? err.message : "Numero cyangwa PIN sibyo" };
+    return { error: err instanceof Error ? err.message : ui("Numero cyangwa PIN sibyo", "Wrong phone number or PIN") };
   }
-  if (!ok) return { error: "Numero cyangwa PIN sibyo" };
+  if (!ok) return { error: ui("Numero cyangwa PIN sibyo", "Wrong phone number or PIN") };
   await upgradeProfilePinHash(profile.id, input.pin, profile.pin_hash);
   await setSession(profile.id);
   return { profile };
@@ -990,7 +992,7 @@ async function assertUniqueInventoryCodes(
   exceptId?: string
 ) {
   const sku = input.sku?.trim().toLowerCase() || "";
-  const barcode = input.barcode?.trim().toLowerCase() || "";
+  const barcode = barcodeKey(input.barcode) || "";
   if (!sku && !barcode) return;
   const all = await db.inventory_items
     .filter((i) => ownedByProfile(i, profileId))
@@ -1000,8 +1002,8 @@ async function assertUniqueInventoryCodes(
     if (sku && (item.sku || "").trim().toLowerCase() === sku) {
       throw new Error(`SKU ${input.sku} is already used by ${item.item_name}`);
     }
-    if (barcode && (item.barcode || "").trim().toLowerCase() === barcode) {
-      throw new Error(`Barcode ${input.barcode} is already used by ${item.item_name}`);
+    if (barcode && barcodeKey(item.barcode) === barcode) {
+      throw new DuplicateBarcodeError(String(input.barcode).trim(), item.id, item.item_name);
     }
   }
 }
@@ -1045,6 +1047,7 @@ export async function addInventoryItem(
     image_url: input.image_url ?? null,
     sku: input.sku?.trim() || null,
     barcode: input.barcode?.trim() || null,
+    barcode_format: input.barcode?.trim() ? input.barcode_format ?? "manual" : null,
     unit: input.unit ?? "pcs",
     brand: input.brand ?? null,
     supplier: input.supplier ?? null,
@@ -1123,9 +1126,8 @@ export async function findInventoryMatch(opts: {
     if (bySku) return bySku;
   }
   if (barcode) {
-    const byBar = all.find(
-      (i) => (i.barcode || "").trim().toLowerCase() === barcode
-    );
+    const key = barcodeKey(barcode);
+    const byBar = all.find((i) => barcodeKey(i.barcode) === key);
     if (byBar) return byBar;
   }
   if (name) {
@@ -1689,4 +1691,109 @@ export async function listMarketplaceStores(
       ...p,
       product_count: countMap.get(p.id) || 0,
     }));
+}
+
+// ── Stock receiving, counts and history (device-only mode) ─────────────────
+
+/** Same rules as the adjust_stock RPC: integer, never below zero, idempotent by client_ref. */
+export async function adjustStock(
+  input: import("./types").StockAdjustInput
+): Promise<import("./types").StockAdjustResult> {
+  const profileId = await requireProfileId();
+  const ref = input.client_ref.trim();
+  if (ref.length < 8 || ref.length > 100) throw new Error("invalid client_ref");
+  const qty = Number(input.quantity);
+  if (!Number.isInteger(qty) || Math.abs(qty) > 1_000_000) throw new Error("Umubare ntukwiye");
+  if ((input.mode === "add" && qty === 0) || (input.mode === "set" && qty < 0)) throw new Error("Umubare ntukwiye");
+  const cost = input.unit_cost == null ? null : Number(input.unit_cost);
+  if (cost != null && (!Number.isFinite(cost) || cost < 0)) throw new Error("Igiciro ntikwiye");
+
+  return db.transaction("rw", db.inventory_items, db.inventory_movements, async () => {
+    const prev = await db.inventory_movements.where("[profile_id+client_ref]").equals([profileId, ref]).first();
+    if (prev) return { item_id: prev.item_id ?? input.item_id, quantity: prev.qty_after, delta: prev.delta, queued: false };
+    const inv = await db.inventory_items.get(input.item_id);
+    if (!inv || !ownedByProfile(inv, profileId)) throw new Error("Igicuruzwa ntabwo kibonetse");
+    const before = Math.max(0, Math.trunc(inv.quantity || 0));
+    const after = input.mode === "set" ? qty : before + qty;
+    if (after < 0) throw new Error(`Ububiko ntibuhagije kuri ${inv.item_name} (has ${before}, needs ${-qty})`);
+    const now = nowIso();
+    await db.inventory_items.update(inv.id, {
+      quantity: after,
+      ...(input.reason === "receive" && cost != null ? { cost_price: cost } : {}),
+      updated_at: now,
+    });
+    await db.inventory_movements.add({
+      id: newId(),
+      profile_id: profileId,
+      item_id: inv.id,
+      item_name: inv.item_name,
+      reason: input.reason,
+      delta: after - before,
+      qty_before: before,
+      qty_after: after,
+      unit_cost: cost,
+      note: input.note?.trim().slice(0, 300) || null,
+      client_ref: ref,
+      created_at: now,
+    });
+    return { item_id: inv.id, quantity: after, delta: after - before, queued: false };
+  });
+}
+
+export async function listInventoryMovements(
+  itemId?: string | null,
+  limit = 50
+): Promise<import("./types").InventoryMovement[]> {
+  const profileId = await requireProfileId();
+  const rows = await db.inventory_movements
+    .where("profile_id")
+    .equals(profileId)
+    .filter((m) => !itemId || m.item_id === itemId)
+    .toArray();
+  return rows
+    .sort((a, b) => b.created_at.localeCompare(a.created_at))
+    .slice(0, limit)
+    .map(({ profile_id: _p, client_ref: _c, ...m }) => m);
+}
+
+/** Only an empty shop can become a demo shop; the flag is never cleared. */
+export async function markShopAsDemo(): Promise<void> {
+  const profileId = await requireProfileId();
+  const profile = await db.profiles.get(profileId);
+  if (!profile) throw new Error("shop not found");
+  if (profile.is_demo) return;
+  const used =
+    (await db.inventory_items.where("profile_id").equals(profileId).count()) +
+    (await db.sales.where("profile_id").equals(profileId).count()) +
+    (await db.debts.where("profile_id").equals(profileId).count()) +
+    (await db.clients.where("profile_id").equals(profileId).count());
+  if (used > 0) throw new Error("Only an empty shop can become a demo shop");
+  await db.profiles.update(profileId, { is_demo: true });
+}
+
+/** Wipes this shop's business data — refused unless it is a demo shop. */
+export async function resetDemoShop(): Promise<{ products: number }> {
+  const profileId = await requireProfileId();
+  const profile = await db.profiles.get(profileId);
+  if (!profile?.is_demo) throw new Error("Only a demo shop can be reset");
+  const tables = [
+    db.payments,
+    db.sales,
+    db.debt_items,
+    db.debts,
+    db.clients,
+    db.inventory_movements,
+    db.inventory_items,
+  ] as const;
+  let products = 0;
+  await db.transaction("rw", [...tables], async () => {
+    for (const t of tables) {
+      const n = await (t as import("dexie").Table<{ profile_id?: string }, string>)
+        .where("profile_id")
+        .equals(profileId)
+        .delete();
+      if (t === db.inventory_items) products = n;
+    }
+  });
+  return { products };
 }

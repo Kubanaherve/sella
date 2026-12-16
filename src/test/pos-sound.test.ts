@@ -31,4 +31,14 @@ describe("POS sounds", () => {
     }
     expect(Math.max(...SOUND_NOTES.error.map((n) => n.freq))).toBeLessThan(500);
   });
+
+  it("makes a scan, a repeat scan and an already-counted code sound different", () => {
+    expect(SOUND_NOTES.scan).toHaveLength(1);
+    expect(SOUND_NOTES.scanAgain).toHaveLength(2);
+    expect(SOUND_NOTES.scanAgain[0].freq).toBe(SOUND_NOTES.scan[0].freq);
+    // The warning is low and falling, nothing like the bright scan beep.
+    const [hi, lo] = SOUND_NOTES.duplicate;
+    expect(hi.freq).toBeGreaterThan(lo.freq);
+    expect(hi.freq).toBeLessThan(SOUND_NOTES.scan[0].freq / 2);
+  });
 });

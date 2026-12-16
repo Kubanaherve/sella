@@ -1,4 +1,5 @@
 import { useMemo, useRef, useState } from "react";
+import { confirmAction } from "@/components/ui/confirm-dialog";
 import { useNavigate } from "react-router-dom";
 import { PageHeader } from "@/components/PageHeader";
 import { Button } from "@/components/ui/button";
@@ -127,11 +128,14 @@ export default function ImportInventoryPage() {
   const startImport = async () => {
     if (!canWrite) return;
     if (duplicateMode === "update" && counts.update > 0) {
-      const ok = window.confirm(
-        en
-          ? `Update ${counts.update} existing products? This cannot be undone easily.`
-          : `Hindura ibicuruzwa ${counts.update} bisanzwe? Ntibyagaruka byoroshye.`
-      );
+      const ok = await confirmAction({
+        tone: "warning",
+        title: en ? `Update ${counts.update} existing products?` : `Guhindura ibicuruzwa ${counts.update} bisanzwe?`,
+        description: en
+          ? "Their details will be replaced by the file. This is not easy to undo."
+          : "Amakuru yabyo azasimburwa n'ari muri dosiye. Ntibyoroshye kubisubiza uko byari biri.",
+        confirmLabel: en ? "Update" : "Hindura",
+      });
       if (!ok) return;
     }
     cancelRef.current = false;

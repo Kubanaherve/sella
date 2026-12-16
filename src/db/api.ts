@@ -88,6 +88,18 @@ export async function updateInventoryItem(
 export async function deleteInventoryItem(id: string) {
   return isCloudBackend() ? cloud.deleteInventoryItem(id) : local.deleteInventoryItem(id);
 }
+export async function adjustStock(...args: Parameters<typeof local.adjustStock>) {
+  return isCloudBackend() ? cloud.adjustStock(...args) : local.adjustStock(...args);
+}
+export async function listInventoryMovements(...args: Parameters<typeof local.listInventoryMovements>) {
+  return isCloudBackend() ? cloud.listInventoryMovements(...args) : local.listInventoryMovements(...args);
+}
+export async function markShopAsDemo() {
+  return isCloudBackend() ? cloud.markShopAsDemo() : local.markShopAsDemo();
+}
+export async function resetDemoShop() {
+  return isCloudBackend() ? cloud.resetDemoShop() : local.resetDemoShop();
+}
 export async function findInventoryMatch(
   ...args: Parameters<typeof local.findInventoryMatch>
 ) {

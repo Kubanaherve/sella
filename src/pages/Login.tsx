@@ -188,7 +188,7 @@ export default function LoginPage() {
           <span className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">Sella</span>
         </Link>
         <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
-          {rw ? "Injira muri shop yawe" : "Sign in to your shop"}
+          {rw ? "Injira mu iduka ryawe" : "Sign in to your shop"}
         </h1>
         <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400">
           {authMethod === "owner_pin"

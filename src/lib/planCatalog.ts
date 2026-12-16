@@ -114,7 +114,7 @@ export const PRO_EXTRAS: readonly PlanFeature[] = [
   {
     id: "bulk_import",
     en: "Excel and CSV import for products and customers",
-    rw: "Kwinjiza ibicuruzwa n'abakiliya muri Excel cyangwa CSV",
+    rw: "Kwinjiza ibicuruzwa n'abakiriya muri Excel cyangwa CSV",
   },
   {
     id: "shop_assistant",

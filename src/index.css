@@ -2290,79 +2290,136 @@ html.sella-desktop :focus-visible {
   top: calc(var(--sella-toast-safe-top) + 0.25rem) !important;
 }
 
+/* Notification cards: frosted glass that pops in, a coloured status tile,
+ * a short title and one line of help. The page shows softly through them. */
 .sella-glass-toast {
-  background: rgba(255, 255, 255, 0.78) !important;
-  backdrop-filter: blur(16px) saturate(1.2);
-  -webkit-backdrop-filter: blur(16px) saturate(1.2);
-  border: 1px solid rgba(255, 255, 255, 0.55) !important;
+  --toast-tile: linear-gradient(180deg, #64748b, #475569);
+  --toast-glow: rgba(71, 85, 105, 0.28);
+  background: rgba(255, 255, 255, 0.72) !important;
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  backdrop-filter: blur(24px) saturate(180%);
+  border: 1px solid rgba(255, 255, 255, 0.75) !important;
   box-shadow:
-    0 8px 28px rgba(15, 23, 42, 0.12),
-    inset 0 1px 0 rgba(255, 255, 255, 0.65) !important;
-  border-radius: 14px !important;
+    0 0 0 0.5px rgba(15, 23, 42, 0.08),
+    0 1px 0 rgba(255, 255, 255, 0.85) inset,
+    0 20px 44px -20px rgba(15, 23, 42, 0.38),
+    0 4px 12px -6px rgba(15, 23, 42, 0.1) !important;
+  border-radius: 20px !important;
   color: #0f172a !important;
-  padding: 12px 14px !important;
-  gap: 8px !important;
+  padding: 12px 42px 12px 12px !important;
+  gap: 12px !important;
+  align-items: center !important;
+  width: min(92vw, 380px) !important;
   max-width: min(92vw, 380px) !important;
+  font-family: inherit;
+  animation: sella-toast-pop 460ms cubic-bezier(0.2, 0.9, 0.25, 1.15) both;
+  transition: box-shadow 200ms ease !important;
 }
-
-.dark .sella-glass-toast {
-  background: rgba(15, 23, 42, 0.78) !important;
-  border-color: rgba(148, 163, 184, 0.28) !important;
-  box-shadow: 0 10px 32px rgba(0, 0, 0, 0.35) !important;
-  color: #f8fafc !important;
+.sella-glass-toast:has([data-description]) { align-items: flex-start !important; }
+.sella-glass-toast:hover {
+  box-shadow:
+    0 0 0 0.5px rgba(15, 23, 42, 0.1),
+    0 1px 0 rgba(255, 255, 255, 0.85) inset,
+    0 24px 50px -20px rgba(15, 23, 42, 0.45),
+    0 4px 12px -6px rgba(15, 23, 42, 0.12) !important;
 }
-
+@keyframes sella-toast-pop {
+  0% { scale: 0.9; filter: blur(3px); }
+  60% { filter: blur(0); }
+  100% { scale: 1; filter: none; }
+}
+.sella-glass-toast [data-icon] {
+  width: 30px !important;
+  height: 30px !important;
+  margin: 0 !important;
+  flex: none;
+  display: flex !important;
+  /* Sonner pins its icon to the left; keep the sign in the middle of its tile. */
+  align-items: center !important;
+  justify-content: center !important;
+  border-radius: 9px;
+  background: var(--toast-tile);
+  color: #ffffff;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.35) inset, 0 6px 14px -6px var(--toast-glow);
+}
+.sella-glass-toast [data-icon] svg {
+  display: block;
+  width: 16px !important;
+  height: 16px !important;
+  margin: 0 !important;
+}
+.sella-glass-toast [data-content] {
+  gap: 2px !important;
+  min-width: 0;
+}
+.sella-glass-toast:has([data-description]) [data-content] { padding-top: 1px; }
 .sella-glass-toast__title {
   font-size: 0.875rem !important;
   font-weight: 600 !important;
   letter-spacing: -0.01em;
-  line-height: 1.35 !important;
+  line-height: 1.3 !important;
 }
-
 .sella-glass-toast__desc {
   font-size: 0.8125rem !important;
   line-height: 1.4 !important;
-  opacity: 0.85;
+  color: #475569 !important;
+  opacity: 1;
 }
-
-/* Close button sits inside the toast on the right, not on its top-left corner. */
-.sella-glass-toast {
-  padding-inline-end: 2.75rem !important;
+.sella-glass-toast [data-button] {
+  height: 30px !important;
+  padding: 0 13px !important;
+  border-radius: 999px !important;
+  font-size: 0.8125rem !important;
+  font-weight: 600 !important;
+  margin-top: 6px !important;
+  align-self: flex-start;
+  background: #0f172a !important;
+  color: #fff !important;
 }
-
 .sella-glass-toast [data-close-button] {
   inset-inline-start: auto !important;
-  inset-inline-end: 0.5rem !important;
+  inset-inline-end: 7px !important;
   top: 50% !important;
   transform: translateY(-50%) !important;
-  width: 2rem !important;
-  height: 2rem !important;
+  width: 28px !important;
+  height: 28px !important;
   border: 0 !important;
+  border-radius: 999px !important;
   background: transparent !important;
-  color: currentColor !important;
-  opacity: 0.55;
+  color: #94a3b8 !important;
+  opacity: 0.9;
 }
-
+.sella-glass-toast:has([data-description]) [data-close-button] { top: 10px !important; transform: none !important; }
 .sella-glass-toast [data-close-button]:hover,
 .sella-glass-toast [data-close-button]:focus-visible {
   opacity: 1;
+  color: #475569 !important;
+  background: rgba(15, 23, 42, 0.06) !important;
+}
+.sella-glass-toast--success { --toast-tile: linear-gradient(180deg, #34d399, #059669); --toast-glow: rgba(5, 150, 105, 0.5); }
+.sella-glass-toast--error { --toast-tile: linear-gradient(180deg, #fb7185, #e11d48); --toast-glow: rgba(225, 29, 72, 0.45); }
+.sella-glass-toast--warning { --toast-tile: linear-gradient(180deg, #fbbf24, #d97706); --toast-glow: rgba(217, 119, 6, 0.45); }
+.sella-glass-toast--info { --toast-tile: linear-gradient(180deg, #60a5fa, #2563eb); --toast-glow: rgba(37, 99, 235, 0.45); }
+.sella-glass-toast--loading { --toast-tile: linear-gradient(180deg, #60a5fa, #2563eb); --toast-glow: rgba(37, 99, 235, 0.4); }
+
+/* Browsers without the glass blur get a solid card, so the words stay easy to read. */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .sella-glass-toast { background: rgba(255, 255, 255, 0.97) !important; }
+  .dark .sella-glass-toast { background: rgba(17, 24, 39, 0.97) !important; }
 }
 
-.sella-glass-toast--success {
-  border-left: 3px solid #16a34a !important;
+.dark .sella-glass-toast {
+  background: rgba(17, 24, 39, 0.68) !important;
+  border-color: rgba(255, 255, 255, 0.09) !important;
+  color: #f8fafc !important;
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.06) inset,
+    0 24px 50px -20px rgba(0, 0, 0, 0.75) !important;
 }
-
-.sella-glass-toast--error {
-  border-left: 3px solid #dc2626 !important;
-}
-
-.sella-glass-toast--warning {
-  border-left: 3px solid #d97706 !important;
-}
-
-.sella-glass-toast--info {
-  border-left: 3px solid var(--sella-brand) !important;
-}
+.dark .sella-glass-toast__desc { color: #cbd5e1 !important; }
+.dark .sella-glass-toast [data-button] { background: #f8fafc !important; color: #0f172a !important; }
+.dark .sella-glass-toast [data-close-button] { color: #94a3b8 !important; }
+.dark .sella-glass-toast [data-close-button]:hover { background: rgba(255, 255, 255, 0.08) !important; color: #e2e8f0 !important; }
 
 @media (max-width: 767px) {
   .sella-toaster[data-y-position="bottom"] {
@@ -3152,3 +3209,7 @@ html.sella-keyboard-open .sella-center-overlay { padding-bottom: 0.5rem; }
   .sella-scanline { animation: none; top: 50%; }
   .sella-pos-pop { animation: none; }
 }
+
+/* Desktop app: the Sella intro takes the whole window, no side panel. */
+html.sella-desktop .sella-auth-home.si-full { grid-template-columns: 1fr; }
+html.sella-desktop .sella-auth-home.si-full .sella-auth-brand { display: none; }

@@ -1,3 +1,4 @@
+import { ui } from "@/lib/uiLang";
 /**
  * Attempt limit for PINs checked on this device (local shops, offline staff
  * login, leaving Cashier Mode on a local shop): 8 wrong PINs within 15
@@ -111,7 +112,12 @@ export const pinLockout = createPinLockout();
 export class PinLockedError extends Error {
   constructor(public retryAfterMs: number) {
     const minutes = Math.max(1, Math.ceil(retryAfterMs / 60_000));
-    super(`Wagerageje PIN inshuro nyinshi. Ongera ugerageze nyuma y'iminota ${minutes}.`);
+    super(
+      ui(
+        `Wagerageje PIN inshuro nyinshi. Ongera ugerageze nyuma y'iminota ${minutes}.`,
+        `Too many wrong PINs. Try again in ${minutes} minute${minutes === 1 ? "" : "s"}.`
+      )
+    );
     this.name = "PinLockedError";
   }
 }

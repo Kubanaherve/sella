@@ -82,7 +82,7 @@ export function RegisterDemo() {
             <div className="space-y-2 text-[14px]">
               <p className="text-[#4B4B4B]">{t("WEB-011" as CatalogueId)}</p>
               <p className="text-[28px] font-semibold tabular-nums">{francs(owed)}</p>
-              <p className="text-[13px] text-[#4B4B4B]">{played ? "Umukiliya w'igerageza" : t("CLI-012" as CatalogueId)}</p>
+              <p className="text-[13px] text-[#4B4B4B]">{played ? "Umukiriya w'igerageza" : t("CLI-012" as CatalogueId)}</p>
             </div>
           )}
           {view === "stock" && (

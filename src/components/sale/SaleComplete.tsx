@@ -49,9 +49,14 @@ import { WhatsAppIcon, SmsIcon } from "@/components/icons/MessagingIcons";
 type Props = {
   data: ReceiptData;
   onClose: () => void;
+  /**
+   * EBM for this sale. Omitted: follow the shop's EBM setting (every sale, or
+   * only when asked). Given: the choice made at checkout, with the buyer's TIN.
+   */
+  ebm?: { wanted: boolean; tin: string | null };
 };
 
-export function SaleComplete({ data: saleData, onClose }: Props) {
+export function SaleComplete({ data: saleData, onClose, ebm }: Props) {
   useAppLanguage();
   const prefs = useMemo(() => getReceiptPrefs(), []);
   const { active: branding } = useReceiptBranding();
@@ -65,8 +70,8 @@ export function SaleComplete({ data: saleData, onClose }: Props) {
   const wantsReceipt = hadPhone || askReceipt;
   // RRA EBM: with an active device, the VSDC signs the sale before any receipt exists.
   const { prefs: ebmPrefs } = useEbmPrefs();
-  const buyerTin = savedBuyerTin(ebmPrefs, saleData.customerName, saleData.customerPhone) || null;
-  const fiscal = useFiscalSigning(saleData, buyerTin);
+  const buyerTin = ebm ? ebm.tin : savedBuyerTin(ebmPrefs, saleData.customerName, saleData.customerPhone) || null;
+  const fiscal = useFiscalSigning(saleData, buyerTin, ebm ? ebm.wanted : ebmPrefs.mode !== "ask");
   // Pro shops print their own header, footer, and stamp. Normal shops get the standard receipt.
   const data = useMemo<ReceiptData>(
     () => ({ ...saleData, customerPhone: receiptPhone, branding, fiscal: fiscal.fiscal, fiscalQr: fiscal.qr }),
@@ -524,7 +529,8 @@ export function SaleComplete({ data: saleData, onClose }: Props) {
               </Button>
             )}
 
-            {fiscal.required ? null : <EbmCopyCard data={data} />}
+            {/* The EBM 2.1 copy helper shows only when this customer asked for EBM, or on the till. */}
+            {fiscal.required || (ebm && !ebm.wanted) ? null : <EbmCopyCard data={data} />}
 
             <Button type="button" onClick={onClose} className="h-12 w-full rounded-xl text-sm font-semibold">
               {ui("Byarangiye", "Done")}

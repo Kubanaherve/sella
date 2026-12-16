@@ -253,7 +253,7 @@ const labelSource = {
   productsSubtitle: "Hitamo ikintu · shyira umubare",
   close: "Funga",
   cartStepHint: "Hitamo ibicuruzwa · hindura umubare",
-  checkoutStepHint: "Ishura, gabanya, cyangwa siga ideni",
+  checkoutStepHint: "Ishyura, gabanya, cyangwa usige ideni",
   signOut: "Sohoka",
   madeForRwanda: "Sella · yakorewe ubucuruzi mu Rwanda",
 

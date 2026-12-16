@@ -90,7 +90,7 @@ export function debtReminderMessage(
       ].join("\n");
     default:
       return [
-        "Muraho mukiliya mwiza twifuzaga kubibutsa ko mufite mwafashe ibi bintu bikurikira",
+        "Muraho mukiriya mwiza, twifuzaga kubibutsa ko mwafashe ibi bintu bikurikira",
         itemsParen,
         `Amafaranga: ${amount}${due}`,
         "nimubone umwanya murebe PDF twabahaye muze kuyigenderaho mwishyura.",
@@ -210,7 +210,7 @@ export function debtWhatsAppMessage(opts: {
   const l = opts.language || lang();
   const intro = {
     rw: [
-      "Muraho mukiliya mwiza twifuzaga kubibutsa ko mufite mwafashe ibi bintu bikurikira",
+      "Muraho mukiriya mwiza, twifuzaga kubibutsa ko mwafashe ibi bintu bikurikira",
       opts.itemsParen,
       "nimubone umwanya murebe PDF twabahaye muze kuyigenderaho mwishyura.",
       "Turabashimiye cyane!",

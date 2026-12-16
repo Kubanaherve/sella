@@ -1,4 +1,6 @@
 import { useMemo, useState } from "react";
+import { ui } from "@/lib/uiLang";
+import { notify } from "@/lib/notify";
 import { Field } from "@/components/ui/field";
 import { useNavigate } from "react-router-dom";
 import { Upload } from "lucide-react";
@@ -66,7 +68,7 @@ const ImportCustomersPage = () => {
       }
       navigate("/clients");
     } catch (e: unknown) {
-      toast.error(e instanceof Error ? e.message : "Import failed");
+      notify.fromError(e, ui("Kuzana abakiriya ntibyakunze", "Could not import customers"));
     } finally {
       setImporting(false);
     }

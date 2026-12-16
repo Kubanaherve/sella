@@ -30,7 +30,8 @@ import {
 import { calendarDateKeyInKigali, isWithinLastDaysKigali, resolveSoldAt } from "@/lib/dates";
 import { isNetworkFailure } from "@/lib/network";
 import { enqueueOutbox } from "@/db/outbox";
-import { readReadCache, withReadCache, writeReadCache } from "@/db/readCache";
+import { clearReadCache, readReadCache, withReadCache, writeReadCache } from "@/db/readCache";
+import { barcodeKey, barcodeVariants, DuplicateBarcodeError } from "@/lib/barcode";
 import { tenantOwnerId } from "@/lib/tenantContext";
 import { requireOwnerPin } from "@/lib/ownerGate";
 import { deleteDebtViaOwnerRpc } from "@/db/deleteDebtCloud";
@@ -958,7 +959,7 @@ async function assertCloudUniqueCodes(
   if (barcode) {
     const match = await findInventoryMatch({ barcode });
     if (match && match.id !== exceptId) {
-      throw new Error(`Barcode ${barcode} is already used by ${match.item_name}`);
+      throw new DuplicateBarcodeError(barcode, match.id, match.item_name);
     }
   }
 }
@@ -969,7 +970,15 @@ export async function addInventoryItem(
   const itemName = input.item_name.trim();
   if (!itemName) throw new Error("Izina ry'ikintu rirakenewe");
   const quantity = stockQuantity(input.quantity, 0);
-  await assertCloudUniqueCodes(input);
+  if (typeof navigator !== "undefined" && navigator.onLine === false) {
+    return queueInventoryCreate(input, itemName, quantity);
+  }
+  try {
+    await assertCloudUniqueCodes(input);
+  } catch (err) {
+    if (isNetworkFailure(err)) return queueInventoryCreate(input, itemName, quantity);
+    throw err;
+  }
   const { data, error } = await writeWithOptionalColumns<Record<string, unknown>>(
     {
       user_id: await uid(),
@@ -983,6 +992,7 @@ export async function addInventoryItem(
       image_url: input.image_url || null,
       sku: input.sku?.trim() || null,
       barcode: input.barcode?.trim() || null,
+      barcode_format: input.barcode?.trim() ? input.barcode_format ?? "manual" : null,
       unit: input.unit ?? "pcs",
       brand: input.brand || null,
       supplier: input.supplier || null,
@@ -998,8 +1008,178 @@ export async function addInventoryItem(
     },
     (body) => sb().from("inventory_items").insert(body).select("*").single()
   );
-  if (error) fail(error);
+  if (error) {
+    if (isNetworkFailure(error)) return queueInventoryCreate(input, itemName, quantity);
+    if (/inventory_items_user_barcode/i.test(String((error as { message?: string }).message)) && input.barcode) {
+      const match = await findInventoryMatch({ barcode: input.barcode }).catch(() => null);
+      if (match) throw new DuplicateBarcodeError(input.barcode.trim(), match.id, match.item_name);
+    }
+    fail(error);
+  }
   return mapInventoryRow(data as Record<string, unknown>);
+}
+
+/**
+ * No connection: keep the new product on this device, show it in the cached
+ * stock list, and create it on the server (same id) when the queue drains.
+ */
+async function queueInventoryCreate(
+  input: import("./types").InventoryWriteInput,
+  itemName: string,
+  quantity: number
+): Promise<InventoryItem> {
+  const ownerKey = await sessionUserId();
+  const cached = (await readReadCache<InventoryItem[]>(ownerKey, "inventory")) ?? [];
+  const key = barcodeKey(input.barcode);
+  if (key) {
+    const dup = cached.find((i) => barcodeKey(i.barcode) === key);
+    if (dup) throw new DuplicateBarcodeError(String(input.barcode).trim(), dup.id, dup.item_name);
+  }
+  const now = new Date().toISOString();
+  const id = crypto.randomUUID();
+  const row = {
+    id,
+    item_name: itemName,
+    quantity,
+    selling_price: inventoryMoney(input.selling_price, "Igiciro cyo kugurisha"),
+    cost_price: inventoryMoney(input.cost_price, "Igiciro cyo kugura"),
+    notes: input.notes?.trim() || null,
+    category: input.category?.trim() || null,
+    image_url: input.image_url || null,
+    sku: input.sku?.trim() || null,
+    barcode: input.barcode?.trim() || null,
+    barcode_format: input.barcode?.trim() ? input.barcode_format ?? "manual" : null,
+    unit: input.unit ?? "pcs",
+    brand: input.brand || null,
+    supplier: input.supplier || null,
+    min_quantity: input.min_quantity ?? null,
+    variant_label: cleanVariant(input.variant_label),
+    min_order_qty: cleanMinOrder(input.min_order_qty),
+    description: input.description || null,
+    date_bought: input.date_bought || null,
+  };
+  await enqueueOutbox({
+    operation: "create_inventory_item",
+    payload: { item_name: itemName, row },
+    idempotency_key: `inv-create-${id}`,
+    owner_key: ownerKey,
+  });
+  const item: InventoryItem = {
+    ...row,
+    date_bought: row.date_bought || calendarDateKeyInKigali(now),
+    created_at: now,
+    updated_at: now,
+  } as InventoryItem;
+  await writeReadCache(ownerKey, "inventory", [item, ...cached]);
+  return item;
+}
+
+// ── Stock receiving, counts and history ─────────────────────────────────────
+
+export async function adjustStock(
+  input: import("./types").StockAdjustInput
+): Promise<import("./types").StockAdjustResult> {
+  const payload = {
+    client_ref: input.client_ref,
+    item_id: input.item_id,
+    mode: input.mode,
+    quantity: input.quantity,
+    reason: input.reason,
+    unit_cost: input.unit_cost ?? null,
+    note: input.note?.trim() || null,
+  };
+  try {
+    if (typeof navigator !== "undefined" && navigator.onLine === false) throw new Error("offline");
+    const { data, error } = await sb().rpc("adjust_stock", { p_payload: payload });
+    if (error) {
+      if (isNetworkFailure(error)) throw error;
+      if (/could not find the function|schema cache/i.test(error.message || "")) {
+        throw new Error("Server update required: apply migration 20261216100000_barcode_stock_movements.sql");
+      }
+      fail(error);
+    }
+    const res = data as { item_id: string; quantity: number; delta: number };
+    return { item_id: res.item_id, quantity: Number(res.quantity), delta: Number(res.delta), queued: false };
+  } catch (err) {
+    if (!isNetworkFailure(err) && String((err as Error)?.message) !== "offline") throw err;
+    return queueStockAdjust(input, payload);
+  }
+}
+
+async function queueStockAdjust(
+  input: import("./types").StockAdjustInput,
+  payload: Record<string, unknown>
+): Promise<import("./types").StockAdjustResult> {
+  const ownerKey = await sessionUserId();
+  const cached = (await readReadCache<InventoryItem[]>(ownerKey, "inventory")) ?? [];
+  const item = cached.find((i) => i.id === input.item_id);
+  const before = Math.max(0, Math.trunc(item?.quantity ?? 0));
+  const after = input.mode === "set" ? input.quantity : before + input.quantity;
+  if (item && after < 0) {
+    throw new Error(`Ububiko ntibuhagije kuri ${item.item_name} (has ${before}, needs ${-input.quantity})`);
+  }
+  await enqueueOutbox({
+    operation: "adjust_stock",
+    payload: { ...payload, item_name: item?.item_name ?? "", qty_before: before },
+    idempotency_key: input.client_ref,
+    owner_key: ownerKey,
+  });
+  if (item) {
+    await writeReadCache(
+      ownerKey,
+      "inventory",
+      cached.map((i) =>
+        i.id === item.id
+          ? {
+              ...i,
+              quantity: after,
+              ...(input.reason === "receive" && input.unit_cost != null ? { cost_price: input.unit_cost } : {}),
+            }
+          : i
+      )
+    );
+  }
+  return { item_id: input.item_id, quantity: after, delta: after - before, queued: true };
+}
+
+export async function listInventoryMovements(
+  itemId?: string | null,
+  limit = 50
+): Promise<import("./types").InventoryMovement[]> {
+  const owner = await uid();
+  let q = sb()
+    .from("inventory_movements")
+    .select("id,item_id,item_name,reason,delta,qty_before,qty_after,unit_cost,note,created_at")
+    .eq("user_id", owner)
+    .order("created_at", { ascending: false })
+    .limit(limit);
+  if (itemId) q = q.eq("item_id", itemId);
+  const { data, error } = await q;
+  if (error) {
+    // Older server without the history table: show none rather than an error.
+    if (/inventory_movements/i.test(error.message || "") && /exist|schema cache/i.test(error.message || "")) return [];
+    fail(error);
+  }
+  return (data || []).map((r) => ({
+    ...(r as import("./types").InventoryMovement),
+    delta: Number(r.delta),
+    qty_before: Number(r.qty_before),
+    qty_after: Number(r.qty_after),
+    unit_cost: r.unit_cost == null ? null : Number(r.unit_cost),
+  }));
+}
+
+export async function markShopAsDemo(): Promise<void> {
+  const { error } = await sb().rpc("mark_shop_as_demo");
+  if (error) fail(error);
+}
+
+export async function resetDemoShop(): Promise<{ products: number }> {
+  const { data, error } = await sb().rpc("reset_demo_shop");
+  if (error) fail(error);
+  const owner = await sessionUserId().catch(() => "");
+  if (owner) await clearReadCache(owner).catch(() => undefined);
+  return { products: Number((data as { products?: number })?.products ?? 0) };
 }
 
 export async function updateInventoryItem(
@@ -1064,8 +1244,17 @@ export async function findInventoryMatch(opts: {
     if (hit) return hit;
   }
   if (opts.barcode?.trim()) {
-    const hit = await lookup("barcode", opts.barcode);
-    if (hit) return hit;
+    const key = barcodeKey(opts.barcode);
+    for (const variant of barcodeVariants(opts.barcode)) {
+      const { data, error } = await sb()
+        .from("inventory_items")
+        .select("*")
+        .eq("user_id", userId)
+        .ilike("barcode", escapeIlike(variant));
+      if (error) fail(error);
+      const hit = (data || []).find((row) => barcodeKey(String(row.barcode || "")) === key);
+      if (hit) return mapInventoryRow(hit as Record<string, unknown>);
+    }
   }
   if (opts.item_name?.trim()) {
     const hit = await lookup("item_name", opts.item_name);

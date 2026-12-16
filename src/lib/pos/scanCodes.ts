@@ -132,3 +132,30 @@ export class ScanGate {
     this.lastAccepted = null;
   }
 }
+
+/**
+ * Best guess of the symbology for a code that arrived without one (keyboard
+ * scanner or typed). Only GS1 codes with a valid check digit are named; other
+ * codes return null rather than a made-up format.
+ */
+export function guessFormat(code: string): "ean_13" | "upc_a" | "ean_8" | null {
+  if (/^\d{13}$/.test(code) && gtinCheckValid(code)) return "ean_13";
+  if (/^\d{12}$/.test(code) && gtinCheckValid(code)) return "upc_a";
+  if (/^\d{8}$/.test(code) && gtinCheckValid(code)) return "ean_8";
+  return null;
+}
+
+/**
+ * A QR code is only treated as a product code when it looks like one: short,
+ * no spaces, not a link, payment string or contact card. Everything else
+ * (MoMo pay QR, websites, Wi-Fi) is reported as "not a product code".
+ */
+export function isProductQr(value: string): boolean {
+  const v = value.trim();
+  if (!v || v.length > 64) return false;
+  if (/^[a-z][a-z0-9+.-]*:/i.test(v)) return false; // https:, tel:, WIFI:, BEGIN:VCARD …
+  if (/\s/.test(v)) return false;
+  return /^[A-Za-z0-9._\-/+]+$/.test(v);
+}
+
+export type ScanResult = { code: string; format: string | null };

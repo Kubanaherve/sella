@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { notify } from "@/lib/notify";
 import { Bluetooth, Cable, Loader2, Printer, RefreshCw, Unplug } from "lucide-react";
 import { toast } from "sonner";
 import { PosSheet } from "@/components/pos/PosSheet";
@@ -33,7 +34,7 @@ export function PrinterSheet({ open, onClose }: { open: boolean; onClose: () => 
       setPaired(await listPairedClassicPrinters());
     } catch (e) {
       setPaired([]);
-      toast.error(e instanceof Error ? e.message : ui("Bluetooth ntiboneka", "Bluetooth is not available"));
+      notify.fromError(e, ui("Bluetooth ntiboneka", "Bluetooth is not available"));
     } finally {
       setListing(false);
     }
@@ -51,7 +52,7 @@ export function PrinterSheet({ open, onClose }: { open: boolean; onClose: () => 
     try {
       await fn();
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : String(e));
+      notify.fromError(e, ui("Printer ntiyahuye", "Could not connect the printer"));
     }
   };
 

@@ -29,7 +29,7 @@ export interface OutboxItem {
   owner_key: string;
   /** Stable idempotency key sent to server */
   idempotency_key: string;
-  operation: "create_sale_order" | "record_payment" | "generic";
+  operation: "create_sale_order" | "record_payment" | "create_inventory_item" | "adjust_stock" | "generic";
   payload: Record<string, unknown>;
   status: OutboxStatus;
   attempts: number;

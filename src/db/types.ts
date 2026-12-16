@@ -9,6 +9,8 @@ export interface Profile {
   phone_normalized: string;
   display_name: string;
   owner_name?: string | null;
+  /** A demo shop: sample data only; can be reset. Set once, never cleared. */
+  is_demo?: boolean | null;
   business_name?: string | null;
   email?: string | null;
   email_normalized?: string | null;
@@ -98,6 +100,55 @@ export type InventoryUnit =
   | "other"
   | string;
 
+export type BarcodeFormat =
+  | "ean_13"
+  | "ean_8"
+  | "upc_a"
+  | "upc_e"
+  | "code_128"
+  | "code_39"
+  | "itf"
+  | "qr_code"
+  | "manual";
+
+export type StockReason = "receive" | "count" | "damage" | "return" | "correction";
+
+/** One line of a product's stock history (append-only). */
+export interface InventoryMovement {
+  id: string;
+  item_id: string | null;
+  item_name: string;
+  reason: StockReason;
+  delta: number;
+  qty_before: number;
+  qty_after: number;
+  unit_cost: number | null;
+  note: string | null;
+  created_at: string;
+  /** True while it waits in the offline queue. */
+  pending?: boolean;
+}
+
+export type StockAdjustInput = {
+  item_id: string;
+  /** "add": change by quantity (negative for damage). "set": the counted total. */
+  mode: "add" | "set";
+  quantity: number;
+  reason: StockReason;
+  unit_cost?: number | null;
+  note?: string | null;
+  /** Idempotency key; the same key never moves stock twice. */
+  client_ref: string;
+};
+
+export type StockAdjustResult = {
+  item_id: string;
+  quantity: number;
+  delta: number;
+  /** Saved on this device; sent when the connection is back. */
+  queued: boolean;
+};
+
 export interface InventoryItem {
   id: string;
   profile_id?: string;
@@ -111,6 +162,8 @@ export interface InventoryItem {
   image_url?: string | null;
   sku?: string | null;
   barcode?: string | null;
+  /** How the barcode was captured: ean_13, code_128, qr_code … or "manual". */
+  barcode_format?: BarcodeFormat | null;
   unit?: InventoryUnit | null;
   brand?: string | null;
   supplier?: string | null;
@@ -147,6 +200,7 @@ export type InventoryWriteInput = {
   notes?: string | null;
   sku?: string | null;
   barcode?: string | null;
+  barcode_format?: BarcodeFormat | null;
   unit?: InventoryUnit | null;
   brand?: string | null;
   supplier?: string | null;
@@ -179,6 +233,7 @@ export type InventoryUpdatePatch = Partial<
     | "notes"
     | "sku"
     | "barcode"
+    | "barcode_format"
     | "unit"
     | "brand"
     | "supplier"

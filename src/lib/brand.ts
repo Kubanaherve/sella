@@ -4,7 +4,7 @@ export const BRAND = {
   shortName: "Sella",
   legalName: "Sella",
   tagline: "Smarter. Faster. Together.",
-  taglineRw: "Ubucuruzi bwawe — igurisha, stock n'ideni",
+  taglineRw: "Ubucuruzi bwawe — igurisha, sitoki n'ideni",
   /** Legacy product line used in marketing copy outside PDFs */
   taglineProduct: "Sales, stock & credit for your business",
   /** Block letter SVG used on glass PDFs */

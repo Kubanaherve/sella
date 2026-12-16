@@ -26,19 +26,21 @@ import { EASE_OUT, usePointerParallax } from "@/components/landing/motionKit";
  *   so phones download the small file and retina/zoomed views get the sharp one.
  */
 
-export type ScreenKey = "dashboard" | "newSale" | "checkout" | "debts" | "stock" | "sales";
+export type ScreenKey = "dashboard" | "newSale" | "checkout" | "ideniSaved" | "debts" | "stock" | "addProduct" | "sales";
 
 /**
  * Real screens captured from the running app (local data mode, a seeded Kigali
- * shop written through the app's own data layer). Phones: 390×720 at 3×;
+ * shop written through the app's own data layer). Phones: 360×665 at 3×;
  * desktop: 1440×900 at 2×. Re-capture at the same sizes when the UI changes.
  */
 const SCREEN_BASE: Record<ScreenKey, string> = {
   dashboard: "/showcase/dashboard",
   newSale: "/showcase/new-sale",
   checkout: "/showcase/checkout",
+  ideniSaved: "/showcase/ideni-saved",
   debts: "/showcase/debts",
   stock: "/showcase/stock",
+  addProduct: "/showcase/add-product",
   sales: "/showcase/sales",
 };
 
@@ -207,7 +209,7 @@ function CalloutPill({ icon, label, tone, index, className, depth, focus }: { ic
 
 /* ───────────────────────────── Hero showcase ───────────────────────────── */
 
-const HERO_CYCLE: ScreenKey[] = ["dashboard", "newSale", "checkout", "debts"];
+const HERO_CYCLE: ScreenKey[] = ["dashboard", "newSale", "checkout", "ideniSaved"];
 
 type HeroLayer = "laptop" | "phone" | 0 | 1 | 2 | 3;
 
@@ -346,8 +348,8 @@ export function DeviceShowcase({ copy }: { copy: LandingCopy }) {
 
 const WORKFLOW_SCREEN: Record<string, ScreenKey> = {
   pos: "newSale",
-  ideni: "debts",
-  stock: "stock",
+  ideni: "ideniSaved",
+  stock: "addProduct",
 };
 
 /** Stripe-style tab switcher: three live workflows beside a phone. */

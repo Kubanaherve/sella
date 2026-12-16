@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react";
+import { confirmAction } from "@/components/ui/confirm-dialog";
 import { Link } from "react-router-dom";
 import { listMarketplaceOrders, updateMarketplaceOrderStatus } from "@/db/api";
 import type { MarketplaceOrder, MarketplaceOrderStatus } from "@/db/types";
@@ -315,10 +316,18 @@ export default function OrdersPage() {
                         variant="outline"
                         size="sm"
                         disabled={isBusy}
-                        onClick={() => {
-                          if (confirm("Urashaka guhagarika iyi komande?")) {
-                            void handleStatusChange(order.id, "cancelled");
-                          }
+                        onClick={async () => {
+                          const ok = await confirmAction({
+                            tone: "danger",
+                            title: ui("Guhagarika iyi komande?", "Cancel this order?"),
+                            description: ui(
+                              "Umukiriya azabona ko yahagaritswe, kandi ibicuruzwa bisubizwa mu bubiko.",
+                              "The customer will see it as cancelled, and the items go back into stock."
+                            ),
+                            confirmLabel: ui("Hagarika komande", "Cancel order"),
+                            cancelLabel: ui("Oya", "Keep order"),
+                          });
+                          if (ok) void handleStatusChange(order.id, "cancelled");
                         }}
                         className="h-8 text-xs text-destructive border-destructive/30 hover:bg-destructive/10"
                       >

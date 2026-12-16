@@ -5,6 +5,7 @@ import { PageHeader } from "@/components/PageHeader";
 import { useAuth } from "@/contexts/AuthContext";
 import { useCashierMode } from "@/hooks/useCashierMode";
 import { useFiscalStatus } from "@/hooks/useFiscal";
+import { useEbmPrefs } from "@/hooks/useEbmPrefs";
 import { ui } from "@/lib/uiLang";
 import { cn } from "@/lib/utils";
 import { Busy } from "@/components/ebm/ebmShared";
@@ -65,6 +66,8 @@ export default function EbmPage() {
               </p>
             </div>
 
+            {isOwner ? <EbmModeCard /> : null}
+
             <nav className="-mx-4 overflow-x-auto px-4" aria-label={ui("Ibice bya EBM", "EBM sections")}>
               <div className="flex w-max gap-1.5 pb-1">
                 {tabs
@@ -98,6 +101,49 @@ export default function EbmPage() {
         )}
       </div>
     </div>
+  );
+}
+
+/** Owner's choice: sign every sale with RRA, or only when the customer asks for an EBM receipt. */
+function EbmModeCard() {
+  const { prefs, save } = useEbmPrefs();
+  const options = [
+    {
+      key: "always" as const,
+      rw: "Buri gurisha",
+      en: "Every sale",
+      hintRw: "Ku maduka yanditse kuri TVA: buri gurisha risinywa na RRA.",
+      hintEn: "For VAT-registered shops: RRA signs every sale.",
+    },
+    {
+      key: "ask" as const,
+      rw: "Iyo umukiriya ayisabye",
+      en: "Only when the customer asks",
+      hintRw: "Mu kugurisha hagaragara \"EBM?\"; ni ho gusa isinywa.",
+      hintEn: "The sale asks \"EBM?\"; only then is it signed.",
+    },
+  ];
+  return (
+    <section className="rounded-2xl border border-border bg-card p-3.5">
+      <h2 className="text-[13.5px] font-semibold">{ui("Ni ryari fagitire ya EBM itangwa?", "When is an EBM receipt given?")}</h2>
+      <div className="mt-2.5 grid gap-2 sm:grid-cols-2">
+        {options.map((o) => (
+          <button
+            key={o.key}
+            type="button"
+            aria-pressed={prefs.mode === o.key}
+            onClick={() => save({ ...prefs, mode: o.key })}
+            className={cn(
+              "rounded-xl border p-3 text-left transition-colors",
+              prefs.mode === o.key ? "border-primary bg-primary/5" : "border-border hover:bg-muted/50",
+            )}
+          >
+            <span className="block text-[13px] font-semibold">{ui(o.rw, o.en)}</span>
+            <span className="mt-0.5 block text-[12px] text-muted-foreground">{ui(o.hintRw, o.hintEn)}</span>
+          </button>
+        ))}
+      </div>
+    </section>
   );
 }
 

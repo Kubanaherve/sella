@@ -1,4 +1,5 @@
 import { SocialSignInButtons } from "@/components/auth/SocialSignInButtons";
+import { markAcceptedAtSignup } from "@/lib/legalConsent";
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { Button } from "@/components/ui/button";
@@ -44,6 +45,7 @@ export default function SignupPage() {
   // Codes go to WhatsApp first; email is the fallback for owners without WhatsApp.
   const [channel, setChannel] = useState<"whatsapp" | "email">("whatsapp");
   const [businessName, setBusinessName] = useState("");
+  const [termsTicked, setTermsTicked] = useState(false);
   const [businessCategory, setBusinessCategory] = useState("general_merchandise");
   const [ownerName, setOwnerName] = useState("");
   const [phone, setPhone] = useState("");
@@ -88,6 +90,9 @@ export default function SignupPage() {
     if (pin.trim() !== confirmPin.trim()) {
       return rw ? "PIN zombi wanditse ntizihuye" : "PIN confirmation does not match";
     }
+    if (!termsTicked) {
+      return rw ? "Banza wemere Amabwiriza na Politiki y'ibanga" : "Please tick the box to agree to the Terms and Privacy Policy";
+    }
     return null;
   };
 
@@ -126,6 +131,7 @@ export default function SignupPage() {
 
     const cleanPhone = normalizePhoneE164(phone)!;
     const cleanEmail = normalizeEmail(email);
+    markAcceptedAtSignup();
 
     setLoading(true);
     try {
@@ -645,6 +651,23 @@ export default function SignupPage() {
                   </div>
                 </div>
               </div>
+
+              <label htmlFor="signup-terms" className="flex cursor-pointer items-start gap-3 rounded-xl border border-slate-200 p-3 dark:border-slate-700">
+                <input
+                  id="signup-terms"
+                  type="checkbox"
+                  checked={termsTicked}
+                  onChange={(e) => setTermsTicked(e.target.checked)}
+                  className="mt-0.5 h-5 w-5 shrink-0 accent-[hsl(var(--primary))]"
+                />
+                <span className="text-[12.5px] leading-snug text-slate-600 dark:text-slate-300">
+                  {rw ? "Nemera " : "I agree to the "}
+                  <Link to="/terms" className="font-medium text-primary underline">{rw ? "Amabwiriza" : "Terms of Use"}</Link>
+                  {rw ? " na " : " and "}
+                  <Link to="/privacy" className="font-medium text-primary underline">{rw ? "Politiki y'ibanga" : "Privacy Policy"}</Link>
+                  {rw ? " bya Sella." : " of Sella."}
+                </span>
+              </label>
 
               <Button
                 type="submit"

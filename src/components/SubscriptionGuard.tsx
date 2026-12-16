@@ -61,6 +61,7 @@ const APP_PATHS = [
   "/inbox",
   "/add-debt",
   "/new-sale",
+  "/sale-form",
   "/pos",
   "/receipt-settings",
   "/staff",
@@ -114,6 +115,7 @@ export function SubscriptionGuard({ children }: { children: ReactNode }) {
     const mutationPaths = [
       "/add-debt",
       "/new-sale",
+      "/sale-form",
       "/pos",
       "/clients",
       "/inventory",

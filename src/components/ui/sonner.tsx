@@ -1,3 +1,4 @@
+import { Bell, Check, Loader2, TriangleAlert, X } from "lucide-react";
 import { Toaster as Sonner, toast } from "sonner";
 import { useThemeOptional } from "@/contexts/ThemeContext";
 import { isDesktopApp } from "@/lib/platform";
@@ -19,8 +20,15 @@ const Toaster = ({ ...props }: ToasterProps) => {
       className="toaster group sella-toaster"
       position={desktop ? "top-right" : "top-center"}
       gap={10}
-      visibleToasts={4}
+      visibleToasts={3}
       closeButton
+      icons={{
+        success: <Check strokeWidth={3} aria-hidden="true" />,
+        error: <X strokeWidth={3} aria-hidden="true" />,
+        warning: <TriangleAlert strokeWidth={2.4} aria-hidden="true" />,
+        info: <Bell strokeWidth={2.4} aria-hidden="true" />,
+        loading: <Loader2 className="animate-spin" strokeWidth={2.6} aria-hidden="true" />,
+      }}
       toastOptions={{
         classNames: {
           toast:
@@ -35,6 +43,7 @@ const Toaster = ({ ...props }: ToasterProps) => {
           error: "sella-glass-toast--error",
           warning: "sella-glass-toast--warning",
           info: "sella-glass-toast--info",
+          loading: "sella-glass-toast--loading",
         },
       }}
       {...props}

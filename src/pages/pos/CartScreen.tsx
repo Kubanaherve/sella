@@ -5,6 +5,7 @@
  * payment network from here — see the Mobile Money / Card notes below).
  */
 import { useEffect, useMemo, useRef, useState } from "react";
+import { notify } from "@/lib/notify";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { ArrowLeft, Bookmark, CreditCard, HandCoins, Loader2, Minus, Plus, ScanLine, Smartphone, Trash2, Wallet, WifiOff } from "lucide-react";
@@ -474,7 +475,7 @@ export default function CartScreen() {
                   toast.success(ui("Fagitire yabitswe. Ntiyishyuwe.", "Bill saved. Not paid yet."));
                   navigate("/pos/bill");
                 })
-                .catch((e) => toast.error(e instanceof Error ? e.message : String(e)))
+                .catch((e) => notify.fromError(e, ui("Ntibyakunze", "That did not work")))
             }
           >
             {ui("Bika", "Save")} · {formatCurrency(totals.total)}

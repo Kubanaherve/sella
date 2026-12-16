@@ -35,8 +35,9 @@ export function ebmBuyerKey(name: string | null | undefined, phone: string | nul
 
 export function sanitizeEbmPrefs(input: unknown): EbmPrefs {
   const raw = (input && typeof input === "object" ? input : {}) as Record<string, unknown>;
-  // EBM is part of every sale: older "off" / "ask" settings are treated as "always".
-  const mode: EbmMode = "always";
+  // With an active RRA device the owner chooses: sign every sale ("always"),
+  // or only when the customer asks for an EBM receipt ("ask"). Older "off" means "ask".
+  const mode: EbmMode = raw.mode === "always" ? "always" : raw.mode === "ask" || raw.mode === "off" ? "ask" : "always";
   const buyers: EbmPrefs["buyers"] = {};
   const src = raw.buyers && typeof raw.buyers === "object" ? (raw.buyers as Record<string, unknown>) : {};
   for (const [key, value] of Object.entries(src).slice(0, MAX_BUYERS)) {

@@ -1,10 +1,15 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
-import { ChevronDown, ChevronLeft, Minus, Pencil, Plus, Trash2, X } from "lucide-react";
-import type { InventoryItem, InventoryUpdatePatch, InventoryWriteInput } from "@/db/types";
+import { ChevronDown, ChevronLeft, Loader2, Minus, Pencil, Plus, ScanLine, Search, Sparkles, Trash2, X } from "lucide-react";
+import type { BarcodeFormat, InventoryItem, InventoryMovement, InventoryUpdatePatch, InventoryWriteInput } from "@/db/types";
+import { ScanSheet } from "@/components/scan/ScanSheet";
+import { MovementHistory, StockActions, type AdjustFn } from "@/components/inventory/StockActions";
+import { canLookUp, lookUpProduct, type ProductLookup } from "@/services/productLookup";
+import { isDuplicateBarcodeError } from "@/lib/barcode";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { formatCurrency, formatDate } from "@/lib/kinyarwanda";
 import { ui } from "@/lib/uiLang";
+import { confirmAction } from "@/components/ui/confirm-dialog";
 import { notify } from "@/lib/notify";
 import { hapticLight } from "@/lib/haptics";
 import { DEFAULT_MIN_STOCK, pastelForName } from "@/lib/uiTheme";
@@ -53,7 +58,22 @@ export interface ProductModalProps {
   onCreate: (input: InventoryWriteInput) => Promise<void>;
   onUpdate: (id: string, patch: InventoryUpdatePatch) => Promise<void>;
   onDelete: (item: InventoryItem) => void;
+  /** New product opened from a scan: the barcode is already filled in. */
+  prefill?: { barcode: string; barcodeFormat: string | null } | null;
+  /** The other product in this shop that already has this barcode, if any. */
+  findBarcodeOwner?: (code: string, exceptId?: string) => InventoryItem | undefined;
+  /** Open another product (e.g. the one that already owns a barcode). */
+  onOpenProduct?: (id: string) => void;
+  /** Receive / count / damaged / returned. Not passed = no stock actions. */
+  onAdjust?: AdjustFn;
+  loadHistory?: (itemId: string) => Promise<InventoryMovement[]>;
+  /** Open the view with this stock action already started (after a scan). */
+  initialAction?: "receive" | null;
 }
+
+const KNOWN_FORMATS = new Set(["ean_13", "ean_8", "upc_a", "upc_e", "code_128", "code_39", "itf", "qr_code", "manual"]);
+const asFormat = (f: string | null | undefined): BarcodeFormat | null =>
+  f && KNOWN_FORMATS.has(f) ? (f === "upc_e" ? "upc_a" : (f as BarcodeFormat)) : null;
 
 /**
  * Centered glass modal for one product. Opens on a read-only summary of real
@@ -70,11 +90,25 @@ export function ProductModal({
   onCreate,
   onUpdate,
   onDelete,
+  prefill,
+  findBarcodeOwner,
+  onOpenProduct,
+  onAdjust,
+  loadHistory,
+  initialAction,
 }: ProductModalProps) {
   const isNew = item == null;
   const [mode, setMode] = useState<"view" | "edit">(isNew ? "edit" : "view");
   const [direction, setDirection] = useState<"forward" | "back">("forward");
-  const [initial, setInitial] = useState<ProductDraft>(() => (item ? draftFromItem(item) : EMPTY_DRAFT));
+  const [initial, setInitial] = useState<ProductDraft>(() =>
+    item ? draftFromItem(item) : prefill?.barcode ? { ...EMPTY_DRAFT, barcode: prefill.barcode } : EMPTY_DRAFT
+  );
+  const [barcodeFormat, setBarcodeFormat] = useState<BarcodeFormat | null>(() =>
+    item ? asFormat(item.barcode_format) : asFormat(prefill?.barcodeFormat ?? null)
+  );
+  const [scanning, setScanning] = useState(false);
+  const [lookup, setLookup] = useState<{ state: "idle" | "busy" | "found" | "none"; data?: ProductLookup; filled?: (keyof ProductDraft)[] }>({ state: "idle" });
+  const [imageUrl, setImageUrl] = useState<string | null>(item?.image_url ?? null);
   const [draft, setDraft] = useState<ProductDraft>(initial);
   const [errors, setErrors] = useState<DraftErrors>({});
   const [saving, setSaving] = useState(false);
@@ -85,13 +119,21 @@ export function ProductModal({
   const dirty = mode === "edit" && isDraftDirty(initial, draft);
 
   const confirmDiscard = useCallback(
-    () => !dirty || window.confirm(ui("Guta ibyo wahinduye?", "Discard your changes?")),
+    async () =>
+      !dirty ||
+      (await confirmAction({
+        tone: "warning",
+        title: ui("Guta ibyo wahinduye?", "Discard your changes?"),
+        description: ui("Ibyo wanditse ntibizabikwa.", "What you typed will not be saved."),
+        confirmLabel: ui("Bita", "Discard"),
+        cancelLabel: ui("Komeza wandike", "Keep editing"),
+      })),
     [dirty]
   );
 
-  const requestClose = useCallback(() => {
+  const requestClose = useCallback(async () => {
     if (saving) return;
-    if (!confirmDiscard()) return;
+    if (!(await confirmDiscard())) return;
     onClose();
   }, [saving, confirmDiscard, onClose]);
 
@@ -110,7 +152,7 @@ export function ProductModal({
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         e.preventDefault();
-        requestClose();
+        void requestClose();
       }
     };
     window.addEventListener("keydown", onKey);
@@ -146,18 +188,18 @@ export function ProductModal({
     setInitial(fresh);
     setDraft(fresh);
     setErrors({});
-    setMoreOpen(Boolean(fresh.barcode || fresh.sku || fresh.variant || fresh.brand || fresh.supplier || fresh.minOrder));
+    setMoreOpen(Boolean(fresh.sku || fresh.variant || fresh.brand || fresh.supplier || fresh.minOrder));
     setDirection("forward");
     setMode("edit");
   };
 
-  const backToView = () => {
+  const backToView = async () => {
     if (saving) return;
     if (isNew) {
-      requestClose();
+      void requestClose();
       return;
     }
-    if (!confirmDiscard()) return;
+    if (!(await confirmDiscard())) return;
     setErrors({});
     setDirection("back");
     setMode("view");
@@ -167,6 +209,57 @@ export function ProductModal({
     setDraft((d) => ({ ...d, [field]: value }));
     if (field in errors) setErrors((e) => ({ ...e, [field]: undefined }));
   };
+  const barcodeOwner = draft.barcode.trim() ? findBarcodeOwner?.(draft.barcode.trim(), item?.id) : undefined;
+
+  /** Fill only empty fields from the product database; remember which, so they can be undone. */
+  const runLookup = useCallback(async (code: string) => {
+    if (!canLookUp(code)) return;
+    setLookup({ state: "busy" });
+    const data = await lookUpProduct(code);
+    if (!data) {
+      setLookup({ state: "none" });
+      return;
+    }
+    const filled: (keyof ProductDraft)[] = [];
+    setDraft((d) => {
+      const next = { ...d };
+      if (!d.name.trim()) {
+        next.name = data.name;
+        filled.push("name");
+      }
+      if (!d.brand.trim() && data.brand) {
+        next.brand = data.brand;
+        filled.push("brand");
+      }
+      if (!d.variant.trim() && data.size) {
+        next.variant = data.size;
+        filled.push("variant");
+      }
+      return next;
+    });
+    setImageUrl((cur) => cur ?? data.imageUrl);
+    setLookup({ state: "found", data, filled });
+  }, []);
+
+  // A new product from a scan: look the barcode up once, without blocking anything.
+  const lookedUp = useRef(false);
+  useEffect(() => {
+    if (!isNew || lookedUp.current || !prefill?.barcode) return;
+    lookedUp.current = true;
+    void runLookup(prefill.barcode);
+  }, [isNew, prefill?.barcode, runLookup]);
+
+  const undoLookup = () => {
+    const filled = lookup.filled ?? [];
+    setDraft((d) => {
+      const next = { ...d };
+      for (const f of filled) next[f] = "";
+      return next;
+    });
+    if (lookup.data?.imageUrl && imageUrl === lookup.data.imageUrl) setImageUrl(null);
+    setLookup({ state: "idle" });
+  };
+
   const stepQuantity = (delta: number) => {
     const current = parseWholeQuantity(draft.quantity) ?? 0;
     setField("quantity", String(Math.max(0, current + delta)));
@@ -181,6 +274,13 @@ export function ProductModal({
       return;
     }
     const costHidden = hideCost && !isNew;
+    if (barcodeOwner) {
+      document.getElementById("pm-barcode")?.focus();
+      notify.error(ui("Iyi barikode isanzwe ifite igicuruzwa", "This barcode is already used"), {
+        description: ui(`Ni iya "${barcodeOwner.item_name}". Fungura icyo gicuruzwa cyangwa uhindure barikode.`, `It belongs to "${barcodeOwner.item_name}". Open that product or change the barcode.`),
+      });
+      return;
+    }
     const { errors: errs, values } = validateDraft(draft, !costHidden);
     if (!values) {
       setErrors(errs);
@@ -195,12 +295,21 @@ export function ProductModal({
     if (isNew) {
       setSaving(true);
       try {
-        await onCreate(buildCreateInput(draft, values));
+        await onCreate({
+          ...buildCreateInput(draft, values),
+          barcode_format: draft.barcode.trim() ? barcodeFormat ?? "manual" : null,
+          image_url: imageUrl,
+        });
         void hapticLight();
-        notify.success(ui("Ikintu cyongewe muri sitoki", "Item added to stock"));
+        notify.success(ui("Igicuruzwa cyongewe mu bubiko", "Product added to your stock"), {
+          description: ui(`${draft.name.trim()} kiraboneka ubu ku isanduku.`, `${draft.name.trim()} is ready to sell at the till.`),
+        });
         onClose();
       } catch (err) {
-        notify.fromError(err, ui("Habaye ikosa mu kongera ikintu", "Could not add the item"));
+        if (isDuplicateBarcodeError(err)) {
+          document.getElementById("pm-barcode")?.focus();
+        }
+        notify.fromError(err, ui("Igicuruzwa nticyabitswe", "Could not save the product"));
       } finally {
         setSaving(false);
       }
@@ -208,6 +317,7 @@ export function ProductModal({
     }
 
     const patch = buildUpdatePatch(initial, draft, values, { hideCost: costHidden });
+    if (patch.barcode !== undefined) patch.barcode_format = patch.barcode ? barcodeFormat ?? "manual" : null;
     if (Object.keys(patch).length === 0) {
       setDirection("back");
       setMode("view");
@@ -237,7 +347,7 @@ export function ProductModal({
       setDirection("back");
       setMode("view");
     } catch (err) {
-      notify.fromError(err, ui("Habaye ikosa mu guhindura", "Could not save the changes"));
+      notify.fromError(err, ui("Impinduka ntizabitswe", "Could not save the changes"));
     } finally {
       setSaving(false);
     }
@@ -253,7 +363,7 @@ export function ProductModal({
       }}
       onClick={(e) => {
         // Only a tap that starts and ends on the backdrop closes (not a text selection that drifts out).
-        if (e.target === e.currentTarget && downOnBackdrop.current) requestClose();
+        if (e.target === e.currentTarget && downOnBackdrop.current) void requestClose();
         downOnBackdrop.current = false;
       }}
     >
@@ -274,9 +384,13 @@ export function ProductModal({
             back={direction === "back"}
             canWrite={canWrite}
             canDelete={canDelete}
-            onClose={requestClose}
+            onClose={() => void requestClose()}
             onEdit={startEdit}
             onDelete={() => onDelete(item)}
+            hideCost={hideCost}
+            onAdjust={onAdjust}
+            loadHistory={loadHistory}
+            initialAction={initialAction ?? null}
           />
         ) : (
           <div key="edit" className={cn("sella-view-swap flex min-h-0 flex-1 flex-col", isNew && "!animate-none")}>
@@ -286,7 +400,7 @@ export function ProductModal({
               ) : (
                 <button
                   type="button"
-                  onClick={backToView}
+                  onClick={() => void backToView()}
                   className="sella-close-btn"
                   aria-label={ui("Subira ku makuru", "Back to details")}
                 >
@@ -301,7 +415,7 @@ export function ProductModal({
                   {isNew ? ui("Izina, umubare n'igiciro birakenewe", "Name, quantity and price are required") : item?.item_name}
                 </p>
               </div>
-              <button type="button" onClick={requestClose} className="sella-close-btn" aria-label={ui("Funga", "Close")}>
+              <button type="button" onClick={() => void requestClose()} className="sella-close-btn" aria-label={ui("Funga", "Close")}>
                 <span>
                   <X size={15} strokeWidth={2.2} />
                 </span>
@@ -341,6 +455,74 @@ export function ProductModal({
                       {ui("Andika izina", "Enter a name")}
                     </p>
                   )}
+                </div>
+                <div>
+                  <label htmlFor="pm-barcode" className={labelClass}>
+                    {ui("Barikode", "Barcode")} <span className="font-normal text-muted-foreground/80">· {ui("si ngombwa", "optional")}</span>
+                  </label>
+                  <div className="flex gap-2">
+                    <Input
+                      id="pm-barcode"
+                      className={cn(fieldClass, "font-mono", barcodeOwner && "border-destructive")}
+                      placeholder={ui("Sikana cyangwa andika", "Scan or type")}
+                      value={draft.barcode}
+                      onChange={(e) => {
+                        setField("barcode", e.target.value);
+                        setBarcodeFormat("manual");
+                        if (lookup.state !== "found") setLookup({ state: "idle" });
+                      }}
+                      aria-invalid={barcodeOwner ? true : undefined}
+                      aria-describedby="pm-barcode-help"
+                      autoCapitalize="off"
+                      autoCorrect="off"
+                      spellCheck={false}
+                      maxLength={64}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setScanning(true)}
+                      className="flex h-11 shrink-0 items-center gap-1.5 rounded-xl bg-primary/10 px-3 text-[13px] font-semibold text-primary active:opacity-80"
+                    >
+                      <ScanLine size={17} aria-hidden="true" />
+                      {ui("Sikana", "Scan")}
+                    </button>
+                  </div>
+                  <div id="pm-barcode-help" aria-live="polite">
+                    {barcodeOwner ? (
+                      <p className="mt-1 text-xs text-destructive">
+                        {ui(`Isanzwe ari iya "${barcodeOwner.item_name}".`, `Already used by "${barcodeOwner.item_name}".`)}{" "}
+                        {onOpenProduct ? (
+                          <button type="button" className="font-semibold underline" onClick={() => onOpenProduct(barcodeOwner.id)}>
+                            {ui("Fungura icyo gicuruzwa", "Open that product")}
+                          </button>
+                        ) : null}
+                      </p>
+                    ) : lookup.state === "busy" ? (
+                      <p className="mt-1 flex items-center gap-1.5 text-xs text-muted-foreground">
+                        <Loader2 size={12} className="animate-spin" aria-hidden="true" />
+                        {ui("Turashakisha amakuru y'iyi barikode…", "Looking up this barcode…")}
+                      </p>
+                    ) : lookup.state === "found" && lookup.data ? (
+                      <p className="mt-1 flex flex-wrap items-center gap-x-1.5 text-xs text-emerald-700 dark:text-emerald-400">
+                        <Sparkles size={12} aria-hidden="true" />
+                        {ui("Amakuru avuye kuri Open Food Facts. Reba ko ari ukuri.", "Details filled from Open Food Facts. Check they are right.")}
+                        {lookup.filled?.length ? (
+                          <button type="button" className="font-semibold underline" onClick={undoLookup}>
+                            {ui("Bisibe", "Clear them")}
+                          </button>
+                        ) : null}
+                      </p>
+                    ) : lookup.state === "none" ? (
+                      <p className="mt-1 text-xs text-muted-foreground">
+                        {ui("Iyi barikode ntiyabonetse kuri interineti. Andika amakuru, barikode irabikwa.", "No details found online for this barcode. Type them in; the barcode is kept.")}
+                      </p>
+                    ) : canLookUp(draft.barcode.trim()) && !draft.name.trim() ? (
+                      <button type="button" onClick={() => void runLookup(draft.barcode.trim())} className="mt-1 flex items-center gap-1 text-xs font-semibold text-primary">
+                        <Search size={12} aria-hidden="true" />
+                        {ui("Shakisha izina kuri interineti", "Look up the name online")}
+                      </button>
+                    ) : null}
+                  </div>
                 </div>
                 <div>
                   <label htmlFor="pm-desc" className={labelClass}>
@@ -479,7 +661,7 @@ export function ProductModal({
                 onToggle={(e) => setMoreOpen((e.currentTarget as HTMLDetailsElement).open)}
               >
                 <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between rounded-xl text-[13px] font-semibold uppercase tracking-[0.04em] text-muted-foreground/85 [&::-webkit-details-marker]:hidden">
-                  {ui("Kode n'ibindi", "Codes & more")}
+                  {ui("Ibindi (si ngombwa)", "More details (optional)")}
                   <ChevronDown size={16} className="transition-transform group-open:rotate-180 motion-reduce:transition-none" aria-hidden="true" />
                 </summary>
                 <div className="mt-1 grid grid-cols-2 gap-3">
@@ -501,22 +683,6 @@ export function ProductModal({
                         {ui("Kode ya RRA", "RRA item code")}: <span className="font-mono">{item.rra_item_code}</span>
                       </p>
                     ) : null}
-                  </div>
-                  <div className="col-span-2">
-                    <label htmlFor="pm-barcode" className={labelClass}>
-                      {ui("Barikode", "Barcode")}
-                    </label>
-                    <Input
-                      id="pm-barcode"
-                      className={cn(fieldClass, "font-mono")}
-                      placeholder={ui("Sikana cyangwa andika barikode", "Scan or enter barcode")}
-                      value={draft.barcode}
-                      onChange={(e) => setField("barcode", e.target.value)}
-                      autoCapitalize="off"
-                      autoCorrect="off"
-                      spellCheck={false}
-                      maxLength={64}
-                    />
                   </div>
                   <div>
                     <label htmlFor="pm-sku" className={labelClass}>
@@ -589,7 +755,7 @@ export function ProductModal({
             <footer className="flex gap-2 border-t border-[var(--g-hairline)] px-5 pb-[max(0.875rem,var(--sella-safe-bottom,0px))] pt-3">
               <button
                 type="button"
-                onClick={backToView}
+                onClick={() => void backToView()}
                 disabled={saving}
                 className="h-11 flex-1 rounded-xl bg-foreground/[0.06] text-[15px] font-medium text-foreground active:opacity-80 disabled:opacity-50"
               >
@@ -604,6 +770,19 @@ export function ProductModal({
                 {saving ? ui("Birabikwa…", "Saving…") : isNew ? ui("Ongeraho", "Add product") : ui("Bika impinduka", "Save changes")}
               </button>
             </footer>
+            {scanning ? (
+              <ScanSheet
+                title={ui("Sikana barikode y'igicuruzwa", "Scan the product barcode")}
+                onClose={() => setScanning(false)}
+                onScan={({ code, format }) => {
+                  setField("barcode", code);
+                  setBarcodeFormat(asFormat(format) ?? null);
+                  setScanning(false);
+                  if (!draft.name.trim()) void runLookup(code);
+                  return { tone: "hit", label: code };
+                }}
+              />
+            ) : null}
           </div>
         )}
       </div>
@@ -621,6 +800,10 @@ function ProductInfo({
   onClose,
   onEdit,
   onDelete,
+  hideCost,
+  onAdjust,
+  loadHistory,
+  initialAction,
 }: {
   item: InventoryItem;
   titleId: string;
@@ -630,7 +813,12 @@ function ProductInfo({
   onClose: () => void;
   onEdit: () => void;
   onDelete: () => void;
+  hideCost: boolean;
+  onAdjust?: AdjustFn;
+  loadHistory?: (itemId: string) => Promise<InventoryMovement[]>;
+  initialAction: "receive" | null;
 }) {
+  const [imgOk, setImgOk] = useState(true);
   const s = stockStatus(item);
   const unit = unitShort(item.unit);
   const pastel = pastelForName(item.item_name);
@@ -642,13 +830,23 @@ function ProductInfo({
   return (
     <div className={cn("sella-view-swap flex min-h-0 flex-1 flex-col", back && "is-back")}>
       <header className="flex items-start gap-3 px-5 pb-3 pt-4">
-        <span
-          className="mt-0.5 flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-[15px] font-semibold"
-          style={{ background: pastel.bg, color: pastel.fg }}
-          aria-hidden="true"
-        >
-          {item.item_name.trim().slice(0, 1).toUpperCase() || "?"}
-        </span>
+        {item.image_url && imgOk ? (
+          <img
+            src={item.image_url}
+            alt=""
+            loading="lazy"
+            onError={() => setImgOk(false)}
+            className="mt-0.5 h-12 w-12 shrink-0 rounded-xl bg-white object-contain ring-1 ring-[var(--g-hairline)]"
+          />
+        ) : (
+          <span
+            className="mt-0.5 flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-[15px] font-semibold"
+            style={{ background: pastel.bg, color: pastel.fg }}
+            aria-hidden="true"
+          >
+            {item.item_name.trim().slice(0, 1).toUpperCase() || "?"}
+          </span>
+        )}
         <div className="min-w-0 flex-1 pt-0.5">
           <h2 id={titleId} title={item.item_name} className="line-clamp-4 break-words text-[17px] font-semibold leading-snug text-foreground">
             {item.item_name}
@@ -683,6 +881,10 @@ function ProductInfo({
           </div>
         </div>
 
+        {onAdjust ? (
+          <StockActions item={item} canWrite={canWrite} hideCost={hideCost} onAdjust={onAdjust} initialAction={initialAction} />
+        ) : null}
+
         {description && (
           <div className="sella-detail">
             <p className="text-[11px] leading-4 text-muted-foreground">{ui("Ibisobanuro", "Description")}</p>
@@ -708,6 +910,25 @@ function ProductInfo({
             )}
           </dl>
         )}
+
+        {(item.supplier?.trim() || item.brand?.trim()) && (
+          <dl className="sella-detail-grid">
+            {item.brand?.trim() ? (
+              <div className={cn("sella-detail", !item.supplier?.trim() && "span-2")}>
+                <dt>{ui("Ikirango", "Brand")}</dt>
+                <dd>{item.brand.trim()}</dd>
+              </div>
+            ) : null}
+            {item.supplier?.trim() ? (
+              <div className={cn("sella-detail", !item.brand?.trim() && "span-2")}>
+                <dt>{ui("Uwo urangurira", "Supplier")}</dt>
+                <dd>{item.supplier.trim()}</dd>
+              </div>
+            ) : null}
+          </dl>
+        )}
+
+        {loadHistory ? <MovementHistory itemId={item.id} load={loadHistory} refreshKey={item.quantity} /> : null}
       </div>
 
       <footer className="flex gap-2 border-t border-[var(--g-hairline)] px-5 pb-[max(0.875rem,var(--sella-safe-bottom,0px))] pt-3">

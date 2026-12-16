@@ -56,9 +56,10 @@ export type FiscalPhase =
  * Signs a finished sale with the RRA VSDC when the shop's EBM device is active.
  * Until it is signed, no receipt may be printed or shared (CIS spec 10).
  */
-export function useFiscalSigning(sale: ReceiptData, customerTin: string | null) {
+export function useFiscalSigning(sale: ReceiptData, customerTin: string | null, wanted = true) {
   const { status, loading } = useFiscalStatus();
-  const required = status.active;
+  // Signed only when the shop's device is active and this sale is meant to carry EBM.
+  const required = status.active && wanted;
   const [state, setState] = useState<FiscalPhase>({ phase: "idle" });
   const started = useRef(false);
 
@@ -101,6 +102,6 @@ export function useFiscalSigning(sale: ReceiptData, customerTin: string | null) 
     fiscal: signed?.fiscal ?? null,
     qr: signed?.qr ?? null,
     /** True while a receipt must not be issued yet. */
-    locked: loading || (required && state.phase !== "signed"),
+    locked: (wanted && loading) || (required && state.phase !== "signed"),
   };
 }

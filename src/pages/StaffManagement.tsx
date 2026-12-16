@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from "react";
+import { confirmAction } from "@/components/ui/confirm-dialog";
 import { useNavigate } from "react-router-dom";
 import {
   Users,
@@ -148,11 +149,16 @@ export const StaffManagementPage: React.FC = () => {
   const handleToggleStatus = async (staff: ShopStaff) => {
     const nextActive = staff.status !== "active";
     if (
-      !confirm(
-        nextActive
-          ? ui(`Wizeye neza ko ushaka gufungura umukozi witwa ${staff.name}?`, `Reactivate ${staff.name}?`)
-          : ui(`Wizeye neza ko ushaka guhagarika umukozi witwa ${staff.name}?`, `Deactivate ${staff.name}?`)
-      )
+      !(await confirmAction({
+        tone: nextActive ? "default" : "warning",
+        title: nextActive
+          ? ui(`Gufungura ${staff.name}?`, `Reactivate ${staff.name}?`)
+          : ui(`Guhagarika ${staff.name}?`, `Deactivate ${staff.name}?`),
+        description: nextActive
+          ? ui("Azongera kwinjira akoresheje PIN ye.", "They can sign in again with their PIN.")
+          : ui("Ntazongera kwinjira kugeza umufunguye.", "They cannot sign in until you reactivate them."),
+        confirmLabel: nextActive ? ui("Fungura", "Reactivate") : ui("Hagarika", "Deactivate"),
+      }))
     ) {
       return;
     }
@@ -192,12 +198,15 @@ export const StaffManagementPage: React.FC = () => {
 
   const handleRevokeSession = async (staff: ShopStaff) => {
     if (
-      !confirm(
-        ui(
-          `Gusohora ${staff.name} ako kanya?\n\nKuri telefone ye azasohorwa ako kanya asabwe kongera kwinjira.`,
-          `Sign ${staff.name} out right now?\n\nThey will be signed out of their phone immediately and must sign in again.`
-        )
-      )
+      !(await confirmAction({
+        tone: "warning",
+        title: ui(`Gusohora ${staff.name} ako kanya?`, `Sign ${staff.name} out now?`),
+        description: ui(
+          "Azasohorwa kuri telefone ye ako kanya, asabwe kongera kwinjira.",
+          "They will be signed out of their phone right away and must sign in again."
+        ),
+        confirmLabel: ui("Sohora", "Sign out"),
+      }))
     ) {
       return;
     }

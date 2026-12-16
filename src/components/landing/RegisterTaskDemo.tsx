@@ -34,7 +34,7 @@ export function RegisterTaskDemo() {
     momoPaid: 12000,
     debtBalance: 6000,
     endStock: 6,
-    customer: "Umukiliya w'igerageza",
+    customer: "Umukiriya w'igerageza",
       };
 
   const stockNow = played ? item.endStock : item.startStock;
@@ -153,7 +153,7 @@ export function RegisterTaskDemo() {
                 </h4>
                 <p className="text-xs text-slate-500">
                   {rw
-                    ? "Ubwishyu buvanze: Umukiliya yishyuye igice kuri MoMo, asigarana ideni."
+                    ? "Ubwishyu buvanze: Umukiriya yishyuye igice kuri MoMo, asigarana ideni."
                     : "Split payment: Customer pays partial via MoMo (*182#), balance saved to credit."}
                 </p>
               </div>
@@ -249,7 +249,7 @@ export function RegisterTaskDemo() {
                 </h4>
                 <p className="text-xs text-slate-500">
                   {rw
-                    ? (played ? "Ideni rya 6,000 RWF riri ku mukiliya w'igerageza." : "Nta deni rirandikwa. Andika igurisha mbere.")
+                    ? (played ? "Ideni rya 6,000 RWF riri ku mukiriya w'igerageza." : "Nta deni rirandikwa. Andika igurisha mbere.")
                     : (played ? "6,000 RWF is still owed on this sample customer." : "No credit yet. Record the sample sale first.")}
                 </p>
               </div>

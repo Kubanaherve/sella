@@ -24,7 +24,21 @@ function flag(name: string): boolean {
   return String((import.meta.env as Record<string, string | undefined>)[name] ?? "").trim() === "true";
 }
 
+/**
+ * Development only: show both buttons to check how they look before the
+ * providers are set up (localStorage "sella_oauth_preview" = "1"). Tapping
+ * one then explains it is not switched on yet. Never active in a release build.
+ */
+export function isOAuthPreview(): boolean {
+  try {
+    return Boolean(import.meta.env.DEV) && localStorage.getItem("sella_oauth_preview") === "1";
+  } catch {
+    return false;
+  }
+}
+
 export function enabledOAuthProviders(): OAuthProvider[] {
+  if (isOAuthPreview()) return ["apple", "google"];
   if (!isCloudMode() || !hasSupabaseConfig()) return [];
   const google = flag("VITE_AUTH_GOOGLE_ENABLED");
   const apple = flag("VITE_AUTH_APPLE_ENABLED");

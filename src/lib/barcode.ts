@@ -1,3 +1,4 @@
+import { ui } from "@/lib/uiLang";
 /**
  * Barcode lookup shared by the scanner, the camera and search.
  *
@@ -23,4 +24,35 @@ export function findByBarcode<T extends Scannable>(items: readonly T[], code: st
     const s = i.sku?.trim().toLowerCase();
     return (b ? variants.includes(b) : false) || s === exact || i.id === exact;
   });
+}
+
+/** Same key the database uses (sella_barcode_key): trimmed, lower-case, UPC-A widened to EAN-13. */
+export function barcodeKey(code: string | null | undefined): string | null {
+  const c = (code ?? "").trim();
+  if (!c) return null;
+  if (/^\d{12}$/.test(c)) return `0${c}`;
+  return c.toLowerCase();
+}
+
+/** Thrown when a barcode already belongs to another product in this shop. */
+export class DuplicateBarcodeError extends Error {
+  readonly code: string;
+  readonly itemId: string;
+  readonly itemName: string;
+  constructor(code: string, itemId: string, itemName: string) {
+    super(
+      ui(
+        `Barikode ${code} isanzwe ari iya "${itemName}".`,
+        `Barcode ${code} already belongs to "${itemName}".`
+      )
+    );
+    this.name = "DuplicateBarcodeError";
+    this.code = code;
+    this.itemId = itemId;
+    this.itemName = itemName;
+  }
+}
+
+export function isDuplicateBarcodeError(e: unknown): e is DuplicateBarcodeError {
+  return e instanceof Error && e.name === "DuplicateBarcodeError";
 }

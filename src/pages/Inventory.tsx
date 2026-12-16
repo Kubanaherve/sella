@@ -1,13 +1,21 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { confirmAction } from "@/components/ui/confirm-dialog";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { labels, formatCurrency } from "@/lib/kinyarwanda";
 import {
   addInventoryItem,
+  adjustStock,
   deleteInventoryItem,
   listInventory,
+  listInventoryMovements,
   listItemIdsSoldSince,
   updateInventoryItem,
 } from "@/db/api";
+import { ScanSheet, type ScanFeedback } from "@/components/scan/ScanSheet";
+import type { AdjustFn } from "@/components/inventory/StockActions";
+import { barcodeKey, findByBarcode } from "@/lib/barcode";
+import { guessFormat, normalizeScan, type ScanResult } from "@/lib/pos/scanCodes";
+import { useBarcodeScanner } from "@/hooks/useBarcodeScanner";
 import type { InventoryItem as DbInventoryItem, InventoryUpdatePatch, InventoryWriteInput } from "@/db/types";
 import { useAuth } from "@/contexts/AuthContext";
 import { WriteGate } from "@/components/WriteGate";
@@ -29,6 +37,8 @@ import {
   TrendingDown,
   PackageX,
   Snail,
+  ScanLine,
+  ArrowDownToLine,
 } from "lucide-react";
 import { useCashierMode } from "@/hooks/useCashierMode";
 import { useOwnerPin } from "@/hooks/useOwnerPin";
@@ -38,6 +48,7 @@ import { ListPageSkeleton } from "@/components/ListPageSkeleton";
 import { Input } from "@/components/ui/input";
 import { StatCard, StatGrid } from "@/components/ui/stat-card";
 import { ProductModal, stockStatusLabel } from "@/components/inventory/ProductModal";
+import { AddProductWizard } from "@/components/inventory/AddProductWizard";
 import { pastelForName } from "@/lib/uiTheme";
 import { slowMoverCutoffIso } from "@/lib/slowMovers";
 import {
@@ -81,6 +92,9 @@ const InventoryPage: React.FC = () => {
 
   // The product modal: "new", an item id, or null when closed.
   const [sheet, setSheet] = useState<string | null>(null);
+  // A new product started from a scan: its barcode, filled in.
+  const [prefill, setPrefill] = useState<{ barcode: string; barcodeFormat: string | null } | null>(null);
+  const [scanOpen, setScanOpen] = useState(false);
 
   const fetchItems = useCallback(async () => {
     setIsLoading(true);
@@ -145,7 +159,10 @@ const InventoryPage: React.FC = () => {
   const editingItem = sheet && sheet !== "new" ? items.find((i) => i.id === sheet) ?? null : null;
   const filtersActive = Boolean(searchQuery.trim()) || status !== "all" || category !== "all";
 
-  const openNew = () => setSheet("new");
+  const openNew = () => {
+    setPrefill(null);
+    setSheet("new");
+  };
   // /inventory?add=1 (dashboard "Add product") opens the new-product form once.
   const [params, setParams] = useSearchParams();
   useEffect(() => {
@@ -156,7 +173,74 @@ const InventoryPage: React.FC = () => {
     }
   }, [params, setParams, canWrite]);
   const openItem = (item: InventoryItem) => setSheet(item.id);
-  const closeSheet = useCallback(() => setSheet(null), []);
+  const closeSheet = useCallback(() => {
+    setSheet(null);
+    setPrefill(null);
+  }, []);
+
+  // ── barcode: one product per code; a scan opens it, or starts a new one with the code filled in ──
+  const findBarcodeOwner = useCallback(
+    (code: string, exceptId?: string) => {
+      const key = barcodeKey(code);
+      if (!key) return undefined;
+      return items.find((i) => i.id !== exceptId && barcodeKey(i.barcode) === key);
+    },
+    [items]
+  );
+
+  const handleScan = useCallback(
+    (result: ScanResult): ScanFeedback => {
+      const hit = findByBarcode(items, result.code);
+      setScanOpen(false);
+      if (hit) {
+        setPrefill(null);
+        setSheet(hit.id);
+        notify.info(ui("Iki gicuruzwa gisanzwe mu bubiko", "This product is already in your stock"), {
+          id: "scan-found",
+          description: ui(`${hit.item_name} · hasigaye ${fmtQty(hit.quantity)}`, `${hit.item_name} · ${fmtQty(hit.quantity)} in stock`),
+          duration: 2600,
+        });
+        return { tone: "hit", label: hit.item_name };
+      }
+      if (!canWrite) {
+        notify.warning(ui("Nta gicuruzwa gifite iyi barikode", "No product has this barcode"), {
+          description: result.code,
+        });
+        return { tone: "miss", label: result.code };
+      }
+      setPrefill({ barcode: result.code, barcodeFormat: result.format });
+      setSheet("new");
+      return { tone: "suggest", label: ui("Igicuruzwa gishya", "New product") };
+    },
+    [items, canWrite]
+  );
+
+  // USB / Bluetooth scanner on the stock list itself, without opening the camera.
+  useBarcodeScanner({
+    enabled: !sheet && !scanOpen && !isLoading,
+    onScan: (raw) => {
+      const code = normalizeScan(raw);
+      if (code) handleScan({ code, format: guessFormat(code) });
+    },
+  });
+
+  const handleAdjust: AdjustFn = async (item, input) => {
+    const res = await adjustStock({ ...input, item_id: item.id, client_ref: `stk-${crypto.randomUUID()}` });
+    setItems((prev) =>
+      prev.map((i) =>
+        i.id === item.id
+          ? {
+              ...i,
+              quantity: res.quantity,
+              ...(input.reason === "receive" && input.unit_cost != null ? { cost_price: input.unit_cost } : {}),
+              updated_at: new Date().toISOString(),
+            }
+          : i
+      )
+    );
+    return res;
+  };
+  const loadHistory = useCallback((itemId: string) => listInventoryMovements(itemId, 20), []);
   const toggleStatus = (next: StatusFilter) => setStatus((cur) => (cur === next ? "all" : next));
 
   const toggleCashierMode = async () => {
@@ -206,7 +290,16 @@ const InventoryPage: React.FC = () => {
       notify.error(ui("Subscription yarangiye", "Subscription expired"));
       return;
     }
-    if (!window.confirm(ui(`Gusiba "${item.item_name}" mu bubiko? Ntibisubirwaho.`, `Delete "${item.item_name}" from stock? This can't be undone.`))) return;
+    const ok = await confirmAction({
+      tone: "danger",
+      title: ui(`Gusiba "${item.item_name}"?`, `Delete "${item.item_name}"?`),
+      description: ui(
+        "Kizavanwa mu bubiko burundu. Igurisha ryakozwe mbere ntirihinduka.",
+        "It will be removed from your stock for good. Past sales stay unchanged."
+      ),
+      confirmLabel: ui("Siba", "Delete"),
+    });
+    if (!ok) return;
     setItems((prev) => prev.filter((i) => i.id !== item.id));
     setSheet(null);
     try {
@@ -246,6 +339,15 @@ const InventoryPage: React.FC = () => {
               aria-pressed={isCashierMode}
             >
               <ShieldCheck size={19} strokeWidth={1.8} aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              onClick={() => setScanOpen(true)}
+              className="flex h-11 w-11 items-center justify-center rounded-full text-primary hover:bg-primary/10"
+              title={ui("Sikana barikode", "Scan a barcode")}
+              aria-label={ui("Sikana barikode", "Scan a barcode")}
+            >
+              <ScanLine size={20} strokeWidth={2} aria-hidden="true" />
             </button>
             <button
               type="button"
@@ -330,6 +432,37 @@ const InventoryPage: React.FC = () => {
                 />
               </StatGrid>
             )}
+          </div>
+        )}
+
+        {canWrite && (
+          <div className="grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              onClick={() => setScanOpen(true)}
+              className="flex min-h-[52px] items-center gap-2.5 rounded-2xl border border-border bg-card px-3 text-left shadow-sm active:scale-[0.99]"
+            >
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary" aria-hidden="true">
+                <ScanLine size={18} />
+              </span>
+              <span className="min-w-0">
+                <span className="block truncate text-[14px] font-semibold">{ui("Sikana", "Scan barcode")}</span>
+                <span className="block truncate text-[12px] text-muted-foreground">{ui("Shaka cyangwa wongere", "Find or add")}</span>
+              </span>
+            </button>
+            <button
+              type="button"
+              onClick={() => navigate("/inventory/receive")}
+              className="flex min-h-[52px] items-center gap-2.5 rounded-2xl border border-border bg-card px-3 text-left shadow-sm active:scale-[0.99]"
+            >
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-700 dark:text-emerald-400" aria-hidden="true">
+                <ArrowDownToLine size={18} />
+              </span>
+              <span className="min-w-0">
+                <span className="block truncate text-[14px] font-semibold">{ui("Kwakira", "Receive stock")}</span>
+                <span className="block truncate text-[12px] text-muted-foreground">{ui("Ibicuruzwa bishya", "New delivery")}</span>
+              </span>
+            </button>
           </div>
         )}
 
@@ -522,7 +655,22 @@ const InventoryPage: React.FC = () => {
       </div>
 
       {/* Product modal: details first, "Edit item" opens the form. Keyed so each product starts fresh. */}
-      {sheet && (sheet === "new" || editingItem) && (
+      {/* New products: three small cards (name, prices, quantity). */}
+      <AddProductWizard
+        key={sheet === "new" ? `new-${prefill?.barcode ?? ""}` : "idle"}
+        open={sheet === "new"}
+        onClose={closeSheet}
+        inventory={items}
+        initialBarcode={prefill?.barcode}
+        onOpenExisting={(item) => {
+          setPrefill(null);
+          setSheet(item.id);
+        }}
+        onSaved={(item) => setItems((prev) => (prev.some((i) => i.id === item.id) ? prev : [item, ...prev]))}
+      />
+
+      {/* Existing product: details first, "Edit item" opens the full form. */}
+      {sheet && sheet !== "new" && editingItem && (
         <ProductModal
           key={sheet}
           item={sheet === "new" ? null : editingItem}
@@ -534,6 +682,23 @@ const InventoryPage: React.FC = () => {
           onCreate={handleCreate}
           onUpdate={handleUpdate}
           onDelete={(item) => void handleDelete(item)}
+          prefill={sheet === "new" ? prefill : null}
+          findBarcodeOwner={findBarcodeOwner}
+          onOpenProduct={(id) => {
+            setPrefill(null);
+            setSheet(id);
+          }}
+          onAdjust={canWrite && !isCashierMode ? handleAdjust : undefined}
+          loadHistory={loadHistory}
+        />
+      )}
+
+      {scanOpen && (
+        <ScanSheet
+          title={ui("Sikana igicuruzwa", "Scan a product")}
+          hint={ui("Gisanzwe kirafunguka; igishya kizuzwa barikode", "Known products open; new ones start with the code filled in")}
+          onClose={() => setScanOpen(false)}
+          onScan={handleScan}
         />
       )}
     </div>

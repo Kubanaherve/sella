@@ -55,16 +55,16 @@ export function InteractiveShowcase({
       features: [
         rw ? "Kamera isoma barcode ako kanya" : "Camera barcode scanning",
         rw ? "Irakora 100% n'iyo interineti yahita" : "100% offline-first POS queueing",
-        rw ? "Kubara chenji y'umukiliya mu mafaranga nyarwanda" : "Instant RWF change calculation",
+        rw ? "Kubara chenji y'umukiriya mu mafaranga nyarwanda" : "Instant RWF change calculation",
       ],
       stat: "< 3s",
-      statLabel: rw ? "Igihe cyo kugurisha ku mukiliya umwe" : "Average customer checkout time",
+      statLabel: rw ? "Igihe cyo kugurisha ku mukiriya umwe" : "Average customer checkout time",
     },
     debts: {
       title: rw ? "Igitabo cy'amadeni n'ubutumwa bwa WhatsApp ku munsi" : "Customer Credit Ledger & 1-Tap WhatsApp Reminders",
       subtitle: rw ? "Nta na rimwe uzongera kwibagirwa amafaranga abakiriya bakugomba" : "Never lose track of unpaid shop credits or client balances",
       description: rw
-        ? "Genzura amadeni yose y'iduka. Kanda rimwe gusa wohereze ubutumwa bw'ikinyabupfura kuri WhatsApp y'umukiliya bumwibutsa kwishyura."
+        ? "Genzura amadeni yose y'iduka. Kanda rimwe gusa wohereze ubutumwa bw'ikinyabupfura kuri WhatsApp y'umukiriya bumwibutsa kwishyura."
         : "Track all customer credit balances. Tap once to dispatch polite, pre-formatted debt reminders directly to WhatsApp.",
       features: [
         rw ? "Ubutumwa bwa WhatsApp buhita bwuzuzamo imibare" : "Automated WhatsApp payment reminder message",
@@ -90,9 +90,9 @@ export function InteractiveShowcase({
     },
     receipt: {
       title: rw ? "Inyemezabwishyu za Bluetooth Thermal na PDF" : "Bluetooth Thermal Receipts & Digital PDF Invoices",
-      subtitle: rw ? "Resi zifite umutekano w'umukiliya n'ikimenyetso cya shop" : "Professional branding and trust for every counter transaction",
+      subtitle: rw ? "Resi zifite umutekano w'umukiriya n'ikimenyetso cya shop" : "Professional branding and trust for every counter transaction",
       description: rw
-        ? "Printinga kuri printer ya Bluetooth (58mm cyangwa 80mm) cyangwa ohereza PDF ku mukiliya ifite izina ry'iduka na ref ya MoMo."
+        ? "Printinga kuri printer ya Bluetooth (58mm cyangwa 80mm) cyangwa ohereza PDF ku mukiriya ifite izina ry'iduka na ref ya MoMo."
         : "Print clean, itemized receipts on any 58mm or 80mm ESC/POS thermal printer, or share digital PDFs with MoMo approval codes.",
       features: [
         rw ? "Yemera printer za Bluetooth 58mm na 80mm" : "Compatible with standard 58mm & 80mm thermal printers",

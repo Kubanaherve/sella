@@ -145,7 +145,7 @@ export function HeroRegisterDuo() {
             <span className="text-[10px] uppercase font-bold text-amber-700 tracking-wider">
               {rw ? "Ideni rishya" : "New Debt Logged"}
             </span>
-            <div className="font-bold text-slate-900 text-xs">Umukiliya w'igerageza</div>
+            <div className="font-bold text-slate-900 text-xs">Umukiriya w'igerageza</div>
             <div className="text-sm font-mono font-bold text-amber-800">
               6,000 RWF
             </div>

@@ -1,0 +1,639 @@
+/* Step cards: one small card in the centre, the rest of the screen blurred. */
+
+.sf-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: max(12px, env(safe-area-inset-top)) 12px max(12px, env(safe-area-inset-bottom));
+  background: rgba(15, 23, 42, 0.28);
+  -webkit-backdrop-filter: blur(14px) saturate(120%);
+  backdrop-filter: blur(14px) saturate(120%);
+  animation: sf-fade 180ms ease-out both;
+}
+
+.sf-card {
+  position: relative;
+  width: min(100%, 360px);
+  max-height: calc(100dvh - 24px);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: 24px;
+  background: #ffffff;
+  color: #0f172a;
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.8) inset,
+    0 24px 60px -18px rgba(15, 23, 42, 0.45),
+    0 2px 8px rgba(15, 23, 42, 0.08);
+  animation: sf-pop 260ms cubic-bezier(0.2, 0.9, 0.25, 1.15) both;
+}
+.sf-card.sf-wide { width: min(100%, 420px); }
+
+.dark .sf-card { background: #0f172a; color: #e2e8f0; }
+
+.sf-body {
+  position: relative;
+  z-index: 1;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 2px 16px 4px;
+}
+
+/* Step changes: the new step pushes the old one out, like a native screen push. */
+.sf-step-next { animation: sf-in-right 340ms cubic-bezier(0.32, 0.72, 0, 1) both; }
+.sf-step-back { animation: sf-in-left 340ms cubic-bezier(0.32, 0.72, 0, 1) both; }
+
+.sf-ghost-host { position: absolute; inset: 0; pointer-events: none; z-index: 0; }
+.sf-ghost-host:empty { display: none; }
+.sf-ghost {
+  position: absolute;
+  left: 0;
+  right: 0;
+  /* top and height are set from the real step, under the fixed header row. */
+  overflow: hidden;
+}
+.sf-out-left { animation: sf-out-left 300ms cubic-bezier(0.32, 0.72, 0, 1) both; }
+.sf-out-right { animation: sf-out-right 300ms cubic-bezier(0.32, 0.72, 0, 1) both; }
+
+/* Closing: the card sinks and fades, the blur lifts. */
+.sf-closing { animation: sf-fade-out 200ms ease-in both; }
+.sf-closing .sf-card { animation: sf-sink 200ms ease-in both; }
+
+.sf-dot {
+  height: 4px;
+  border-radius: 999px;
+  background: #e2e8f0;
+  transition: width 220ms ease, background-color 220ms ease;
+  width: 10px;
+}
+.sf-dot[data-state="done"] { background: #93c5fd; }
+.sf-dot[data-state="now"] { background: #2563eb; width: 22px; }
+.dark .sf-dot { background: #334155; }
+
+/* Width and height sit in :where() (no weight), so h-12 / w-24 utilities still win. */
+:where(.sf-input) {
+  width: 100%;
+  height: 46px;
+}
+.sf-input {
+  padding: 0 14px;
+  /* 16px stops iOS from zooming into the field. */
+  font-size: 16px;
+  font-weight: 500;
+  border-radius: 14px;
+  border: 1px solid #e2e8f0;
+  background: #f8fafc;
+  color: inherit;
+  outline: none;
+  transition: border-color 150ms ease, box-shadow 150ms ease, background-color 150ms ease;
+}
+.sf-input.sf-icon-l { padding-left: 40px; }
+.sf-input.sf-icon-r { padding-right: 48px; }
+.sf-input.sf-money { padding-right: 56px; }
+.sf-input.sf-big { font-size: 20px; font-weight: 600; padding: 0 6px; }
+.sf-input::placeholder { color: #94a3b8; font-weight: 400; }
+.sf-input:focus {
+  border-color: #3b82f6;
+  background: #ffffff;
+  box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.14);
+}
+.sf-input[aria-invalid="true"] { border-color: #f87171; box-shadow: 0 0 0 4px rgba(248, 113, 113, 0.14); }
+.dark .sf-input { background: #1e293b; border-color: #334155; }
+
+.sf-choice {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 12px;
+  border-radius: 16px;
+  border: 1.5px solid #e2e8f0;
+  background: #ffffff;
+  padding: 11px 12px;
+  text-align: left;
+  transition: border-color 150ms ease, background-color 150ms ease, transform 120ms ease;
+}
+.sf-choice:active { transform: scale(0.985); }
+.sf-choice[aria-pressed="true"] { border-color: var(--sf-tone, #2563eb); background: var(--sf-tone-bg, #eff6ff); }
+.dark .sf-choice { background: #0f172a; border-color: #334155; }
+
+.sf-shake { animation: sf-shake 320ms ease both; }
+
+@keyframes sf-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes sf-pop {
+  from { opacity: 0; transform: translateY(18px) scale(0.96); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes sf-in-right {
+  from { opacity: 0; transform: translateX(42%); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes sf-in-left {
+  from { opacity: 0; transform: translateX(-42%); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes sf-out-left {
+  from { opacity: 1; transform: none; }
+  to { opacity: 0; transform: translateX(-30%); }
+}
+@keyframes sf-out-right {
+  from { opacity: 1; transform: none; }
+  to { opacity: 0; transform: translateX(30%); }
+}
+@keyframes sf-fade-out { from { opacity: 1; } to { opacity: 0; } }
+@keyframes sf-sink {
+  from { opacity: 1; transform: none; }
+  to { opacity: 0; transform: translateY(14px) scale(0.97); }
+}
+@keyframes sf-shake {
+  20% { transform: translateX(-6px); }
+  40% { transform: translateX(6px); }
+  60% { transform: translateX(-4px); }
+  80% { transform: translateX(3px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sf-backdrop, .sf-card, .sf-step-next, .sf-step-back, .sf-shake,
+  .sf-out-left, .sf-out-right, .sf-closing, .sf-closing .sf-card { animation: none; }
+}
+
+/* ── Sign-in card: frosted glass on a soft colour wash ─────────────────── */
+
+.ac-scene { position: relative; isolation: isolate; overflow: hidden; }
+.ac-scene::before,
+.ac-scene::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  border-radius: 999px;
+  filter: blur(60px);
+  pointer-events: none;
+}
+.ac-scene::before {
+  width: 420px; height: 420px;
+  left: 50%; top: 8%;
+  transform: translateX(-85%);
+  background: rgba(37, 99, 235, 0.22);
+}
+.ac-scene::after {
+  width: 360px; height: 360px;
+  left: 50%; bottom: 4%;
+  transform: translateX(-5%);
+  background: rgba(14, 165, 233, 0.2);
+}
+.dark .ac-scene::before { background: rgba(37, 99, 235, 0.3); }
+.dark .ac-scene::after { background: rgba(14, 165, 233, 0.16); }
+
+.ac-card {
+  position: relative;
+  width: min(100%, 392px);
+  overflow: hidden;
+  border-radius: 28px;
+  background: rgba(255, 255, 255, 0.74);
+  -webkit-backdrop-filter: blur(26px) saturate(170%);
+  backdrop-filter: blur(26px) saturate(170%);
+  border: 1px solid rgba(255, 255, 255, 0.75);
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.9) inset,
+    0 32px 70px -34px rgba(11, 63, 204, 0.45),
+    0 10px 26px -14px rgba(15, 23, 42, 0.18);
+  color: #0f172a;
+  text-align: left;
+  animation: sf-pop 360ms cubic-bezier(0.2, 0.9, 0.25, 1.1) both;
+}
+.dark .ac-card {
+  background: rgba(15, 23, 42, 0.66);
+  border-color: rgba(148, 163, 184, 0.18);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.06) inset, 0 32px 70px -30px rgba(0, 0, 0, 0.7);
+  color: #e2e8f0;
+}
+
+.ac-head {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 16px 0;
+}
+.ac-back {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 999px;
+  color: #475569;
+  background: rgba(241, 245, 249, 0.85);
+  transition: background-color 150ms ease, transform 120ms ease;
+}
+.ac-back:hover { background: #e2e8f0; }
+.ac-back:active { transform: scale(0.94); }
+.dark .ac-back { background: rgba(51, 65, 85, 0.6); color: #cbd5e1; }
+
+.ac-body { position: relative; z-index: 1; padding: 14px 20px 20px; }
+
+.ac-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 14px;
+  color: #2563eb;
+  background: linear-gradient(180deg, #eff6ff, #dbeafe);
+  box-shadow: 0 1px 0 #fff inset;
+}
+.dark .ac-icon { background: rgba(37, 99, 235, 0.18); color: #93c5fd; box-shadow: none; }
+
+.ac-primary {
+  display: flex;
+  width: 100%;
+  height: 50px;
+  margin-top: 16px;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border-radius: 16px;
+  background: #2563eb;
+  color: #fff;
+  font-size: 15px;
+  font-weight: 600;
+  box-shadow: 0 12px 24px -12px rgba(37, 99, 235, 0.7);
+  transition: background-color 150ms ease, transform 120ms ease, opacity 150ms ease;
+}
+.ac-primary:hover { background: #1d4ed8; }
+.ac-primary:active { transform: scale(0.985); }
+.ac-primary:disabled { opacity: 0.5; box-shadow: none; }
+.ac-primary-green { background: #059669; box-shadow: 0 12px 24px -12px rgba(5, 150, 105, 0.7); }
+.ac-primary-green:hover { background: #047857; }
+
+.ac-choice {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 12px;
+  padding: 11px 12px;
+  border-radius: 18px;
+  border: 1px solid rgba(226, 232, 240, 0.9);
+  background: rgba(255, 255, 255, 0.72);
+  text-align: left;
+  transition: border-color 150ms ease, background-color 150ms ease, transform 120ms ease;
+}
+.ac-choice:hover { border-color: #bfdbfe; background: #fff; }
+.ac-choice:active { transform: scale(0.985); }
+.dark .ac-choice { background: rgba(30, 41, 59, 0.6); border-color: rgba(71, 85, 105, 0.5); }
+.ac-choice-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 13px;
+  background: #f1f5f9;
+  color: #334155;
+  font-weight: 700;
+}
+.dark .ac-choice-icon { background: rgba(51, 65, 85, 0.7); color: #e2e8f0; }
+
+.ac-label {
+  display: block;
+  margin: 0 0 6px 2px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #475569;
+}
+.dark .ac-label { color: #94a3b8; }
+
+.ac-brand { animation: ac-brand-in 420ms cubic-bezier(0.32, 0.72, 0, 1) both; }
+@keyframes ac-brand-in {
+  from { opacity: 0; transform: translateY(6px) scale(0.94); }
+  to { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ac-card, .ac-brand { animation: none; }
+}
+
+/* A box that needs ticking: the whole row turns red, not a square around the tick box. */
+.ac-card input[type="checkbox"][aria-invalid="true"] { outline: none !important; box-shadow: none !important; }
+.ac-card label:has(> input[type="checkbox"][aria-invalid="true"]) {
+  border-color: #fca5a5 !important;
+  background: rgba(254, 242, 242, 0.85) !important;
+  box-shadow: 0 0 0 4px rgba(248, 113, 113, 0.12);
+}
+
+/* Coloured icon tiles on the sign-in rows; the icon sits dead centre. */
+.ac-choice-icon > svg { display: block; flex: none; }
+.ac-choice-icon[data-tone="blue"] { background: linear-gradient(180deg, #eff6ff, #dbeafe); color: #2563eb; }
+.ac-choice-icon[data-tone="green"] { background: linear-gradient(180deg, #ecfdf5, #d1fae5); color: #059669; }
+.ac-choice-icon[data-tone="violet"] { background: linear-gradient(180deg, #f5f3ff, #ede9fe); color: #7c3aed; }
+.ac-choice-icon[data-tone="amber"] { background: linear-gradient(180deg, #fffbeb, #fef3c7); color: #d97706; }
+.ac-choice-icon[data-tone] { box-shadow: 0 1px 0 #fff inset; }
+.dark .ac-choice-icon[data-tone="blue"] { background: rgba(37, 99, 235, 0.2); color: #93c5fd; }
+.dark .ac-choice-icon[data-tone="green"] { background: rgba(5, 150, 105, 0.2); color: #6ee7b7; }
+.dark .ac-choice-icon[data-tone="violet"] { background: rgba(124, 58, 237, 0.22); color: #c4b5fd; }
+.dark .ac-choice-icon[data-tone="amber"] { background: rgba(217, 119, 6, 0.2); color: #fcd34d; }
+.dark .ac-choice-icon[data-tone] { box-shadow: none; }
+.ac-icon > svg { display: block; }
+
+/* Tiles sized to their icons: the icon fills about half the tile, centred. */
+.ac-choice-icon { width: 36px; height: 36px; border-radius: 11px; }
+.ac-choice-icon > svg { width: 18px; height: 18px; }
+.ac-icon { width: 38px; height: 38px; border-radius: 12px; }
+.ac-icon > svg { width: 19px; height: 19px; }
+
+/* Google / Apple buttons, following each company's button guidelines. */
+.sella-oauth {
+  display: flex;
+  width: 100%;
+  height: 50px;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  border-radius: 16px;
+  padding: 0 16px;
+  font-size: 15px;
+  font-weight: 500;
+  letter-spacing: 0.1px;
+  transition: background-color 150ms ease, box-shadow 150ms ease, transform 120ms ease;
+}
+.sella-oauth:active { transform: scale(0.985); }
+.sella-oauth:disabled { opacity: 0.6; }
+.sella-oauth-google {
+  background: #ffffff;
+  color: #1f1f1f;
+  border: 1px solid #747775;
+  font-family: Roboto, Inter, system-ui, sans-serif;
+}
+.sella-oauth-google:hover { background: #f8faff; box-shadow: 0 1px 3px rgba(60, 64, 67, 0.25); }
+.dark .sella-oauth-google { background: #131314; color: #e3e3e3; border-color: #8e918f; }
+.sella-oauth-apple {
+  background: #000000;
+  color: #ffffff;
+  border: 1px solid #000000;
+  font-family: -apple-system, "SF Pro Text", Inter, system-ui, sans-serif;
+  font-weight: 600;
+}
+.sella-oauth-apple:hover { background: #1a1a1a; }
+.dark .sella-oauth-apple { background: #ffffff; color: #000000; border-color: #ffffff; }
+
+/* ── Website checkout (Sella Pay) ───────────────────────────────────────── */
+.co-summary {
+  border-radius: 24px;
+  padding: 16px 18px;
+  background: rgba(255, 255, 255, 0.78);
+  -webkit-backdrop-filter: blur(20px) saturate(160%);
+  backdrop-filter: blur(20px) saturate(160%);
+  border: 1px solid rgba(255, 255, 255, 0.8);
+  box-shadow: 0 0 0 0.5px rgba(15, 23, 42, 0.06), 0 20px 44px -28px rgba(15, 23, 42, 0.35);
+}
+@media (min-width: 1024px) { .co-summary { padding: 22px; } }
+.dark .co-summary { background: rgba(15, 23, 42, 0.66); border-color: rgba(148, 163, 184, 0.16); }
+
+.co-segment {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 16px;
+  background: rgba(241, 245, 249, 0.9);
+}
+.co-segment button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  border-radius: 12px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #64748b;
+  transition: background-color 180ms ease, color 180ms ease, box-shadow 180ms ease;
+}
+.co-segment button[aria-checked="true"] { background: #fff; color: #0f172a; box-shadow: 0 1px 3px rgba(15, 23, 42, 0.12); }
+.dark .co-segment { background: rgba(30, 41, 59, 0.8); }
+.dark .co-segment button[aria-checked="true"] { background: #334155; color: #fff; }
+.co-save { font-size: 10.5px; font-weight: 700; color: #059669; }
+
+.co-plan {
+  display: flex;
+  width: 100%;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px;
+  border-radius: 18px;
+  border: 1.5px solid #e2e8f0;
+  background: rgba(255, 255, 255, 0.75);
+  text-align: left;
+  transition: border-color 160ms ease, background-color 160ms ease, box-shadow 160ms ease, transform 120ms ease;
+}
+.co-plan:active { transform: scale(0.99); }
+.co-plan[aria-checked="true"] { border-color: #2563eb; background: #f5f9ff; box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.1); }
+.dark .co-plan { background: rgba(30, 41, 59, 0.5); border-color: #334155; }
+.dark .co-plan[aria-checked="true"] { border-color: #60a5fa; background: rgba(37, 99, 235, 0.12); }
+.co-radio {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin-top: 1px;
+  border-radius: 999px;
+  border: 2px solid #cbd5e1;
+  transition: border-color 160ms ease, border-width 160ms ease;
+}
+.co-plan[aria-checked="true"] .co-radio { border: 6px solid #2563eb; }
+.co-badge {
+  border-radius: 999px;
+  padding: 2px 8px;
+  font-size: 10.5px;
+  font-weight: 700;
+  color: #1d4ed8;
+  background: #dbeafe;
+}
+
+.co-shop {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  border-radius: 18px;
+  border: 1px solid #d1fae5;
+  background: rgba(236, 253, 245, 0.7);
+}
+.dark .co-shop { border-color: rgba(16, 185, 129, 0.3); background: rgba(16, 185, 129, 0.08); }
+
+.co-net {
+  display: inline-flex;
+  align-items: center;
+  height: 24px;
+  padding: 0 9px;
+  border-radius: 8px;
+  font-size: 11.5px;
+  font-weight: 800;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+}
+.co-net-mtn { background: #ffcc00; color: #1a1a1a; }
+.co-net-airtel { background: #e40000; color: #fff; }
+
+.co-total {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 16px;
+  background: rgba(248, 250, 252, 0.9);
+  font-size: 13.5px;
+}
+.dark .co-total { background: rgba(30, 41, 59, 0.6); }
+
+.co-other summary {
+  cursor: pointer;
+  list-style: none;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #64748b;
+}
+.co-other summary::-webkit-details-marker { display: none; }
+.co-other summary::after { content: " ›"; display: inline-block; transition: transform 160ms ease; }
+.co-other[open] summary::after { transform: rotate(90deg); }
+.co-copy {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 14px;
+  border-radius: 14px;
+  border: 1px dashed #cbd5e1;
+  background: rgba(255, 255, 255, 0.7);
+  text-align: left;
+  color: #0f172a;
+}
+.dark .co-copy { background: transparent; border-color: #475569; color: #e2e8f0; }
+
+/* "Check your phone": soft rings pulse out from the phone. */
+.co-ring {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 96px;
+  height: 96px;
+  margin: 6px auto 14px;
+  border-radius: 999px;
+  color: #2563eb;
+  background: linear-gradient(180deg, #eff6ff, #dbeafe);
+}
+.co-ring span {
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+  border: 2px solid rgba(37, 99, 235, 0.35);
+  animation: co-pulse 2s cubic-bezier(0.2, 0.7, 0.3, 1) infinite;
+}
+.co-ring span:nth-child(2) { animation-delay: 1s; }
+@keyframes co-pulse {
+  from { transform: scale(1); opacity: 1; }
+  to { transform: scale(1.7); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) { .co-ring span { animation: none; opacity: 0; } }
+
+/* ── First page: the Sella intro ─────────────────────────────────────────── */
+.si-intro {
+  display: flex;
+  width: min(100%, 400px);
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6vh 4px 0;
+  text-align: center;
+}
+.si-center { display: flex; flex: 1; flex-direction: column; align-items: center; justify-content: center; }
+.si-logo { position: relative; animation: si-logo-in 900ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+.si-glow {
+  position: absolute;
+  left: 50%;
+  top: 34%;
+  z-index: -1;
+  width: 260px;
+  height: 260px;
+  border-radius: 999px;
+  transform: translate(-50%, -50%);
+  background: radial-gradient(circle, rgba(99, 102, 241, 0.28), rgba(56, 189, 248, 0.12) 45%, transparent 70%);
+  filter: blur(8px);
+  animation: si-glow 5s ease-in-out 900ms infinite alternate;
+}
+.si-title {
+  margin-top: 34px;
+  font-size: clamp(30px, 8.4vw, 40px);
+  font-weight: 800;
+  line-height: 1.06;
+  letter-spacing: -0.035em;
+  color: #0b1220;
+  animation: si-rise 700ms cubic-bezier(0.22, 1, 0.36, 1) 280ms both;
+}
+.si-accent {
+  background: linear-gradient(90deg, #2563eb, #7c3aed 55%, #0ea5e9);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.si-sub {
+  max-width: 290px;
+  margin-top: 14px;
+  font-size: 15px;
+  line-height: 1.5;
+  color: #64748b;
+  animation: si-rise 700ms cubic-bezier(0.22, 1, 0.36, 1) 420ms both;
+}
+.si-actions {
+  width: 100%;
+  padding-top: 28px;
+  animation: si-rise 700ms cubic-bezier(0.22, 1, 0.36, 1) 560ms both;
+}
+.si-start { height: 54px; margin-top: 0; font-size: 16px; border-radius: 18px; }
+.si-start svg { transition: transform 200ms ease; }
+.si-start:hover svg { transform: translateX(3px); }
+.si-link {
+  display: block;
+  width: 100%;
+  min-height: 48px;
+  margin-top: 6px;
+  font-size: 14px;
+  color: #64748b;
+}
+.si-link strong { color: #2563eb; font-weight: 650; }
+.dark .si-title { color: #f8fafc; }
+.dark .si-sub, .dark .si-link { color: #94a3b8; }
+.dark .si-link strong { color: #60a5fa; }
+
+/* Leaving: the logo lifts and shrinks towards the sign-in screen's logo. */
+.si-leaving .si-logo { animation: si-logo-out 430ms cubic-bezier(0.32, 0.72, 0, 1) both; }
+.si-leaving .si-title, .si-leaving .si-sub { animation: si-fade-up 300ms ease both; }
+.si-leaving .si-actions { animation: si-fade-down 320ms ease both; }
+
+@keyframes si-logo-in {
+  from { opacity: 0; transform: translateY(18px) scale(0.82); filter: blur(14px); }
+  to { opacity: 1; transform: none; filter: blur(0); }
+}
+@keyframes si-rise {
+  from { opacity: 0; transform: translateY(14px); filter: blur(6px); }
+  to { opacity: 1; transform: none; filter: blur(0); }
+}
+@keyframes si-glow {
+  from { transform: translate(-50%, -50%) scale(0.92); opacity: 0.75; }
+  to { transform: translate(-50%, -50%) scale(1.08); opacity: 1; }
+}
+@keyframes si-logo-out {
+  to { opacity: 0; transform: translateY(-14vh) scale(0.62); }
+}
+@keyframes si-fade-up {
+  to { opacity: 0; transform: translateY(-16px); filter: blur(4px); }
+}
+@keyframes si-fade-down {
+  to { opacity: 0; transform: translateY(20px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .si-logo, .si-title, .si-sub, .si-actions, .si-glow { animation: none !important; }
+}

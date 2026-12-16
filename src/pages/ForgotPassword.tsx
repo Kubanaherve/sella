@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { notify } from "@/lib/notify";
 import { Link } from "react-router-dom";
 import { BrandMark } from "@/components/BrandMark";
 import { Button } from "@/components/ui/button";
@@ -107,7 +108,7 @@ const ForgotPasswordPage = () => {
             : "Check your email for the 6-digit code"
       );
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : rw ? "Kohereza kode byanze" : "Could not send code");
+      notify.fromError(e, rw ? "Kohereza kode byanze" : "Could not send the code");
     } finally {
       setBusy(false);
     }
@@ -152,7 +153,7 @@ const ForgotPasswordPage = () => {
         rw ? "PIN yahinduwe neza — injira ukoresheje PIN nshya" : "PIN updated — sign in with your new PIN"
       );
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : rw ? "Guhindura PIN byanze" : "Reset failed");
+      notify.fromError(e, rw ? "Guhindura PIN byanze" : "Could not reset your PIN");
     } finally {
       setBusy(false);
     }

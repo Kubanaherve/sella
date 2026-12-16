@@ -1,4 +1,5 @@
 import { NavLink, Outlet, useLocation, useNavigationType } from "react-router-dom";
+import { ConsentGate } from "@/components/ConsentGate";
 import {
   Home,
   List,
@@ -57,8 +58,10 @@ function MobileAppShell() {
   const immersive =
     location.pathname.startsWith("/add-debt") ||
     location.pathname.startsWith("/new-sale") ||
+    location.pathname.startsWith("/sale-form") ||
     location.pathname === "/pos" ||
     location.pathname.startsWith("/pos/") ||
+    location.pathname === "/inventory/receive" ||
     location.pathname.startsWith("/subscribe");
 
   // No floating button: it covered the amount column in the dashboard lists.
@@ -66,6 +69,7 @@ function MobileAppShell() {
   return (
     <div className="sella-app-shell">
       <OfflineBanner />
+      <ConsentGate />
       <div
         className={cn(
           "sella-app-content",
