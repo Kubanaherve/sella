@@ -31,6 +31,27 @@ function asRecord(value: unknown): Record<string, unknown> | null {
  */
 export function describeConflict(item: OutboxItem): ConflictSaleView {
   const payload = item.payload;
+  if (item.operation === "adjust_stock" || item.operation === "create_inventory_item") {
+    const row = asRecord(payload.row) ?? payload;
+    return {
+      idempotencyKey: item.idempotency_key,
+      createdAt: item.created_at,
+      reason: item.last_error,
+      clientName: "",
+      phone: "",
+      amount: 0,
+      soldAt: item.created_at,
+      items: [
+        {
+          name: String(payload.item_name || row.item_name || "Item"),
+          quantity: Number(item.operation === "adjust_stock" ? payload.quantity : row.quantity) || 0,
+          unitPrice: Number(row.selling_price ?? row.unit_cost) || 0,
+          inventoryItemId: payload.item_id ? String(payload.item_id) : row.id ? String(row.id) : null,
+        },
+      ],
+      payments: [],
+    };
+  }
   const rawItems = Array.isArray(payload.items) ? payload.items : [];
   const rawPayments = Array.isArray(payload.payments) ? payload.payments : [];
   const items = rawItems.map((raw) => {

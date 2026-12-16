@@ -1,9 +1,11 @@
 /**
  * Poll a subscription payment status. Never invents success —
- * returns DB state (updated by webhook / verify / admin).
+ * returns DB state (updated by webhook / verify / admin). A pending direct
+ * MTN MoMo payment is first re-checked with MTN's own status API.
  */
 import { corsHeaders, json } from "../_shared/cors.ts";
 import { adminClient } from "../_shared/supabaseAdmin.ts";
+import { settleMtnPayment } from "../_shared/mtnMomo.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 
 Deno.serve(async (req) => {
@@ -32,8 +34,26 @@ Deno.serve(async (req) => {
     if (paymentId) q = q.eq("id", paymentId);
     else q = q.eq("reference_id", reference);
 
-    const { data: payment } = await q.maybeSingle();
-    if (!payment) return json({ error: "Payment not found" }, 404);
+    const { data: found } = await q.maybeSingle();
+    if (!found) return json({ error: "Payment not found" }, 404);
+    let payment = found;
+
+    let providerNote = "";
+    if (payment.status === "pending" && payment.payment_method === "mtn_momo") {
+      try {
+        const outcome = await settleMtnPayment(sb, payment);
+        if (outcome.state === "pending") providerNote = outcome.message;
+        const { data: fresh } = await sb
+          .from("subscription_payments")
+          .select("*")
+          .eq("id", payment.id)
+          .maybeSingle();
+        if (fresh) payment = fresh;
+      } catch (e) {
+        // MTN unreachable: keep polling, never guess.
+        console.error("MTN status check failed", e);
+      }
+    }
 
     const { data: sub } = await sb
       .from("user_subscriptions")
@@ -73,7 +93,7 @@ Deno.serve(async (req) => {
         ? "Payment confirmed — subscription active"
         : failed
           ? `Payment ${payment.status}`
-          : "Waiting for provider confirmation (webhook)",
+          : providerNote || "Waiting for provider confirmation (webhook)",
     });
   } catch (e) {
     console.error(e);

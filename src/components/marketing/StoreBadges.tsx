@@ -33,6 +33,7 @@ function ComingSoonStoreBadge({
   className?: string;
   size?: "sm" | "md" | "lg" | "full";
 }) {
+  const lang = useAppLanguage();
   const height = size === "sm" ? "h-[42px]" : size === "lg" ? "h-[54px]" : "h-[48px]";
   return (
     <button
@@ -41,7 +42,7 @@ function ComingSoonStoreBadge({
       aria-disabled="true"
       className={`inline-flex items-center justify-center ${height} ${size === "full" ? "w-full" : "min-w-[148px] px-4"} rounded-[10px] border border-slate-300 bg-slate-100 text-slate-500 text-xs font-semibold cursor-not-allowed ${className}`}
     >
-      Coming soon
+      {lang === "rw" ? "Biregereje" : "Coming soon"}
     </button>
   );
 }
@@ -52,7 +53,7 @@ function ComingSoonStoreBadge({
  * - Crisp black surface (#000000)
  * - 1px fine silver border (#A6A6A6 / border-white/25)
  * - Official 4-color Google Play vector glyph
- * - Localized kicker ("DOWNLOADINGA KURI" / "GET IT ON" / "前往下载" / "احصل عليه من") + "Google Play" wordmark
+ * - Localized kicker ("GET IT ON" / "前往下载" / "احصل عليه من") + "Google Play" wordmark
  */
 export function GooglePlayBadge({
   href,
@@ -65,11 +66,7 @@ export function GooglePlayBadge({
   const storeHref = publishedStoreHref(href);
   if (!storeHref) return <ComingSoonStoreBadge className={className} size={size} />;
   const kicker =
-    lang === "rw" || lang === "rn"
-      ? "DOWNLOADINGA KURI"
-      : lang === "lg"
-      ? "DOWNLOADINGA KU"
-      : lang === "zh"
+    lang === "zh"
       ? "前往下载"
       : lang === "ar"
       ? "احصل عليه من"
@@ -178,7 +175,7 @@ export function GooglePlayBadge({
  * - Crisp black surface (#000000)
  * - 1px fine silver border (#A6A6A6 / border-white/25)
  * - Authentic Apple monochrome vector silhouette
- * - Localized kicker ("Downloadinga kuri" / "Download on the" / "前往下载" / "تنزيل من") + "App Store" wordmark
+ * - Localized kicker ("Download on the" / "前往下载" / "تنزيل من") + "App Store" wordmark
  */
 export function AppStoreBadge({
   href,
@@ -191,11 +188,7 @@ export function AppStoreBadge({
   const storeHref = publishedStoreHref(href);
   if (!storeHref) return <ComingSoonStoreBadge className={className} size={size} />;
   const kicker =
-    lang === "rw" || lang === "rn"
-      ? "Downloadinga kuri"
-      : lang === "lg"
-      ? "Downloadinga ku"
-      : lang === "zh"
+    lang === "zh"
       ? "前往下载"
       : lang === "ar"
       ? "تنزيل من"
@@ -296,11 +289,7 @@ export function WindowsBadge({
   const storeHref = publishedStoreHref(href);
   if (!storeHref) return <ComingSoonStoreBadge className={className} size={size} />;
   const kicker =
-    lang === "rw" || lang === "rn"
-      ? "DOWNLOADINGA KURI"
-      : lang === "lg"
-      ? "DOWNLOADINGA KU"
-      : lang === "zh"
+    lang === "zh"
       ? "前往下载"
       : lang === "ar"
       ? "تحميل لـ"
@@ -372,11 +361,7 @@ export function MacBadge({
   const storeHref = publishedStoreHref(href);
   if (!storeHref) return <ComingSoonStoreBadge className={className} size={size} />;
   const kicker =
-    lang === "rw" || lang === "rn"
-      ? "DOWNLOADINGA KURI"
-      : lang === "lg"
-      ? "DOWNLOADINGA KU"
-      : lang === "zh"
+    lang === "zh"
       ? "前往下载"
       : lang === "ar"
       ? "تحميل لـ"

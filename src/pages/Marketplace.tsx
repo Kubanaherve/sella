@@ -190,7 +190,7 @@ export default function MarketplacePage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] dark:bg-[#030712] text-slate-900 dark:text-slate-100 selection:bg-[#1A6FFF] selection:text-white transition-colors duration-300">
+    <div className="min-h-screen bg-[#F8FAFC] dark:bg-[#030712] text-slate-900 dark:text-slate-100 selection:bg-brand selection:text-white transition-colors duration-300">
       <Seo
         title="Isoko rya Sella — Universal Rwandan Marketplace"
         description="Gura ibicuruzwa bitandukanye mu maduka n'abacuruzi bo mu Rwanda: imyenda, ibiribwa, ibyuma, ubwubatsi, ikoranabuhanga n'ibindi."

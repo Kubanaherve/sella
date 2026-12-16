@@ -55,16 +55,16 @@ export function InteractiveShowcase({
       features: [
         rw ? "Kamera isoma barcode ako kanya" : "Camera barcode scanning",
         rw ? "Irakora 100% n'iyo interineti yahita" : "100% offline-first POS queueing",
-        rw ? "Kubara chenji y'umukiliya mu mafaranga nyarwanda" : "Instant RWF change calculation",
+        rw ? "Kubara chenji y'umukiriya mu mafaranga nyarwanda" : "Instant RWF change calculation",
       ],
       stat: "< 3s",
-      statLabel: rw ? "Igihe cyo kugurisha ku mukiliya umwe" : "Average customer checkout time",
+      statLabel: rw ? "Igihe cyo kugurisha ku mukiriya umwe" : "Average customer checkout time",
     },
     debts: {
       title: rw ? "Igitabo cy'amadeni n'ubutumwa bwa WhatsApp ku munsi" : "Customer Credit Ledger & 1-Tap WhatsApp Reminders",
       subtitle: rw ? "Nta na rimwe uzongera kwibagirwa amafaranga abakiriya bakugomba" : "Never lose track of unpaid shop credits or client balances",
       description: rw
-        ? "Genzura amadeni yose y'iduka. Kanda rimwe gusa wohereze ubutumwa bw'ikinyabupfura kuri WhatsApp y'umukiliya bumwibutsa kwishyura."
+        ? "Genzura amadeni yose y'iduka. Kanda rimwe gusa wohereze ubutumwa bw'ikinyabupfura kuri WhatsApp y'umukiriya bumwibutsa kwishyura."
         : "Track all customer credit balances. Tap once to dispatch polite, pre-formatted debt reminders directly to WhatsApp.",
       features: [
         rw ? "Ubutumwa bwa WhatsApp buhita bwuzuzamo imibare" : "Automated WhatsApp payment reminder message",
@@ -90,9 +90,9 @@ export function InteractiveShowcase({
     },
     receipt: {
       title: rw ? "Inyemezabwishyu za Bluetooth Thermal na PDF" : "Bluetooth Thermal Receipts & Digital PDF Invoices",
-      subtitle: rw ? "Resi zifite umutekano w'umukiliya n'ikimenyetso cya shop" : "Professional branding and trust for every counter transaction",
+      subtitle: rw ? "Resi zifite umutekano w'umukiriya n'ikimenyetso cya shop" : "Professional branding and trust for every counter transaction",
       description: rw
-        ? "Printinga kuri printer ya Bluetooth (58mm cyangwa 80mm) cyangwa ohereza PDF ku mukiliya ifite izina ry'iduka na ref ya MoMo."
+        ? "Printinga kuri printer ya Bluetooth (58mm cyangwa 80mm) cyangwa ohereza PDF ku mukiriya ifite izina ry'iduka na ref ya MoMo."
         : "Print clean, itemized receipts on any 58mm or 80mm ESC/POS thermal printer, or share digital PDFs with MoMo approval codes.",
       features: [
         rw ? "Yemera printer za Bluetooth 58mm na 80mm" : "Compatible with standard 58mm & 80mm thermal printers",
@@ -165,9 +165,9 @@ export function InteractiveShowcase({
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-200/80 pb-4">
           <div>
             <h3 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">{detail.title}</h3>
-            <p className="text-sm text-[#0B3FCC] font-semibold">{detail.subtitle}</p>
+            <p className="text-sm text-brand-deep font-semibold">{detail.subtitle}</p>
           </div>
-          <div className="bg-[#0B3FCC]/10 border border-[#0B3FCC]/20 rounded-2xl px-4 py-2 shrink-0 text-left sm:text-right">
+          <div className="bg-brand-deep/10 border border-brand-deep/20 rounded-2xl px-4 py-2 shrink-0 text-left sm:text-right">
             <p className="text-2xl font-black text-slate-900 font-mono tabular-nums">{detail.stat}</p>
             <p className="text-[11px] text-slate-500 font-medium">{detail.statLabel}</p>
           </div>
@@ -183,7 +183,7 @@ export function InteractiveShowcase({
               key={idx}
               className="bg-slate-50 border border-slate-200/80 rounded-xl p-3 flex items-start gap-2.5 transition-colors shadow-2xs"
             >
-              <CheckCircle2 size={16} className="text-[#0B3FCC] shrink-0 mt-0.5" />
+              <CheckCircle2 size={16} className="text-brand-deep shrink-0 mt-0.5" />
               <span className="text-xs text-slate-800 leading-tight font-medium">{feat}</span>
             </div>
           ))}

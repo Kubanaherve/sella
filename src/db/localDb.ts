@@ -5,6 +5,7 @@ import type {
   Debt,
   DebtItem,
   InventoryItem,
+  InventoryMovement,
   MarketplaceOrder,
   MarketplaceOrderItem,
   Payment,
@@ -14,6 +15,8 @@ import type {
   ShopStaff,
 } from "./types";
 import { BRAND } from "@/lib/brand";
+
+export type LocalInventoryMovement = InventoryMovement & { profile_id: string; client_ref: string };
 
 /** Empty local database — no seed/hardcoded business data. */
 export class SellaDB extends Dexie {
@@ -29,6 +32,7 @@ export class SellaDB extends Dexie {
   staff!: Table<ShopStaff, string>;
   marketplace_orders!: Table<MarketplaceOrder, string>;
   marketplace_order_items!: Table<MarketplaceOrderItem, string>;
+  inventory_movements!: Table<LocalInventoryMovement, string>;
 
   constructor() {
     super(BRAND.localDbName);
@@ -146,6 +150,10 @@ export class SellaDB extends Dexie {
         "id, profile_id, shop_code, order_number, customer_phone, status, payment_status, created_at",
       marketplace_order_items:
         "id, order_id, profile_id, inventory_item_id, created_at",
+    });
+    // v8: append-only stock history (receiving, counts, damage) with an idempotency key.
+    this.version(8).stores({
+      inventory_movements: "id, profile_id, item_id, created_at, &[profile_id+client_ref]",
     });
   }
 }

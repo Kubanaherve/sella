@@ -152,8 +152,38 @@ export function userErrorMessage(
     return ui("Andika neza igiciro cyo kugura", "Enter a valid cost price");
   }
 
+  const stock = /(?:Ububiko ntibuhagije kuri|Stock ya)\s+(.+?)(?:\s+ntihagije)?\s*\(has (\d+), needs (\d+)\)/i.exec(raw);
+  if (stock) {
+    return ui(
+      `Sitoki ya ${stock[1]} ntihagije: hasigaye ${stock[2]}, ukeneye ${stock[3]}.`,
+      `Not enough ${stock[1]} in stock: ${stock[2]} left, ${stock[3]} needed.`
+    );
+  }
+  if (/ntibuhagije|ntihagije|insufficient/i.test(blob)) {
+    return ui("Sitoki ntihagije kuri iki gicuruzwa.", "There is not enough of this product in stock.");
+  }
+  if (/ntabwo kibonetse|item not found/i.test(blob)) {
+    return ui("Iki gicuruzwa ntikikibonetse. Cyashobora kuba cyasibwe.", "This product no longer exists. It may have been deleted.");
+  }
+  if (/umubare ntukwiye|invalid quantity/i.test(blob)) {
+    return ui("Andika umubare wuzuye (nta bice).", "Enter a whole number.");
+  }
+  if (/only an empty shop can become a demo/i.test(blob)) {
+    return ui("Iduka ririmo ibicuruzwa cyangwa igurisha ntirishobora guhinduka iry'igerageza.", "A shop that already has products or sales cannot become a demo shop.");
+  }
+  if (/only a demo shop can be reset/i.test(blob)) {
+    return ui("Iduka nyaryo ntirishobora gusubizwa ku busa.", "A real shop cannot be reset.");
+  }
+  if (/server update required/i.test(blob)) {
+    return ui("Seriveri ikeneye kuvugururwa. Vugana na Sella.", "The server needs an update. Please contact Sella support.");
+  }
+
+  // Technical database / runtime text is never shown to shop staff.
+  const technical =
+    /violates|constraint|relation "|function .*\(|column|syntax|null value|pgrst|invalid input|uuid|stack|undefined|typeerror|referenceerror|failed to fetch|unexpected token|plpgsql|sqlstate|\bat\s+\S+\s*\(/i;
+
   // Already a clear bilingual / app message — keep it.
-  if (raw && raw.length <= 220 && !/^[A-Z]{2,}[0-9]+$/.test(raw) && !/^\{/.test(raw)) {
+  if (raw && raw.length <= 220 && !technical.test(raw) && !/^[A-Z]{2,}[0-9]+$/.test(raw) && !/^\{/.test(raw)) {
     // Drop noisy PostgREST prefixes when the rest is readable
     const cleaned = raw
       .replace(/^PostgrestError:\s*/i, "")

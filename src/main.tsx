@@ -9,6 +9,7 @@ import { applyNativeChrome } from "./lib/nativeChrome";
 import { hideNativeSplash } from "./lib/splashHandoff";
 import { LAUNCH } from "./lib/launchBrand";
 import { installKeyboardBehavior } from "./lib/keyboardBehavior";
+import { installGlobalErrorHandlers } from "./lib/appErrors";
 
 // Synchronously apply language and direction attributes (e.g. dir="rtl" for Arabic)
 applyDocumentLanguage(getAppLanguage());
@@ -25,6 +26,9 @@ if (typeof window !== "undefined") {
     return originalFetch.call(this, input, { ...init, headers });
   };
 }
+
+// Failures nothing else caught: reload after an update, tell about lost internet.
+installGlobalErrorHandlers();
 
 // Keyboard closes on outside taps, Return, screen changes; iOS gets a Done bar.
 installKeyboardBehavior();

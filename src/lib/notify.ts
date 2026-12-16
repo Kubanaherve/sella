@@ -34,48 +34,75 @@ function durationFor(
   return prefersReducedMotion() ? Math.min(DUR[kind], 2800) : DUR[kind];
 }
 
-function base(opts?: NotifyOptions) {
+/** The same message never stacks: a repeat replaces the card already on screen. */
+function base(kind: string, message: string, opts?: NotifyOptions) {
   return {
     description: opts?.description,
     duration: undefined as number | undefined,
-    id: opts?.id,
+    id: opts?.id ?? `${kind}:${message}`,
     action: opts?.action,
   };
 }
 
 export const notify = {
   success(message: string, opts?: NotifyOptions) {
-    const o = base(opts);
+    const o = base("success", message, opts);
     o.duration = durationFor("success", opts);
     return toast.success(message, o);
   },
   error(message: string, opts?: NotifyOptions) {
-    const o = base(opts);
+    const o = base("error", message, opts);
     o.duration = durationFor("error", opts);
     return toast.error(message, o);
   },
   /** Show a clear toast from any thrown value (Postgrest, Auth, network, …). */
+  /**
+   * Error card from any thrown value. `fallback` is the title (what failed,
+   * e.g. "Could not save product"); the reason shop staff can act on goes
+   * underneath. Raw database / runtime text stays in the console only.
+   */
   fromError(err: unknown, fallback?: string, opts?: NotifyOptions) {
-    const message = userErrorMessage(err, fallback);
-    const raw = rawErrorText(err);
-    const description =
-      opts?.description ||
-      (raw && raw !== message && raw.length <= 180 ? raw : undefined);
-    console.error("[sella]", message, err);
-    return notify.error(message, { ...opts, description });
+    const reason = userErrorMessage(err, fallback);
+    console.error("[sella]", reason, rawErrorText(err) || err);
+    if (fallback && reason !== fallback) {
+      return notify.error(fallback, { ...opts, description: opts?.description || reason });
+    }
+    return notify.error(reason, opts);
+  },
+  /** Spinner card while work runs, turned into a success or error card when it settles. */
+  async promise<T>(
+    work: Promise<T>,
+    labels: { loading: string; success: string | ((value: T) => string); error: string; description?: string }
+  ): Promise<T> {
+    const id = toast.loading(labels.loading, { description: labels.description });
+    try {
+      const value = await work;
+      const text = typeof labels.success === "function" ? labels.success(value) : labels.success;
+      toast.success(text, { id, description: undefined, duration: durationFor("success") });
+      return value;
+    } catch (err) {
+      console.error("[sella]", err);
+      const reason = userErrorMessage(err, labels.error);
+      toast.error(labels.error, {
+        id,
+        description: reason !== labels.error ? reason : undefined,
+        duration: durationFor("error"),
+      });
+      throw err;
+    }
   },
   info(message: string, opts?: NotifyOptions) {
-    const o = base(opts);
+    const o = base("info", message, opts);
     o.duration = durationFor("info", opts);
     return toast.info(message, o);
   },
   warning(message: string, opts?: NotifyOptions) {
-    const o = base(opts);
+    const o = base("warning", message, opts);
     o.duration = durationFor("warning", opts);
     return toast.warning(message, o);
   },
   message(message: string, opts?: NotifyOptions) {
-    const o = base(opts);
+    const o = base("message", message, opts);
     o.duration = durationFor("info", opts);
     return toast.message(message, o);
   },

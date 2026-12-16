@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { notify } from "@/lib/notify";
 import { Bell, BellRing } from "lucide-react";
 import { Capacitor } from "@capacitor/core";
 import { Button } from "@/components/ui/button";
@@ -38,7 +39,7 @@ const NotificationsPage = () => {
       .select("id, kind, title, body, read_at, created_at")
       .order("created_at", { ascending: false })
       .limit(50);
-    if (error) toast.error(error.message);
+    if (error) notify.fromError(error, ui("Imenyesha ntiryabonetse", "Could not load notifications"));
     else setRows((data as NotifRow[]) || []);
   }, [mode, isAuthenticated]);
 
@@ -94,7 +95,7 @@ const NotificationsPage = () => {
     <div className="sella-page">
       <PageHeader
         title={ui("Imenyesha", "Notifications")}
-        subtitle={ui("Ubutumwa bwa subscription n'ubwishyu", "Plan and payment updates")}
+        subtitle={ui("Ubutumwa bw'ifatabuguzi n'ubwishyu", "Plan and payment updates")}
         backTo="/more"
       />
 

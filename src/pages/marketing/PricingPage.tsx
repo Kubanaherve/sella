@@ -20,18 +20,18 @@ export default function PricingPage() {
         path="/pricing"
       />
 
-      <div className="mx-auto max-w-5xl px-4 py-12 md:py-16 space-y-12">
+      <div className="mx-auto max-w-5xl space-y-8 px-4 py-8 sm:space-y-12 sm:py-12 md:py-16">
         <div className="max-w-2xl space-y-3">
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-blue-200 bg-blue-50/70 text-xs font-semibold text-[#0B3FCC]">
+          <div className="inline-flex items-center gap-1.5 rounded-full border border-blue-200 bg-blue-50/70 px-3 py-1 text-[11px] font-semibold text-brand-deep sm:text-xs">
             <ShieldCheck size={14} />
             <span>{translate("WEB-205")}</span>
           </div>
 
-          <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-slate-900">
+          <h1 className="text-[1.75rem] font-extrabold tracking-tight text-balance text-slate-900 sm:text-4xl">
             {t("WEB-002" as CatalogueId)}
           </h1>
 
-          <p className="text-base text-slate-600 leading-relaxed">
+          <p className="text-sm leading-relaxed text-pretty text-slate-600 sm:text-base">
             {translate("WEB-206")}
           </p>
         </div>
@@ -43,7 +43,7 @@ export default function PricingPage() {
         <div className="border-t border-slate-200 pt-10 grid grid-cols-1 md:grid-cols-2 gap-8 text-xs text-slate-600 leading-relaxed">
           <div className="space-y-2">
             <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
-              <HelpCircle size={16} className="text-[#0B3FCC]" />
+              <HelpCircle size={16} className="text-brand-deep" />
               <span>{translate("WEB-207")}</span>
             </h3>
             <p>

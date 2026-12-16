@@ -1,3 +1,4 @@
+import { SocialSignInButtons } from "@/components/auth/SocialSignInButtons";
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { Button } from "@/components/ui/button";
@@ -180,14 +181,14 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#FAFAFA] dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex flex-col justify-center py-12 sm:px-6 lg:px-8 selection:bg-[#0B3FCC] selection:text-white font-sans">
+    <div className="min-h-screen bg-[#FAFAFA] dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex flex-col justify-center py-12 sm:px-6 lg:px-8 selection:bg-brand-deep selection:text-white font-sans">
       <div className="sm:mx-auto sm:w-full sm:max-w-md text-center space-y-2 px-4">
         <Link to="/" className="inline-flex items-center gap-2 mb-2" aria-label="Sella">
           <BrandMark variant="icon" size="sm" framed={false} />
           <span className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">Sella</span>
         </Link>
         <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
-          {rw ? "Injira muri shop yawe" : "Sign in to your shop"}
+          {rw ? "Injira mu iduka ryawe" : "Sign in to your shop"}
         </h1>
         <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400">
           {authMethod === "owner_pin"
@@ -248,6 +249,8 @@ export default function LoginPage() {
             </div>
           )}
 
+          {authMethod === "owner_pin" ? <SocialSignInButtons mode="login" /> : null}
+
           {authMethod === "owner_pin" ? (
             <form onSubmit={handleOwnerPinLogin} className="space-y-4">
               <div className="space-y-1.5">
@@ -275,7 +278,7 @@ export default function LoginPage() {
                   </label>
                   <Link
                     to="/forgot-password"
-                    className="text-xs text-[#0B3FCC] dark:text-blue-400 hover:underline font-medium"
+                    className="-my-1 py-1 text-xs text-brand-deep dark:text-blue-400 hover:underline font-medium"
                   >
                     {rw ? "Wibagiwe PIN?" : "Forgot PIN?"}
                   </Link>
@@ -299,7 +302,7 @@ export default function LoginPage() {
               <Button
                 type="submit"
                 disabled={loading || lockCountdown > 0}
-                className="w-full min-h-12 bg-[#0B3FCC] hover:bg-[#0932A6] text-white rounded-xl font-semibold text-sm flex items-center justify-center gap-2 mt-2"
+                className="w-full min-h-12 bg-brand-deep hover:bg-[#0932A6] text-white rounded-xl font-semibold text-sm flex items-center justify-center gap-2 mt-2"
               >
                 {loading ? (
                   <>
@@ -381,7 +384,7 @@ export default function LoginPage() {
               <Button
                 type="submit"
                 disabled={loading}
-                className="w-full min-h-12 bg-[#0B3FCC] hover:bg-[#0932A6] text-white rounded-xl font-semibold text-sm flex items-center justify-center gap-2 mt-2"
+                className="w-full min-h-12 bg-brand-deep hover:bg-[#0932A6] text-white rounded-xl font-semibold text-sm flex items-center justify-center gap-2 mt-2"
               >
                 {loading ? (
                   <>
@@ -401,7 +404,7 @@ export default function LoginPage() {
           <div className="pt-2 text-center space-y-3 border-t border-slate-100 dark:border-slate-800">
             <p className="text-xs text-slate-500 dark:text-slate-400">
               {rw ? "Ntufite konti ya Sella?" : "Don't have a shop account?"}{" "}
-              <Link to="/signup" className="text-[#0B3FCC] dark:text-blue-400 font-semibold hover:underline">
+              <Link to="/signup" className="text-brand-deep dark:text-blue-400 font-semibold hover:underline">
                 {rw ? "Tangira igerageza ku buntu" : "Start 7-day free trial"}
               </Link>
             </p>

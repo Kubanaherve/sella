@@ -226,16 +226,17 @@ describe("QA matrix: phone Rwanda", () => {
 });
 
 describe("QA matrix: PIN hash", () => {
-  it("verifies 0000–0499 sample and rejects mismatches", async () => {
+  // PBKDF2 is deliberately slow (210,000 rounds), so this samples 25 PINs instead of 500.
+  it("verifies a 0000–0024 sample and rejects mismatches", async () => {
     let n = 0;
-    for (let i = 0; i < 500; i++) {
+    for (let i = 0; i < 25; i++) {
       const pin = String(i).padStart(4, "0");
       const hash = await hashPin(pin);
       expect(await verifyPin(pin, hash)).toBe(true);
       expect(await verifyPin(String((i + 7) % 10000).padStart(4, "0"), hash)).toBe(false);
       n += 2;
     }
-    expect(n).toBe(1000);
+    expect(n).toBe(50);
   });
 });
 

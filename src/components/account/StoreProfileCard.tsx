@@ -114,10 +114,10 @@ export const StoreProfileCard: React.FC = () => {
       <form onSubmit={handleSave} className="space-y-3.5 text-xs">
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
-            <label className="text-muted-foreground block mb-1 font-medium">
+            <label htmlFor="store-profile-card-business-name" className="text-muted-foreground block mb-1 font-medium">
               {ui("Izina ry'Iduka *", "Business name *")}
             </label>
-            <Input
+            <Input id="store-profile-card-business-name"
               value={businessName}
               onChange={(e) => setBusinessName(e.target.value)}
               placeholder="e.g. Kigali Modern Fashion"
@@ -127,10 +127,10 @@ export const StoreProfileCard: React.FC = () => {
           </div>
 
           <div>
-            <label className="text-muted-foreground block mb-1 font-medium">
+            <label htmlFor="store-profile-card-category" className="text-muted-foreground block mb-1 font-medium">
               {ui("Icyiciro cy'Ubucuruzi *", "Business category *")}
             </label>
-            <select
+            <select id="store-profile-card-category"
               value={category}
               onChange={(e) => setCategory(e.target.value)}
               className="h-9 w-full rounded-md border border-input bg-background px-2.5 text-xs focus:ring-1 focus:ring-primary"
@@ -145,11 +145,11 @@ export const StoreProfileCard: React.FC = () => {
         </div>
 
         <div>
-          <label className="text-muted-foreground block mb-1 font-medium flex items-center gap-1">
+          <label htmlFor="store-profile-card-address" className="text-muted-foreground block mb-1 font-medium flex items-center gap-1">
             <MapPin size={12} />
             {ui("Aho Iduka Riherereye", "Address or market stall")}
           </label>
-          <Input
+          <Input id="store-profile-card-address"
             value={address}
             onChange={(e) => setAddress(e.target.value)}
             placeholder="e.g. Kigali, Nyarugenge Market, Stall #45 / CHIC Building 1st Floor"
@@ -158,10 +158,10 @@ export const StoreProfileCard: React.FC = () => {
         </div>
 
         <div>
-          <label className="text-muted-foreground block mb-1 font-medium">
+          <label htmlFor="store-profile-card-description" className="text-muted-foreground block mb-1 font-medium">
             {ui("Ibisobanuro by'Iduka", "Shop description & services")}
           </label>
-          <Textarea
+          <Textarea id="store-profile-card-description"
             value={description}
             onChange={(e) => setDescription(e.target.value)}
             placeholder={ui("Sobanura ibicuruzwa byawe, igihe ufungurira, delivery itangwa, n'ibindi...", "Describe what you sell, opening hours, delivery...")}
@@ -172,11 +172,11 @@ export const StoreProfileCard: React.FC = () => {
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div>
-            <label className="text-muted-foreground block mb-1 font-medium flex items-center gap-1">
+            <label htmlFor="store-profile-card-tin" className="text-muted-foreground block mb-1 font-medium flex items-center gap-1">
               <FileText size={12} />
               {ui("Numero ya TIN (RRA, niba uyifite)", "TIN number (RRA, if you have one)")}
             </label>
-            <Input
+            <Input id="store-profile-card-tin"
               value={tin}
               onChange={(e) => setTin(e.target.value)}
               placeholder="e.g. 109876543"
@@ -185,10 +185,10 @@ export const StoreProfileCard: React.FC = () => {
           </div>
 
           <div>
-            <label className="text-muted-foreground block mb-1 font-medium">
+            <label htmlFor="store-profile-card-logo-url" className="text-muted-foreground block mb-1 font-medium">
               {ui("Ihuza ry'ifoto y'ikirango (Logo)", "Logo image URL")}
             </label>
-            <Input
+            <Input id="store-profile-card-logo-url"
               value={logoUrl}
               onChange={(e) => setLogoUrl(e.target.value)}
               placeholder="https://.../logo.png"
@@ -197,10 +197,10 @@ export const StoreProfileCard: React.FC = () => {
           </div>
 
           <div>
-            <label className="text-muted-foreground block mb-1 font-medium">
+            <label htmlFor="store-profile-card-cover-url" className="text-muted-foreground block mb-1 font-medium">
               {ui("Ihuza ry'ifoto yo hejuru (Banner)", "Cover banner URL")}
             </label>
-            <Input
+            <Input id="store-profile-card-cover-url"
               value={coverUrl}
               onChange={(e) => setCoverUrl(e.target.value)}
               placeholder="https://.../banner.jpg"

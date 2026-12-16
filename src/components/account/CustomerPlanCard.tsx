@@ -18,7 +18,7 @@ export function CustomerPlanCard() {
       <div className="flex items-center justify-between gap-2">
         <p className="font-semibold">Plan</p>
         <span className={`text-[11px] font-bold px-2 py-0.5 rounded-full ${writing ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300" : "bg-amber-500/15 text-amber-800 dark:text-amber-200"}`}>
-          {writing ? "Can record sales" : "Renew to record sales"}
+          {writing ? "Can record sales" : isNativeApp() ? "Plan not active" : "Renew to record sales"}
         </span>
       </div>
       <p>{accessLabel(subscription)}</p>

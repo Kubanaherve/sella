@@ -6,6 +6,7 @@ const isCloudBackend = () => isCloudMode() && hasSupabaseConfig();
 
 // Auth / local-only helpers (always Dexie for local mode; cloud uses Supabase Auth)
 export const getSessionProfile = local.getSessionProfile;
+export const usesCloudBackend = isCloudBackend;
 export const setSession = local.setSession;
 export const signupLocal = local.signupLocal;
 export const loginLocal = local.loginLocal;
@@ -62,6 +63,9 @@ export async function recordPayment(...args: Parameters<typeof local.recordPayme
 export async function listRecentSales(...args: Parameters<typeof local.listRecentSales>) {
   return isCloudBackend() ? cloud.listRecentSales(...args) : local.listRecentSales(...args);
 }
+export async function listSalesSince(sinceIso: string) {
+  return isCloudBackend() ? cloud.listSalesSince(sinceIso) : local.listSalesSince(sinceIso);
+}
 export async function listItemIdsSoldSince(sinceIso: string) {
   return isCloudBackend() ? cloud.listItemIdsSoldSince(sinceIso) : local.listItemIdsSoldSince(sinceIso);
 }
@@ -84,6 +88,18 @@ export async function updateInventoryItem(
 export async function deleteInventoryItem(id: string) {
   return isCloudBackend() ? cloud.deleteInventoryItem(id) : local.deleteInventoryItem(id);
 }
+export async function adjustStock(...args: Parameters<typeof local.adjustStock>) {
+  return isCloudBackend() ? cloud.adjustStock(...args) : local.adjustStock(...args);
+}
+export async function listInventoryMovements(...args: Parameters<typeof local.listInventoryMovements>) {
+  return isCloudBackend() ? cloud.listInventoryMovements(...args) : local.listInventoryMovements(...args);
+}
+export async function markShopAsDemo() {
+  return isCloudBackend() ? cloud.markShopAsDemo() : local.markShopAsDemo();
+}
+export async function resetDemoShop() {
+  return isCloudBackend() ? cloud.resetDemoShop() : local.resetDemoShop();
+}
 export async function findInventoryMatch(
   ...args: Parameters<typeof local.findInventoryMatch>
 ) {
@@ -93,6 +109,9 @@ export async function findInventoryMatch(
 }
 export async function getDashboardStats() {
   return isCloudBackend() ? cloud.getDashboardStats() : local.getDashboardStats();
+}
+export async function getBusinessSummary() {
+  return isCloudBackend() ? cloud.getBusinessSummary() : local.getBusinessSummary();
 }
 export async function getClosingShift() {
   return isCloudBackend() ? cloud.getClosingShift() : local.getClosingShift();

@@ -4,14 +4,46 @@
     {
       "name": "web",
       "runtimeExecutable": "npm",
-      "runtimeArgs": ["run", "dev"],
+      "runtimeArgs": [
+        "run",
+        "dev"
+      ],
       "port": 8080
     },
     {
       "name": "web-local",
       "runtimeExecutable": "npx",
-      "runtimeArgs": ["vite", "--mode", "simlocal", "--port", "8093", "--strictPort"],
+      "runtimeArgs": [
+        "vite",
+        "--mode",
+        "simlocal",
+        "--port",
+        "8093",
+        "--strictPort"
+      ],
       "port": 8093
+    },
+    {
+      "name": "promo-studio",
+      "runtimeExecutable": "sh",
+      "runtimeArgs": [
+        "-c",
+        "cd promo-video && npx remotion studio --no-open --port 3100"
+      ],
+      "port": 3100
+    },
+    {
+      "name": "web-staging",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": [
+        "vite",
+        "--mode",
+        "staging",
+        "--port",
+        "8094",
+        "--strictPort"
+      ],
+      "port": 8094
     }
   ]
 }

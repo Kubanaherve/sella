@@ -1,6 +1,7 @@
 import { BLUE_GLASS_BACK, BLUE_GLASS_TAGLINE } from "@/lib/blueGlass/assets";
 import type { PdfBrandingParts } from "@/lib/receiptBranding";
 import { stampPdfHeight, stampPdfMarkup } from "@/lib/receiptStamp";
+import { BRAND } from "@/lib/brand";
 
 const LEFT = 47;
 const RIGHT = 507;
@@ -146,7 +147,7 @@ function statusTone(badge: BlueGlassBadge): {
   return {
     fill: "url(#status)",
     stroke: "#f5faff",
-    color: "#0b3fcc",
+    color: BRAND.colors.blueDeep,
     width: 93,
     x: 414,
   };
@@ -174,7 +175,7 @@ function top(
     mark(142, 58, 118, wordmarkHref) +
     text(147, 113, BLUE_GLASS_TAGLINE, 11.1, { color: "#1a4fbf" }) +
     line(366.5, 71, 366.5, 117, "#3b6fe8", 1) +
-    meta.map((s, i) => text(385, 83 + 16 * i, s, 11.5, { color: "#0b3fcc" })).join("") +
+    meta.map((s, i) => text(385, 83 + 16 * i, s, 11.5, { color: BRAND.colors.blueDeep })).join("") +
     text(LEFT, 175, recipientLabel, 11.6, { color: "#4c5794" }) +
     text(LEFT, 195, first, 15.1, { bold: true, color: "#0a1f6c" }) +
     rest.map((s, i) => text(LEFT, 212 + i * 15.5, s, 12, { color: "#1d327b" })).join("") +
@@ -327,12 +328,12 @@ function foot(
       cursor += 12;
     };
     const addLabel = (value: string) => {
-      chunks.push(text(cursor, 624, value, size, { color: "#0b3fcc" }));
+      chunks.push(text(cursor, 624, value, size, { color: BRAND.colors.blueDeep }));
       cursor += textWidth(value, size);
     };
     const addDivider = () => {
       cursor += 10;
-      chunks.push(line(cursor, 612, cursor, 628, "#1a6fff", 0.9));
+      chunks.push(line(cursor, 612, cursor, 628, BRAND.colors.blue, 0.9));
       cursor += 12;
     };
     addIcon(globe);
@@ -345,7 +346,7 @@ function foot(
     out += chunks.join("");
   } else {
     out += text(48, 624, contacts.filter(Boolean).join("   ·   "), 9, {
-      color: "#0b3fcc",
+      color: BRAND.colors.blueDeep,
     });
   }
   return (

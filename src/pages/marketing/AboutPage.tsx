@@ -29,17 +29,17 @@ export default function AboutPage() {
         <p>{t("WEB-219", { founder: COMPANY.founderName })}</p>
         <p>
           {t("WEB-220")}{" "}
-          <a className="text-[#1A6FFF] font-semibold" href={`mailto:${COMPANY.businessEmail}`}>
+          <a className="text-brand font-semibold" href={`mailto:${COMPANY.businessEmail}`}>
             {COMPANY.businessEmail}
           </a>
           .
         </p>
         <p>
-          <Link to="/contact" className="text-[#1A6FFF] font-semibold">
+          <Link to="/contact" className="text-brand font-semibold">
             {t("WEB-221")}
           </Link>
           <span> · </span>
-          <Link to="/support" className="text-[#1A6FFF] font-semibold">
+          <Link to="/support" className="text-brand font-semibold">
             {t("WEB-049")}
           </Link>
         </p>

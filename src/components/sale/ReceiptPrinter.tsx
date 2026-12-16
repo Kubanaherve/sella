@@ -46,7 +46,7 @@ const EASE_OUT: [number, number, number, number] = [0.22, 0.61, 0.36, 1];
 const PAPER_W = "min(calc(100% - 2.75rem), 21.5rem)";
 
 const STAMP = {
-  paid: { color: "#1D4ED8", rw: "YISHYUWE", en: "PAID" },
+  paid: { color: BRAND.colors.blueStrong, rw: "YISHYUWE", en: "PAID" },
   partial: { color: "#B45309", rw: "IGICE", en: "PART-PAID" },
   credit: { color: "#DC2626", rw: "IDENI", en: "CREDIT" },
 } as const;
@@ -176,6 +176,10 @@ function ReceiptSheet({ data, brand, stamp }: { data: ReceiptData; brand: BrandP
         {c.title}
       </p>
       {c.headline ? <p className="mt-1 truncate text-center text-[12.5px] leading-[16px]">{c.headline}</p> : null}
+      {c.fiscal ? <p className="mt-1 text-center text-[12.5px] leading-[16px]">{c.fiscal.tinLine}</p> : null}
+      {c.fiscal?.designation ? (
+        <p className="mt-1 text-center text-[22px] font-bold tracking-wide">{c.fiscal.designation}</p>
+      ) : null}
 
       <div className="mt-[19px]">
         <ThermalRows rows={c.shop} />
@@ -197,7 +201,24 @@ function ReceiptSheet({ data, brand, stamp }: { data: ReceiptData; brand: BrandP
       </ul>
       <DashRule />
       <ThermalRows rows={c.totals} tight />
+      {c.fiscal?.notOfficial ? (
+        <p className="mt-2 text-center text-[19px] font-bold leading-tight">{c.fiscal.notOfficial}</p>
+      ) : null}
       <DashRule />
+
+      {c.fiscal ? (
+        <>
+          <p className="text-center font-bold">{c.fiscal.sdcTitle}</p>
+          <div className="mt-1">
+            <ThermalRows rows={c.fiscal.sdcRows} tight />
+          </div>
+          <p className="mt-2 text-center text-[12.5px]">Internal Data:</p>
+          <p className="break-all text-center text-[12.5px] tabular-nums">{c.fiscal.internalData}</p>
+          <p className="mt-1 text-center text-[12.5px]">Receipt Signature:</p>
+          <p className="break-all text-center text-[12.5px] tabular-nums">{c.fiscal.signature}</p>
+          <div className="h-2" />
+        </>
+      ) : null}
 
       {/* QR in the middle; the status stamp lands in the free space beside it */}
       <div className="relative flex justify-center py-[2px]">
@@ -207,6 +228,13 @@ function ReceiptSheet({ data, brand, stamp }: { data: ReceiptData; brand: BrandP
         ) : null}
       </div>
       <DashRule />
+
+      {c.fiscal ? (
+        <>
+          <ThermalRows rows={c.fiscal.cisRows} tight />
+          <DashRule />
+        </>
+      ) : null}
 
       {c.servedBy ? (
         <>
@@ -222,6 +250,9 @@ function ReceiptSheet({ data, brand, stamp }: { data: ReceiptData; brand: BrandP
           ))}
         </div>
       ) : null}
+
+      {/* RRA: the notice is repeated at the bottom of COPY, TRAINING and PROFORMA receipts (CIS spec 11). */}
+      {c.fiscal?.notOfficial ? <p className="mt-[14px] text-center text-[15px] font-bold leading-tight">{c.fiscal.notOfficial}</p> : null}
 
       {/* Sella line */}
       <div className="mt-[24px] flex items-center justify-center gap-[7px]">
@@ -857,31 +888,37 @@ export function ReceiptPrinter({ data, brand = null, onShare, onPrinted, onPrint
               >
                 {askPhone ? (
                   <form
-                    className="mb-3 flex gap-2"
+                    className="mb-3"
                     onSubmit={(e) => {
                       e.preventDefault();
                       sendToDraft();
                     }}
                   >
-                    <input
-                      autoFocus
-                      type="tel"
-                      inputMode="tel"
-                      autoComplete="tel"
-                      enterKeyHint="send"
-                      placeholder={ui("Nimero y'umukiriya 07…", "Customer number 07…")}
-                      value={phoneDraft}
-                      onChange={(e) => setPhoneDraft(e.target.value)}
-                      className="h-12 min-w-0 flex-1 rounded-xl border border-white/20 bg-white/10 px-3.5 text-[16px] text-white outline-none placeholder:text-white/45 focus:ring-2 focus:ring-white/40"
-                    />
-                    <button
-                      type="submit"
-                      disabled={!normalizePhoneE164(phoneDraft)}
-                      className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#25D366] text-white disabled:opacity-40"
-                      aria-label={ui("Ohereza", "Send")}
-                    >
-                      <Send size={18} />
-                    </button>
+                    <label htmlFor="receipt-whatsapp-phone" className="mb-1.5 block text-xs font-medium text-white/80">
+                      {ui("Nimero ya WhatsApp y'umukiriya", "Customer's WhatsApp number")}
+                    </label>
+                    <div className="flex gap-2">
+                      <input
+                        id="receipt-whatsapp-phone"
+                        autoFocus
+                        type="tel"
+                        inputMode="tel"
+                        autoComplete="tel"
+                        enterKeyHint="send"
+                        placeholder="0788 123 456"
+                        value={phoneDraft}
+                        onChange={(e) => setPhoneDraft(e.target.value)}
+                        className="h-12 min-w-0 flex-1 rounded-xl border border-white/20 bg-white/10 px-3.5 text-[16px] text-white outline-none placeholder:text-white/45 focus:ring-2 focus:ring-white/40"
+                      />
+                      <button
+                        type="submit"
+                        disabled={!normalizePhoneE164(phoneDraft)}
+                        className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#25D366] text-white disabled:opacity-40"
+                        aria-label={ui("Ohereza", "Send")}
+                      >
+                        <Send size={18} />
+                      </button>
+                    </div>
                   </form>
                 ) : null}
 

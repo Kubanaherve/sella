@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from "react";
+import { confirmAction } from "@/components/ui/confirm-dialog";
 import { useNavigate } from "react-router-dom";
 import {
   Users,
@@ -148,11 +149,16 @@ export const StaffManagementPage: React.FC = () => {
   const handleToggleStatus = async (staff: ShopStaff) => {
     const nextActive = staff.status !== "active";
     if (
-      !confirm(
-        nextActive
-          ? ui(`Wizeye neza ko ushaka gufungura umukozi witwa ${staff.name}?`, `Reactivate ${staff.name}?`)
-          : ui(`Wizeye neza ko ushaka guhagarika umukozi witwa ${staff.name}?`, `Deactivate ${staff.name}?`)
-      )
+      !(await confirmAction({
+        tone: nextActive ? "default" : "warning",
+        title: nextActive
+          ? ui(`Gufungura ${staff.name}?`, `Reactivate ${staff.name}?`)
+          : ui(`Guhagarika ${staff.name}?`, `Deactivate ${staff.name}?`),
+        description: nextActive
+          ? ui("Azongera kwinjira akoresheje PIN ye.", "They can sign in again with their PIN.")
+          : ui("Ntazongera kwinjira kugeza umufunguye.", "They cannot sign in until you reactivate them."),
+        confirmLabel: nextActive ? ui("Fungura", "Reactivate") : ui("Hagarika", "Deactivate"),
+      }))
     ) {
       return;
     }
@@ -192,12 +198,15 @@ export const StaffManagementPage: React.FC = () => {
 
   const handleRevokeSession = async (staff: ShopStaff) => {
     if (
-      !confirm(
-        ui(
-          `Gusohora ${staff.name} ako kanya?\n\nKuri telefone ye azasohorwa ako kanya asabwe kongera kwinjira.`,
-          `Sign ${staff.name} out right now?\n\nThey will be signed out of their phone immediately and must sign in again.`
-        )
-      )
+      !(await confirmAction({
+        tone: "warning",
+        title: ui(`Gusohora ${staff.name} ako kanya?`, `Sign ${staff.name} out now?`),
+        description: ui(
+          "Azasohorwa kuri telefone ye ako kanya, asabwe kongera kwinjira.",
+          "They will be signed out of their phone right away and must sign in again."
+        ),
+        confirmLabel: ui("Sohora", "Sign out"),
+      }))
     ) {
       return;
     }
@@ -280,10 +289,10 @@ export const StaffManagementPage: React.FC = () => {
             size="sm"
             onClick={() => setAddModalOpen(true)}
             className="btn-navy gap-1.5 h-11 min-w-11"
-            aria-label={ui("Ongera Umukozi", "Add cashier")}
+            aria-label={ui("Ongeraho umukozi", "Add cashier")}
           >
             <UserPlus size={16} aria-hidden="true" />
-            <span className="hidden sm:inline">{ui("Ongera Umukozi", "Add cashier")}</span>
+            <span className="hidden sm:inline">{ui("Ongeraho umukozi", "Add cashier")}</span>
           </Button>
         }
       />
@@ -296,7 +305,7 @@ export const StaffManagementPage: React.FC = () => {
               <Store size={17} />
             </span>
             <div className="min-w-0 flex-1">
-              <p className="sella-caption">{ui("Shop Code yo guha abakozi", "Shop code for staff")}</p>
+              <p className="sella-caption">{ui("Kode y'iduka yo guha abakozi", "Shop code for staff")}</p>
               <code className="text-[15px] font-semibold tracking-wider text-primary">
                 {shopCode || "SEL-••••"}
               </code>
@@ -359,7 +368,7 @@ export const StaffManagementPage: React.FC = () => {
             <h3 className="sella-card-title">{ui("Nta bakozi barongerwamo", "No staff added yet")}</h3>
             <p className="text-xs text-muted-foreground max-w-sm mx-auto">
               {ui(
-                "Kanda kuri « Ongera Umukozi » kugira ngo wandike umukozi wemerewe gucuruza mu iduka ryawe.",
+                "Kanda « Ongeraho umukozi » wandike umukozi wemerewe kugurisha mu iduka ryawe.",
                 "Tap “Add cashier” to register a staff member who can sell in your shop."
               )}
             </p>
@@ -368,7 +377,7 @@ export const StaffManagementPage: React.FC = () => {
               size="sm"
               className="btn-navy gap-1.5"
             >
-              <UserPlus size={15} /> {ui("Ongera Umukozi wa Mbere", "Add your first cashier")}
+              <UserPlus size={15} /> {ui("Ongeraho umukozi wa mbere", "Add your first cashier")}
             </Button>
           </div>
         ) : (
@@ -503,7 +512,7 @@ export const StaffManagementPage: React.FC = () => {
                   <UserPlus size={18} />
                 </div>
                 <div>
-                  <h3 className="font-semibold text-base">{ui("Ongera Umukozi", "Add cashier")}</h3>
+                  <h3 className="font-semibold text-base">{ui("Ongeraho umukozi", "Add cashier")}</h3>
                   <p className="text-xs text-muted-foreground">{shopName}</p>
                 </div>
               </div>
@@ -519,8 +528,8 @@ export const StaffManagementPage: React.FC = () => {
 
             <form onSubmit={handleAddStaff} className="space-y-3.5">
               <div className="space-y-1">
-                <label className="text-xs font-semibold">{ui("Izina ry'Umukozi *", "Cashier name *")}</label>
-                <Input
+                <label htmlFor="staff-management-new-name" className="text-xs font-semibold">{ui("Izina ry'Umukozi *", "Cashier name *")}</label>
+                <Input id="staff-management-new-name"
                   required
                   placeholder={ui("urugero: Aline Mutesi", "e.g. Aline Mutesi")}
                   value={newName}
@@ -530,8 +539,8 @@ export const StaffManagementPage: React.FC = () => {
               </div>
 
               <div className="space-y-1">
-                <label className="text-xs font-semibold">{ui("Telefone y'Umukozi *", "Cashier phone *")}</label>
-                <Input
+                <label htmlFor="staff-management-new-phone" className="text-xs font-semibold">{ui("Telefone y'Umukozi *", "Cashier phone *")}</label>
+                <Input id="staff-management-new-phone"
                   required
                   type="tel"
                   placeholder="0788..."
@@ -545,8 +554,8 @@ export const StaffManagementPage: React.FC = () => {
               </div>
 
               <div className="space-y-1">
-                <label className="text-xs font-semibold">{ui("Inshingano (Role)", "Role")}</label>
-                <select
+                <label htmlFor="staff-management-new-role" className="text-xs font-semibold">{ui("Inshingano (Role)", "Role")}</label>
+                <select id="staff-management-new-role"
                   value={newRole}
                   onChange={(e) => setNewRole(e.target.value as StaffRole)}
                   className="w-full h-10 px-3 rounded-xl border border-input bg-background text-sm"
@@ -611,8 +620,8 @@ export const StaffManagementPage: React.FC = () => {
 
             <form onSubmit={handleResetPinSubmit} className="space-y-3.5">
               <div className="space-y-1">
-                <label className="text-xs font-semibold">{ui("PIN Nshya (Imibare 4) *", "New PIN (4 digits) *")}</label>
-                <Input
+                <label htmlFor="staff-management-reset-pin-value" className="text-xs font-semibold">{ui("PIN Nshya (Imibare 4) *", "New PIN (4 digits) *")}</label>
+                <Input id="staff-management-reset-pin-value"
                   required
                   type="password"
                   inputMode="numeric"

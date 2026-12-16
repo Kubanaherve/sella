@@ -1,4 +1,5 @@
 import { useEffect, useState, useRef, useCallback } from "react";
+import { confirmAction } from "@/components/ui/confirm-dialog";
 import { visibleEmail } from "@/lib/shopIdentity";
 import { useNavigate } from "react-router-dom";
 import { useAppLanguage } from "@/i18n/useAppLanguage";
@@ -24,16 +25,19 @@ import {
   Plus,
   Phone,
   Check,
-  Users,
   Trash2,
   FileText,
   List,
   X,
+  Wallet,
+  CalendarClock,
 } from "lucide-react";
 import { WhatsAppIcon, SmsIcon } from "@/components/icons/MessagingIcons";
 import { PageHeader } from "@/components/PageHeader";
 import { EmptyState } from "@/components/EmptyState";
 import { ListPageSkeleton } from "@/components/ListPageSkeleton";
+import { StatCard, StatGrid } from "@/components/ui/stat-card";
+import { summarizeOpenDebts, type OpenDebtSummary } from "@/lib/debtSummary";
 import { hapticSuccess } from "@/lib/haptics";
 import {
   buildDebtWhatsAppMessage,
@@ -95,7 +99,7 @@ const DebtsPage = () => {
 
   const [customers, setCustomers] = useState<Customer[]>([]);
   const [allCustomers, setAllCustomers] = useState<Customer[]>([]);
-  const [ledgerTotal, setLedgerTotal] = useState(0);
+  const [ledger, setLedger] = useState<OpenDebtSummary>({ total: 0, debts: 0, customers: 0, overdueAmount: 0, overdueDebts: 0 });
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedCustomer, setSelectedCustomer] = useState<Customer | null>(null);
   const [paymentModalOpen, setPaymentModalOpen] = useState(false);
@@ -238,7 +242,8 @@ const DebtsPage = () => {
     try {
       const debts = await listActiveDebts();
       const mapped = debts.map(mapDebtToCustomer);
-      setLedgerTotal(mapped.reduce((sum, c) => sum + (c.amount || 0), 0));
+      // Whole ledger (not the loaded page, not the search) so counts match the total.
+      setLedger(summarizeOpenDebts(mapped));
       const visible = query
         ? mapped.filter((c) => (c.name || "").toLowerCase().includes(query.toLowerCase()))
         : mapped;
@@ -745,7 +750,16 @@ const DebtsPage = () => {
         });
         return;
       }
-      if (!confirm(`${labels.confirmDelete} ${customer.name}?`)) return;
+      const ok = await confirmAction({
+        tone: "danger",
+        title: ui(`Gusiba ideni rya ${customer.name}?`, `Delete ${customer.name}'s debt?`),
+        description: ui(
+          "Ideni n'ibyishyuwe kuri ryo bizasibwa. Uzasabwa PIN y'umuyobozi.",
+          "The debt and its payments will be deleted. You will be asked for the owner PIN."
+        ),
+        confirmLabel: ui("Komeza", "Continue"),
+      });
+      if (!ok) return;
       const pin = await askOwnerPin("PIN y'umuyobozi kugira ngo usibe iri deni");
       if (!pin) return;
       await requestDebtDelete({
@@ -768,7 +782,7 @@ const DebtsPage = () => {
   };
 
   // Full ledger total — not just the currently paginated slice
-  const totalUnpaid = ledgerTotal;
+  const totalUnpaid = ledger.total;
 
   // Nothing owed and no search typed: search and the PDF statement would be empty noise.
   const noDebtsAtAll = !loading && customers.length === 0 && !searchQuery.trim();
@@ -795,7 +809,7 @@ const DebtsPage = () => {
             </Button>
             )}
             <Button
-              onClick={() => navigate("/new-sale")}
+              onClick={() => navigate("/dashboard?sell=credit")}
               size="sm"
               className="btn-navy h-11 min-w-0 px-3 text-sm rounded-xl max-w-[9.5rem]"
               aria-label={ui("Ongeraho ideni", "Add debt")}
@@ -814,24 +828,37 @@ const DebtsPage = () => {
       >
         {!canWrite && <WriteGate actionLabel={ui("Kwishyura cyangwa gusiba ideni", "Paying or deleting a debt")} />}
         <div className="sella-debts-toolbar flex flex-col gap-3">
-        <div className="glass-card-dark relative rounded-2xl !py-3 flex items-center justify-between">
-          <div className="relative z-10">
-            <p className="text-xs font-medium text-white/75">{labels.totalDebt}</p>
-            <p className="mt-0.5 text-[1.375rem] font-semibold leading-tight tracking-tight tabular-nums text-white">
-              {formatCurrency(totalUnpaid)}
-            </p>
-          </div>
-          <div className="relative z-10 flex items-center gap-3">
-            {/* The header already has the PDF action; a second identical button here was noise. */}
-            <div
-              className="flex items-center gap-1 text-white/85"
-              aria-label={ui(`Abakiriya ${customers.length}`, `${customers.length} customers`)}
-            >
-              <Users size={16} aria-hidden="true" />
-              <span className="text-sm">{customers.length}</span>
-            </div>
-          </div>
-        </div>
+        {/* Only when something is owed: the empty state already says "no debts". */}
+        {ledger.debts > 0 && (
+          <StatGrid label={ui("Incamake y'amadeni", "Debt summary")}>
+            <StatCard
+              icon={Wallet}
+              tone="red"
+              alert={totalUnpaid > 0}
+              label={labels.totalDebt}
+              value={Math.round(totalUnpaid).toLocaleString("en-US")}
+              unit="FRW"
+              title={formatCurrency(totalUnpaid)}
+              sub={ui(
+                `Abakiriya ${ledger.customers.toLocaleString("en-US")} · amadeni ${ledger.debts.toLocaleString("en-US")}`,
+                `${ledger.customers.toLocaleString("en-US")} ${ledger.customers === 1 ? "customer" : "customers"} · ${ledger.debts.toLocaleString("en-US")} ${ledger.debts === 1 ? "debt" : "debts"}`
+              )}
+            />
+            <StatCard
+              icon={CalendarClock}
+              tone="amber"
+              label={ui("Byarengeje igihe", "Overdue")}
+              value={Math.round(ledger.overdueAmount).toLocaleString("en-US")}
+              unit="FRW"
+              title={formatCurrency(ledger.overdueAmount)}
+              sub={
+                ledger.overdueDebts > 0
+                  ? ui(`Amadeni ${ledger.overdueDebts} yarengeje itariki`, `${ledger.overdueDebts} past the due date`)
+                  : ui("Nta deni ryarengeje itariki", "Nothing past due")
+              }
+            />
+          </StatGrid>
+        )}
 
         {!noDebtsAtAll && (
           <Input
@@ -853,7 +880,7 @@ const DebtsPage = () => {
             title={labels.noDebts}
             description={ui("Iyo ugurishije ku ideni, rigaragara hano.", "Sales on credit show up here.")}
             actionLabel={labels.newSale}
-            onAction={() => navigate("/new-sale")}
+            onAction={() => navigate("/dashboard?sell=credit")}
           />
         ) : (
           <div className="sella-card-grid space-y-2">
@@ -1000,7 +1027,7 @@ const DebtsPage = () => {
                   </p>
                 )}
                 <p className="text-xs text-muted-foreground pt-1">
-                  {ui("Ishura kuri shop", "Pay to the shop")}: <span className="font-semibold text-foreground">{payPhone}</span>
+                  {ui("Ishyura ku iduka", "Pay to the shop")}: <span className="font-semibold text-foreground">{payPhone}</span>
                 </p>
               </div>
 

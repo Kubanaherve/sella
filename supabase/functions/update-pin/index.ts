@@ -1,6 +1,7 @@
 import { corsHeaders, json } from "../_shared/cors.ts";
-import { sellaCheckPin, sellaIssueLoginPassword, sellaSetPin } from "../_shared/pinAuth.ts";
+import { ownerPinDeps, sellaIssueLoginPassword, sellaSetPin } from "../_shared/pinAuth.ts";
 import { adminClient } from "../_shared/supabaseAdmin.ts";
+import { ownerPinAttempt } from "../_shared/ownerPinGate.ts";
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
@@ -32,8 +33,12 @@ Deno.serve(async (req) => {
       return json({ error: "Profile incomplete" }, 400);
     }
 
-    const pinCheck = await sellaCheckPin(sb, userData.user.id, oldPin);
-    if (pinCheck !== "ok") return json({ error: "Current PIN is incorrect" }, 401);
+    // Same lockout as the owner-PIN check: 8 tries / 15 min, fail closed.
+    const userId = userData.user.id;
+    const gate = await ownerPinAttempt(userId, ownerPinDeps(sb, userId, oldPin));
+    if (!gate.ok) {
+      return json({ error: gate.error, retry_after_seconds: gate.retryAfterSeconds }, gate.status);
+    }
 
     await sellaSetPin(sb, userData.user.id, newPin);
     await sellaIssueLoginPassword(sb, userData.user.id);
@@ -41,6 +46,6 @@ Deno.serve(async (req) => {
     return json({ success: true });
   } catch (e) {
     console.error(e);
-    return json({ error: e instanceof Error ? e.message : "Update failed" }, 500);
+    return json({ error: "Could not change the PIN. Please try again." }, 500);
   }
 });

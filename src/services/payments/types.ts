@@ -35,6 +35,8 @@ export type WebhookHandleResult = {
  */
 export interface PaymentProvider {
   readonly name: string;
+  /** False for sandbox/test set-ups: their results must never unlock a plan. */
+  isLive(): boolean;
   initiatePayment(input: InitiatePaymentInput): Promise<InitiatePaymentResult>;
   verifyPayment(referenceId: string): Promise<VerifyPaymentResult>;
   handleWebhook(payload: unknown): Promise<WebhookHandleResult>;

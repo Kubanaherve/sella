@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { confirmAction } from "@/components/ui/confirm-dialog";
 import { ChefHat, Plus, RefreshCw, Trash2, UtensilsCrossed, X } from "lucide-react";
 import { Link } from "react-router-dom";
 import { listInventory } from "@/db/api";
@@ -125,7 +126,13 @@ export default function KitchenPage() {
 
   const remove = async (recipe: Recipe) => {
     if (!canWrite) return;
-    if (!confirm(ui(`Gusiba ibisobanuro bya ${recipe.dishName}?`, `Delete the recipe for ${recipe.dishName}?`))) return;
+    const ok = await confirmAction({
+      tone: "danger",
+      title: ui(`Gusiba ibisobanuro bya ${recipe.dishName}?`, `Delete the recipe for ${recipe.dishName}?`),
+      description: ui("Ibikoresho byo mu bubiko ntibizahinduka.", "Your kitchen stock is not changed."),
+      confirmLabel: ui("Siba", "Delete"),
+    });
+    if (!ok) return;
     await saveRecipes(recipes.filter((r) => r.id !== recipe.id));
   };
 
@@ -137,11 +144,11 @@ export default function KitchenPage() {
       notify.success(
         changed > 0
           ? ui(`Stock y'ibiryo ${changed} yahinduwe`, `${changed} dish stock level(s) updated`)
-          : ui("Stock y'ibiryo irahuye", "Dish stock is already up to date")
+          : ui("Sitoki y'ibiryo irahuye", "Dish stock is already up to date")
       );
     } catch (error) {
       console.error(error);
-      notify.fromError(error, ui("Ntibyashobotse guhuza stock", "Could not sync stock"));
+      notify.fromError(error, ui("Ntibyashobotse guhuza sitoki", "Could not sync stock"));
     } finally {
       setSyncing(false);
     }
@@ -166,7 +173,7 @@ export default function KitchenPage() {
     <div className="sella-page">
       <PageHeader
         title={ui("Igikoni n'ibisobanuro", "Kitchen & recipes")}
-        subtitle={ui("Stock ikurwaho yonyine iyo igiryo kigurishijwe", "Stock comes off by itself when a dish sells")}
+        subtitle={ui("Sitoki ikurwaho yonyine iyo igiryo kigurishijwe", "Stock comes off by itself when a dish sells")}
         right={
           <button
             type="button"
@@ -257,7 +264,7 @@ export default function KitchenPage() {
               className="sella-btn-glass flex min-h-11 w-full items-center justify-center gap-2 rounded-xl text-sm"
             >
               <RefreshCw size={16} className={cn(syncing && "animate-spin")} />
-              {ui("Huza stock y'ibiryo n'ibikoresho", "Sync dish stock with ingredients")}
+              {ui("Huza sitoki y'ibiryo n'ibikoresho", "Sync dish stock with ingredients")}
             </button>
           </>
         )}
@@ -284,8 +291,8 @@ export default function KitchenPage() {
             </div>
             <div className="flex-1 space-y-3 overflow-y-auto px-4 py-4">
               <div>
-                <label className="text-xs font-semibold text-muted-foreground">{ui("Igiryo kigurishwa *", "Dish you sell *")}</label>
-                <select className={cn(fieldClass, "mt-1")} value={dishId} onChange={(e) => setDishId(e.target.value)}>
+                <label htmlFor="kitchen-dish-id" className="text-xs font-semibold text-muted-foreground">{ui("Igiryo kigurishwa *", "Dish you sell *")}</label>
+                <select id="kitchen-dish-id" className={cn(fieldClass, "mt-1")} value={dishId} onChange={(e) => setDishId(e.target.value)}>
                   <option value="">{ui("Hitamo…", "Choose…")}</option>
                   {dishChoices.map((i) => (
                     <option key={i.id} value={i.id}>
@@ -303,6 +310,7 @@ export default function KitchenPage() {
                     <div key={idx} className="grid grid-cols-[minmax(0,1fr)_5.5rem_2.75rem] items-center gap-2">
                       <select
                         className={fieldClass}
+                        aria-label={ui(`Ikintu cya ${idx + 1}`, `Ingredient ${idx + 1}`)}
                         value={row.itemId}
                         onChange={(e) => setDraft(draft.map((d, i) => (i === idx ? { ...d, itemId: e.target.value } : d)))}
                       >

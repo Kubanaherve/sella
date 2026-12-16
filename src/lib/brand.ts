@@ -4,7 +4,7 @@ export const BRAND = {
   shortName: "Sella",
   legalName: "Sella",
   tagline: "Smarter. Faster. Together.",
-  taglineRw: "Ubucuruzi bwawe — igurisha, stock n'ideni",
+  taglineRw: "Ubucuruzi bwawe — igurisha, sitoki n'ideni",
   /** Legacy product line used in marketing copy outside PDFs */
   taglineProduct: "Sales, stock & credit for your business",
   /** Block letter SVG used on glass PDFs */
@@ -43,6 +43,8 @@ export const BRAND = {
     /** Match glossy neon S-bag icon */
     blue: "#1A6FFF",
     blueDeep: "#0B3FCC",
+    /** Strong UI blue: paid stamps, soft-primary text */
+    blueStrong: "#1D4ED8",
     ink: "#040816",
     /** Pure black — native + in-app launch field only */
     launchBlack: "#000000",

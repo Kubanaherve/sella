@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { confirmAction } from "@/components/ui/confirm-dialog";
 import { Capacitor } from "@capacitor/core";
 import { getSupabase, isCloudMode } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -30,9 +31,15 @@ export function DeviceManager() {
       return;
     }
     if (
-      !confirm(
-        "Log out all other devices?\n\nThis will invalidate sessions on any other phones or computers logged into your shop."
-      )
+      !(await confirmAction({
+        tone: "warning",
+        title: ui("Gusohora ibindi bikoresho byose?", "Sign out all other devices?"),
+        description: ui(
+          "Izindi telefone na mudasobwa byinjiye mu iduka ryawe bizasohorwa, bisabwe kongera kwinjira.",
+          "Every other phone or computer signed in to your shop will be signed out and must sign in again."
+        ),
+        confirmLabel: ui("Sohora", "Sign out"),
+      }))
     ) {
       return;
     }
@@ -63,7 +70,7 @@ export function DeviceManager() {
       </div>
 
       <div className="flex items-center gap-3 p-3 rounded-xl border border-border/50 bg-white/40 dark:bg-white/[0.02]">
-        <div className="w-9 h-9 rounded-xl bg-[#1A6FFF]/10 text-[#1A6FFF] flex items-center justify-center shrink-0">
+        <div className="w-9 h-9 rounded-xl bg-brand/10 text-brand flex items-center justify-center shrink-0">
           {isNative || /iPhone|Android/i.test(navigator.userAgent) ? (
             <Smartphone size={18} />
           ) : (

@@ -1,4 +1,5 @@
-export type PaymentMethod = "momo" | "cash" | "airtel" | "bank";
+/** "card" is a card terminal payment recorded at the till (server migration 20261215100000). */
+export type PaymentMethod = "momo" | "cash" | "airtel" | "bank" | "card";
 export type DebtStatus = "active" | "paid" | "bad_debt";
 export type SalePaymentStatus = "paid" | "credit" | "partial";
 
@@ -8,6 +9,8 @@ export interface Profile {
   phone_normalized: string;
   display_name: string;
   owner_name?: string | null;
+  /** A demo shop: sample data only; can be reset. Set once, never cleared. */
+  is_demo?: boolean | null;
   business_name?: string | null;
   email?: string | null;
   email_normalized?: string | null;
@@ -97,6 +100,55 @@ export type InventoryUnit =
   | "other"
   | string;
 
+export type BarcodeFormat =
+  | "ean_13"
+  | "ean_8"
+  | "upc_a"
+  | "upc_e"
+  | "code_128"
+  | "code_39"
+  | "itf"
+  | "qr_code"
+  | "manual";
+
+export type StockReason = "receive" | "count" | "damage" | "return" | "correction";
+
+/** One line of a product's stock history (append-only). */
+export interface InventoryMovement {
+  id: string;
+  item_id: string | null;
+  item_name: string;
+  reason: StockReason;
+  delta: number;
+  qty_before: number;
+  qty_after: number;
+  unit_cost: number | null;
+  note: string | null;
+  created_at: string;
+  /** True while it waits in the offline queue. */
+  pending?: boolean;
+}
+
+export type StockAdjustInput = {
+  item_id: string;
+  /** "add": change by quantity (negative for damage). "set": the counted total. */
+  mode: "add" | "set";
+  quantity: number;
+  reason: StockReason;
+  unit_cost?: number | null;
+  note?: string | null;
+  /** Idempotency key; the same key never moves stock twice. */
+  client_ref: string;
+};
+
+export type StockAdjustResult = {
+  item_id: string;
+  quantity: number;
+  delta: number;
+  /** Saved on this device; sent when the connection is back. */
+  queued: boolean;
+};
+
 export interface InventoryItem {
   id: string;
   profile_id?: string;
@@ -110,6 +162,8 @@ export interface InventoryItem {
   image_url?: string | null;
   sku?: string | null;
   barcode?: string | null;
+  /** How the barcode was captured: ean_13, code_128, qr_code … or "manual". */
+  barcode_format?: BarcodeFormat | null;
   unit?: InventoryUnit | null;
   brand?: string | null;
   supplier?: string | null;
@@ -124,6 +178,15 @@ export interface InventoryItem {
   weight?: string | null;
   material?: string | null;
   is_available?: boolean | null;
+  /** RRA EBM: tax type A (exempt), B (18%), C, D. */
+  rra_tax_type?: "A" | "B" | "C" | "D" | null;
+  /** RRA EBM: 1 raw material, 2 finished product, 3 service (no stock). */
+  rra_product_type?: "1" | "2" | "3" | null;
+  /** RRA item classification code (10 digits, from the VSDC list). */
+  rra_item_class_code?: string | null;
+  /** Assigned when the product is registered with RRA. Read-only for the app. */
+  rra_item_code?: string | null;
+  rra_registered_at?: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -137,6 +200,7 @@ export type InventoryWriteInput = {
   notes?: string | null;
   sku?: string | null;
   barcode?: string | null;
+  barcode_format?: BarcodeFormat | null;
   unit?: InventoryUnit | null;
   brand?: string | null;
   supplier?: string | null;
@@ -153,6 +217,9 @@ export type InventoryWriteInput = {
   weight?: string | null;
   material?: string | null;
   is_available?: boolean | null;
+  rra_tax_type?: "A" | "B" | "C" | "D" | null;
+  rra_product_type?: "1" | "2" | "3" | null;
+  rra_item_class_code?: string | null;
 };
 
 export type InventoryUpdatePatch = Partial<
@@ -166,6 +233,7 @@ export type InventoryUpdatePatch = Partial<
     | "notes"
     | "sku"
     | "barcode"
+    | "barcode_format"
     | "unit"
     | "brand"
     | "supplier"
@@ -181,6 +249,9 @@ export type InventoryUpdatePatch = Partial<
     | "weight"
     | "material"
     | "is_available"
+    | "rra_tax_type"
+    | "rra_product_type"
+    | "rra_item_class_code"
   >
 >;
 
@@ -229,11 +300,18 @@ export type CreateSaleOrderInput = {
   shopId?: string | null;
   /** Stable across retries of this checkout, including offline replay. */
   idempotencyKey?: string | null;
+  /**
+   * Invoice number chosen by the till (`S-YYMMDD-TAG-0001`). Kept when it is
+   * free for this shop, so the cloud record and the printed receipt match.
+   */
+  receiptNumber?: string | null;
   items: Array<{
-    inventory_item_id: string;
+    /** Null only for a custom-amount line (`custom: true`): no stock moves. */
+    inventory_item_id: string | null;
     item_name: string;
     quantity: number;
     unit_price: number;
+    custom?: boolean;
   }>;
 };
 

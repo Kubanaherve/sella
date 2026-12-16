@@ -13,6 +13,8 @@ interface ItemAutocompleteProps {
   suggestions: ItemAutocompleteSuggestion[];
   placeholder?: string;
   className?: string;
+  /** Lets a <label htmlFor> point at the input. */
+  id?: string;
 }
 
 export const ItemAutocomplete = ({
@@ -22,6 +24,7 @@ export const ItemAutocomplete = ({
   suggestions,
   placeholder,
   className,
+  id,
 }: ItemAutocompleteProps) => {
   const [isOpen, setIsOpen] = useState(false);
   const [filteredSuggestions, setFilteredSuggestions] = useState<ItemAutocompleteSuggestion[]>([]);
@@ -72,7 +75,9 @@ export const ItemAutocomplete = ({
     <div ref={containerRef} className="relative">
       <Input
         ref={inputRef}
+        id={id}
         type="text"
+        autoComplete="off"
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}

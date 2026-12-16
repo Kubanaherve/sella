@@ -10,7 +10,9 @@ import {
   MessageCircle,
   Package,
   Receipt,
+  ScanLine,
   Shield,
+  ShieldCheck,
   AlertTriangle,
   TrendingUp,
   Upload,
@@ -18,6 +20,7 @@ import {
   Users,
 } from "lucide-react";
 import { labels } from "@/lib/kinyarwanda";
+import { ui } from "@/lib/uiLang";
 
 export type DesktopNavGroup = "work" | "people" | "shop";
 
@@ -39,9 +42,9 @@ export type DesktopNavItem = {
 };
 
 export const DESKTOP_GROUPS: { id: DesktopNavGroup; label: string }[] = [
-  { id: "work", label: "Akazi" },
-  { id: "people", label: "Abantu" },
-  { id: "shop", label: "Iduka" },
+  { id: "work", get label() { return ui("Akazi", "Work"); } },
+  { id: "people", get label() { return ui("Abantu", "People"); } },
+  { id: "shop", get label() { return ui("Iduka", "Shop"); } },
 ];
 
 export function desktopNavItems(): DesktopNavItem[] {
@@ -50,17 +53,28 @@ export function desktopNavItems(): DesktopNavItem[] {
     id: "home",
     to: "/dashboard",
     label: labels.home,
-    hint: "Imibare y'uyu munsi",
+    hint: ui("Imibare y'uyu munsi", "Today's figures"),
     icon: Home,
     group: "work",
     keys: "⌘1",
     keywords: "home dashboard ahabanza",
   },
   {
+    id: "till",
+    to: "/pos/bill",
+    label: ui("Isanduku", "Till"),
+    hint: ui("Sikana barcode, ugurishe", "Scan barcodes and sell"),
+    icon: ScanLine,
+    group: "work",
+    writeOnly: true,
+    keywords: "pos till scan barcode isanduku fagitire bill",
+    alsoActive: ["/pos"],
+  },
+  {
     id: "debts",
     to: "/debts",
     label: labels.debtsTab,
-    hint: "Ideni ritarishyurwa",
+    hint: ui("Ideni ritarishyurwa", "Unpaid credit"),
     icon: List,
     group: "work",
     keys: "⌘2",
@@ -70,7 +84,7 @@ export function desktopNavItems(): DesktopNavItem[] {
     id: "sales",
     to: "/sales",
     label: labels.salesTab,
-    hint: "Raporo y'amafaranga",
+    hint: ui("Raporo y'amafaranga", "Money report"),
     icon: TrendingUp,
     group: "work",
     keys: "⌘3",
@@ -89,8 +103,8 @@ export function desktopNavItems(): DesktopNavItem[] {
   {
     id: "kitchen",
     to: "/kitchen",
-    label: "Kitchen & recipes (Pro)",
-    hint: "Igikoni n'ibisobanuro · recipe stock",
+    label: ui("Igikoni n'ibisobanuro (Pro)", "Kitchen & recipes (Pro)"),
+    hint: ui("Ibisobanuro n'ibikoresho by'igikoni", "Recipes and kitchen stock"),
     icon: ChefHat,
     group: "work",
     keys: "⌘5",
@@ -99,8 +113,8 @@ export function desktopNavItems(): DesktopNavItem[] {
   {
     id: "conflicts",
     to: "/sync-conflicts",
-    label: "Ibikeneye isuzuma",
-    hint: "Conflict zo gusuzuma",
+    label: ui("Igurisha ritegereje", "Pending sales"),
+    hint: ui("Ibitaragera kuri seriveri", "Not yet on the server"),
     icon: AlertTriangle,
     group: "work",
     keywords: "conflict outbox sync stock review",
@@ -118,8 +132,8 @@ export function desktopNavItems(): DesktopNavItem[] {
   {
     id: "staff",
     to: "/staff",
-    label: "Abakozi",
-    hint: "Gucunga abacuruzi na PIN",
+    label: ui("Abakozi", "Staff"),
+    hint: ui("Abacuruzi na PIN zabo", "Cashiers and their PINs"),
     icon: Users,
     group: "people",
     keys: "⌘6",
@@ -147,7 +161,7 @@ export function desktopNavItems(): DesktopNavItem[] {
     id: "billing",
     to: "/subscribe",
     label: labels.billingRow,
-    hint: "Plan na MoMo",
+    hint: ui("Ifatabuguzi na MoMo", "Plan and MoMo"),
     icon: CreditCard,
     group: "shop",
     keywords: "billing subscribe plan payment momo",
@@ -162,6 +176,15 @@ export function desktopNavItems(): DesktopNavItem[] {
     keywords: "account pin konti profile",
   },
   {
+    id: "ebm",
+    to: "/ebm",
+    label: "RRA EBM",
+    hint: ui("Resi za RRA na raporo (si itegeko)", "RRA receipts and reports (optional)"),
+    icon: ShieldCheck,
+    group: "shop",
+    keywords: "rra ebm vsdc refund copy training proforma z report x report plu purchase import auditor",
+  },
+  {
     id: "receipts",
     to: "/receipt-settings",
     label: labels.receiptRow,
@@ -173,8 +196,8 @@ export function desktopNavItems(): DesktopNavItem[] {
   {
     id: "notifications",
     to: "/notifications",
-    label: "Imenyesha",
-    hint: "Ubwishyu n'ifatabuguzi",
+    label: ui("Imenyesha", "Notifications"),
+    hint: ui("Ubwishyu n'ifatabuguzi", "Payments and plan"),
     icon: Bell,
     group: "shop",
     keywords: "notifications push",

@@ -4,6 +4,12 @@
  */
 import type { SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 import { sessionClient } from "./supabaseAdmin.ts";
+import {
+  OWNER_PIN_LOCK_SECONDS,
+  OWNER_PIN_MAX_ATTEMPTS,
+  OWNER_PIN_WINDOW_SECONDS,
+  type OwnerPinDeps,
+} from "./ownerPinGate.ts";
 
 export type PinCheckResult = "ok" | "wrong" | "unset";
 
@@ -29,6 +35,27 @@ export async function sellaCheckPin(
   const result = String(data ?? "wrong");
   if (result === "ok" || result === "wrong" || result === "unset") return result;
   return "wrong";
+}
+
+/** Database calls for `ownerPinAttempt` (bucket `owner-pin:<uid>`, same as `verify_owner_pin`). */
+export function ownerPinDeps(sb: SupabaseClient, userId: string, pin: string): OwnerPinDeps {
+  return {
+    rateLimit: async (bucket) => {
+      const { data, error } = await sb.rpc("check_auth_rate_limit", {
+        p_bucket: bucket,
+        p_max_attempts: OWNER_PIN_MAX_ATTEMPTS,
+        p_window_seconds: OWNER_PIN_WINDOW_SECONDS,
+        p_lock_seconds: OWNER_PIN_LOCK_SECONDS,
+      });
+      if (error) throw error;
+      const row = Array.isArray(data) ? data[0] : data;
+      return { allowed: row?.allowed === true, retryAfterSeconds: row?.retry_after_seconds };
+    },
+    checkPin: () => sellaCheckPin(sb, userId, pin),
+    clearRate: async (bucket) => {
+      await sb.from("auth_rate_limits").delete().eq("bucket_key", bucket);
+    },
+  };
 }
 
 export async function sellaSetPin(

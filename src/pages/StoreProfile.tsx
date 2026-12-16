@@ -99,7 +99,7 @@ export default function StoreProfilePage() {
   });
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] dark:bg-[#030712] text-slate-900 dark:text-slate-100 selection:bg-[#1A6FFF] selection:text-white pb-16">
+    <div className="min-h-screen bg-[#F8FAFC] dark:bg-[#030712] text-slate-900 dark:text-slate-100 selection:bg-brand selection:text-white pb-16">
       <Seo
         title={`${shop?.businessName || "Iduka"} — Sella Storefront`}
         description={`Sura ${shop?.businessName || "iduka"} ku isoko rya Sella. Reba ibicuruzwa n'ibiciro ubikande ukoresheje MoMo cyangwa Airtel.`}

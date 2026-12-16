@@ -32,6 +32,17 @@ export interface DebtAlert {
 const NOTIFICATION_STORAGE_KEY = "sella_debt_alert_notifications";
 const LAST_ACTIVE_STORAGE_KEY = "sella_last_active_at";
 const TEN_HOURS_MS = 10 * 60 * 60 * 1000;
+/** A debt counts as "old" only after this long (or once its due date has passed). */
+const OLD_DEBT_DAYS = 7;
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+function isOldDebt(d: DebtAlertCustomer, now: number): boolean {
+  if (d.due_date) {
+    const due = new Date(`${d.due_date.slice(0, 10)}T23:59:59+02:00`).getTime();
+    if (Number.isFinite(due) && due < now) return true;
+  }
+  return now - new Date(d.created_at).getTime() >= OLD_DEBT_DAYS * DAY_MS;
+}
 
 const normalizeCustomerKey = (customer: DebtAlertCustomer) => {
   const cleanedPhone = (customer.phone || "").replace(/\D/g, "");
@@ -39,7 +50,7 @@ const normalizeCustomerKey = (customer: DebtAlertCustomer) => {
   return `name:${(customer.name || "unknown").trim().toLowerCase()}`;
 };
 
-export const buildDebtAlerts = (customers: DebtAlertCustomer[]): DebtAlert[] => {
+export const buildDebtAlerts = (customers: DebtAlertCustomer[], now = Date.now()): DebtAlert[] => {
   const unpaidCustomers = customers
     .filter((customer) => !customer.is_paid && Number(customer.amount || 0) > 0)
     .sort(
@@ -54,17 +65,19 @@ export const buildDebtAlerts = (customers: DebtAlertCustomer[]): DebtAlert[] => 
   const alerts: DebtAlert[] = [];
   const oldestDebt = unpaidCustomers[0];
   const oldestAmount = Number(oldestDebt.amount || 0);
+  const oldestDays = Math.max(0, Math.floor((now - new Date(oldestDebt.created_at).getTime()) / DAY_MS));
 
-  alerts.push({
+  // Only flag a debt as old when it really is (a sale on credit this morning is not "old").
+  if (isOldDebt(oldestDebt, now)) alerts.push({
     id: `oldest-${oldestDebt.id}-${oldestDebt.created_at}`,
     title: ui("Ideni rishaje", "Oldest debt"),
     message: ui(
-      `Uyu mukiriya afite ideni rimaze igihe kinini kurusha abandi: ${
-        oldestDebt.name || "Umukiriya"
-      }. Afite ${formatCurrency(oldestAmount)} kuva ${formatDate(oldestDebt.created_at)}.`,
-      `${oldestDebt.name || "A customer"} has owed the longest: ${formatCurrency(oldestAmount)} since ${formatDate(
+      `${oldestDebt.name || "Umukiriya"} amaze iminsi ${oldestDays} afite ideni rya ${formatCurrency(
+        oldestAmount
+      )} (kuva ${formatDate(oldestDebt.created_at)}). Ni ryo deni rimaze igihe kinini.`,
+      `${oldestDebt.name || "A customer"} has owed ${formatCurrency(oldestAmount)} for ${oldestDays} days (since ${formatDate(
         oldestDebt.created_at
-      )}.`
+      )}). This is your oldest debt.`
     ),
     amount: oldestAmount,
     customerId: oldestDebt.id,
@@ -114,20 +127,22 @@ export const buildDebtAlerts = (customers: DebtAlertCustomer[]): DebtAlert[] => 
     (left, right) => right[1].totalAmount - left[1].totalAmount
   )[0];
 
-  if (largestDebtGroup) {
+  const sameAsOldest =
+    alerts.length > 0 && largestDebtGroup && largestDebtGroup[0] === normalizeCustomerKey(oldestDebt);
+  if (largestDebtGroup && !sameAsOldest) {
     const [groupKey, largest] = largestDebtGroup;
     const countMessage =
       largest.count > 1
         ? ui(`Agaragara inshuro ${largest.count} mu madeni.`, `Appears ${largest.count} times in your debts.`)
-        : ui("Ni we ufite ideni rinini cyane.", "This is your biggest single debt.");
+        : ui("Ni ideni rimwe.", "It is a single debt.");
 
     alerts.push({
       id: `largest-${groupKey}-${largest.oldestCreatedAt}`,
       title: ui("Ideni rinini", "Biggest debt"),
       message: ui(
-        `Uyu mukiriya afite ideni rinini cyane kurusha abandi: ${
-          largest.customerName
-        }. ${countMessage} Amafaranga yose hamwe ni ${formatCurrency(largest.totalAmount)}. Reba muri message.`,
+        `${largest.customerName} ni we ufite ideni rinini kurusha abandi. ${countMessage} Yose hamwe ni ${formatCurrency(
+          largest.totalAmount
+        )}.`,
         `${largest.customerName} owes the most. ${countMessage} Total: ${formatCurrency(largest.totalAmount)}.`
       ),
       amount: largest.totalAmount,

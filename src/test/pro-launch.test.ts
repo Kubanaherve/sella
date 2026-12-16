@@ -34,13 +34,14 @@ import { isStoreBuild } from "@/lib/platform";
 afterEach(() => vi.unstubAllEnvs());
 
 describe("Normal vs Pro single source of truth", () => {
-  it("lists the five Normal features and the five Pro features, in both languages", () => {
+  it("lists the Normal features (RRA EBM included) and the Pro features, in both languages", () => {
     expect(NORMAL_FEATURES.map((f) => f.id)).toEqual([
       "offline_pos",
       "whatsapp_pdf_receipt",
       "whatsapp_ideni_reminder",
       "stock_tracking",
       "standard_receipts",
+      "rra_ebm",
       "bilingual_ui",
     ]);
     expect(PRO_FEATURES.map((f) => f.id)).toEqual([
@@ -48,7 +49,6 @@ describe("Normal vs Pro single source of truth", () => {
       "multi_cashier_pin",
       "kitchen_recipes",
       "net_profit_closing",
-      "rra_ebm_helper",
     ]);
     for (const f of [...NORMAL_FEATURES, ...PRO_FEATURES, ...PRO_EXTRAS]) {
       expect(f.en.length).toBeGreaterThan(10);
@@ -304,8 +304,11 @@ describe("RRA EBM 2.1 quick-copy helper", () => {
     payments: [{ method: "cash", amount: 3000 }],
   } as unknown as ReceiptData;
 
-  it("is off by default and maps the three modes", () => {
-    expect(sanitizeEbmPrefs(undefined).mode).toBe("off");
+  it("signs every sale by default, keeps the owner's 'only when asked' choice, and maps the modes", () => {
+    expect(sanitizeEbmPrefs(undefined).mode).toBe("always");
+    expect(sanitizeEbmPrefs({ mode: "always" }).mode).toBe("always");
+    expect(sanitizeEbmPrefs({ mode: "ask" }).mode).toBe("ask");
+    expect(sanitizeEbmPrefs({ mode: "off" }).mode).toBe("ask");
     expect(ebmShouldOffer("off")).toBe("hidden");
     expect(ebmShouldOffer("ask")).toBe("prompt");
     expect(ebmShouldOffer("always")).toBe("card");

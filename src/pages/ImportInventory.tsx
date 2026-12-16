@@ -1,4 +1,5 @@
 import { useMemo, useRef, useState } from "react";
+import { confirmAction } from "@/components/ui/confirm-dialog";
 import { useNavigate } from "react-router-dom";
 import { PageHeader } from "@/components/PageHeader";
 import { Button } from "@/components/ui/button";
@@ -127,11 +128,14 @@ export default function ImportInventoryPage() {
   const startImport = async () => {
     if (!canWrite) return;
     if (duplicateMode === "update" && counts.update > 0) {
-      const ok = window.confirm(
-        en
-          ? `Update ${counts.update} existing products? This cannot be undone easily.`
-          : `Hindura ibicuruzwa ${counts.update} bisanzwe? Ntibyagaruka byoroshye.`
-      );
+      const ok = await confirmAction({
+        tone: "warning",
+        title: en ? `Update ${counts.update} existing products?` : `Guhindura ibicuruzwa ${counts.update} bisanzwe?`,
+        description: en
+          ? "Their details will be replaced by the file. This is not easy to undo."
+          : "Amakuru yabyo azasimburwa n'ari muri dosiye. Ntibyoroshye kubisubiza uko byari biri.",
+        confirmLabel: en ? "Update" : "Hindura",
+      });
       if (!ok) return;
     }
     cancelRef.current = false;
@@ -274,13 +278,16 @@ export default function ImportInventoryPage() {
             </div>
 
             <div className="glass-card p-0 overflow-hidden divide-y">
-              {sheet.headers.map((header) => (
+              {sheet.headers.map((header, idx) => (
                 <div
                   key={header}
                   className="flex items-center gap-3 px-3 py-2.5"
                 >
-                  <p className="flex-1 text-sm font-medium truncate">{header}</p>
+                  <label htmlFor={`import-map-${idx}`} className="flex-1 text-sm font-medium truncate">
+                    {header}
+                  </label>
                   <select
+                    id={`import-map-${idx}`}
                     className="h-9 rounded-lg border border-border/80 dark:border-white/10 bg-white/70 dark:bg-white/10 text-foreground text-xs px-2 max-w-[48%] backdrop-blur-md"
                     value={mapping[header] || "skip"}
                     onChange={(e) =>

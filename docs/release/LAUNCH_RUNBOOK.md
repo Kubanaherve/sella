@@ -45,7 +45,7 @@ business details, and test account.
 ## 2. Configure and publish the web app
 
 1. Review the current `.env.example` and all `VITE_*` references in the app.
-   At minimum, confirm `VITE_BUSINESS_EMAIL`, `VITE_PUBLIC_SITE_URL`,
+   At minimum, confirm `VITE_PUBLIC_SITE_URL`,
    `VITE_ACCOUNT_DOMAIN`, `VITE_APP_URL`, `VITE_SUPABASE_URL`, and
    `VITE_SUPABASE_ANON_KEY`. For the web build set
    `VITE_IS_STORE_BUILD=false` and `VITE_IS_NATIVE_APP=false`. Configure

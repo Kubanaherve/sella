@@ -94,7 +94,7 @@ npm run dev        # http://localhost:8080
 
 | Group | Variables | Where they live |
 |---|---|---|
-| Client (bundled) | `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, `VITE_DATA_MODE`, `VITE_IS_NATIVE_APP`, `VITE_PUBLIC_SITE_URL`, `VITE_BUSINESS_EMAIL`, store links | Host build settings / `.env` |
+| Client (bundled) | `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, `VITE_DATA_MODE`, `VITE_IS_NATIVE_APP`, `VITE_PUBLIC_SITE_URL`, store links | Host build settings / `.env` |
 | Server only | `SUPABASE_SERVICE_ROLE_KEY`, Paypack, Flutterwave, MTN/Airtel, WhatsApp, Resend, `CRON_SECRET` | Supabase function secrets and Vercel env — never prefix with `VITE_` |
 | Safety switches | `APP_ENV=production`, `PAYMENT_MODE=live`, `ENABLE_TEST_PAYMENTS=false`, `ENABLE_REVIEWER_BYPASS=false` | Production must use exactly these values |
 
@@ -184,4 +184,4 @@ There is no packaged installer yet.
 
 ## Licence
 
-Copyright © 2026 KUBANA Friend TECHNOLOGIES. All rights reserved.
+Copyright © 2026 KUBANA Friend TECHNOLOGIES LTD. All rights reserved.

@@ -393,7 +393,7 @@
   },
   "DASH-008": {
     "en": "Across all active clients",
-    "rw": "Ku bakiliya bose bagikoresha iduka",
+    "rw": "Ku bakiriya bose bagikoresha iduka",
     "fr": "Pour tous les clients actifs",
     "sw": "Kwa wateja wote hai",
     "rn": "Ku bakiriya bose bagikorana n’iduka",
@@ -657,7 +657,7 @@
   },
   "SALE-021": {
     "en": "Customer name",
-    "rw": "Izina ry’umukiliya",
+    "rw": "Izina ry’umukiriya",
     "fr": "Nom du client (obligatoire pour le crédit)",
     "sw": "Jina la mteja (lazima kwa mkopo)",
     "rn": "Izina ry’umukiriya (rikenewe ku ideni)",
@@ -841,7 +841,7 @@
   },
   "CLI-001": {
     "en": "Clients Directory",
-    "rw": "Abakiliya",
+    "rw": "Abakiriya",
     "fr": "Liste des clients",
     "sw": "Orodha ya wateja",
     "rn": "Abakiriya",
@@ -849,7 +849,7 @@
   },
   "CLI-002": {
     "en": "Manage customer contacts and credit records",
-    "rw": "Reba nimero z’abakiliya n’amadeni yabo",
+    "rw": "Reba nimero z’abakiriya n’amadeni yabo",
     "fr": "Gérer les coordonnées des clients et leurs crédits",
     "sw": "Simamia mawasiliano na madeni ya wateja",
     "rn": "Raba amakuru y’abakiriya n’amadeni yabo",
@@ -857,7 +857,7 @@
   },
   "CLI-003": {
     "en": "Add New Client",
-    "rw": "Ongeramo umukiliya",
+    "rw": "Ongeramo umukiriya",
     "fr": "Ajouter un client",
     "sw": "Ongeza mteja",
     "rn": "Ongeramwo umukiriya",
@@ -865,7 +865,7 @@
   },
   "CLI-004": {
     "en": "Client Name *",
-    "rw": "Izina ry’umukiliya *",
+    "rw": "Izina ry’umukiriya *",
     "fr": "Nom du client *",
     "sw": "Jina la mteja *",
     "rn": "Izina ry’umukiriya *",
@@ -905,7 +905,7 @@
   },
   "CLI-009": {
     "en": "Client added successfully ✨",
-    "rw": "Umukiliya yongewemo ✨",
+    "rw": "Umukiriya yongewemo ✨",
     "fr": "Client ajouté ✨",
     "sw": "Mteja ameongezwa ✨",
     "rn": "Umukiriya yongewemwo ✨",
@@ -913,7 +913,7 @@
   },
   "CLI-010": {
     "en": "Subscription expired — go to Billing to edit clients",
-    "rw": "Igihe wishyuye cyarangiye. Jya ahishyurirwa Sella kugira ngo uhindure amakuru y’abakiliya.",
+    "rw": "Igihe wishyuye cyarangiye. Jya ahishyurirwa Sella kugira ngo uhindure amakuru y’abakiriya.",
     "fr": "Abonnement expiré. Ouvrez la facturation pour modifier les clients.",
     "sw": "Usajili umeisha. Nenda kwenye malipo ya usajili ili kuhariri wateja.",
     "rn": "Igihe warishe caheze. Ja aho barihira Sella kugira uhindure amakuru y’abakiriya.",
@@ -921,7 +921,7 @@
   },
   "CLI-011": {
     "en": "Client deleted",
-    "rw": "Umukiliya yasibwe",
+    "rw": "Umukiriya yasibwe",
     "fr": "Client supprimé",
     "sw": "Mteja amefutwa",
     "rn": "Umukiriya yafuswe",
@@ -929,7 +929,7 @@
   },
   "CLI-012": {
     "en": "No clients yet",
-    "rw": "Nta mukiliya urimo",
+    "rw": "Nta mukiriya urimo",
     "fr": "Aucun client pour le moment",
     "sw": "Bado hakuna wateja",
     "rn": "Nta mukiriya arimwo",
@@ -937,7 +937,7 @@
   },
   "CLI-013": {
     "en": "Add your first client above to get started.",
-    "rw": "Ongeramo umukiliya wa mbere hejuru.",
+    "rw": "Ongeramo umukiriya wa mbere hejuru.",
     "fr": "Ajoutez votre premier client ci-dessus.",
     "sw": "Ongeza mteja wako wa kwanza hapo juu.",
     "rn": "Ongeramwo umukiriya wa mbere aho hejuru.",
@@ -945,7 +945,7 @@
   },
   "DEBT-001": {
     "en": "Customer Debts & Credit Ledger",
-    "rw": "Amadeni y’abakiliya",
+    "rw": "Amadeni y’abakiriya",
     "fr": "Registre des dettes clients",
     "sw": "Daftari la madeni ya wateja",
     "rn": "Amadeni y’abakiriya",
@@ -1009,23 +1009,23 @@
   },
   "DEBT-009": {
     "en": "Download Debtor Statement",
-    "rw": "Downloadinga urupapuro rw’ideni ry’umukiliya",
+    "rw": "Kuramo urupapuro rw’ideni ry’umukiriya",
     "fr": "Télécharger le relevé du débiteur",
     "sw": "Pakua taarifa ya deni la mteja",
-    "rn": "Downloadinga urupapuro rw’ideni ry’umukiriya",
+    "rn": "Manura urupapuro rw’ideni ry’umukiriya",
     "lg": "Wanula alipoota y’ebbanja lya kasitoma"
   },
   "DEBT-010": {
     "en": "Download All Debts Summary (PDF)",
-    "rw": "Downloadinga incamake y’amadeni yose (PDF)",
+    "rw": "Kuramo incamake y’amadeni yose (PDF)",
     "fr": "Télécharger le récapitulatif des dettes (PDF)",
     "sw": "Pakua muhtasari wa madeni yote (PDF)",
-    "rn": "Downloadinga incamake y’amadeni yose (PDF)",
+    "rn": "Manura incamake y’amadeni yose (PDF)",
     "lg": "Wanula omugatte gw’amabanja gonna (PDF)"
   },
   "DEBT-011": {
     "en": "Record Customer Debt Payment",
-    "rw": "Andika ayo umukiliya yishyuye ku ideni",
+    "rw": "Andika ayo umukiriya yishyuye ku ideni",
     "fr": "Enregistrer un remboursement client",
     "sw": "Rekodi malipo ya deni la mteja",
     "rn": "Andika ayo umukiriya arishe kw’ideni",
@@ -1065,7 +1065,7 @@
   },
   "PAY-002": {
     "en": "Search by receipt # or client name...",
-    "rw": "Shaka ukoresheje nimero ya resi cyangwa izina ry’umukiliya…",
+    "rw": "Shaka ukoresheje nimero ya resi cyangwa izina ry’umukiriya…",
     "fr": "Rechercher par numéro de reçu ou nom du client…",
     "sw": "Tafuta kwa namba ya risiti au jina la mteja…",
     "rn": "Rondera na nomero ya resi canke izina ry’umukiriya…",
@@ -1697,7 +1697,7 @@
   },
   "PDF-017": {
     "en": "Average Balance",
-    "rw": "Ideni ugereranyije kuri buri mukiliya",
+    "rw": "Ideni ugereranyije kuri buri mukiriya",
     "fr": "Solde moyen",
     "sw": "Wastani wa deni",
     "rn": "Ideni ugereranije ku mukiriya",
@@ -1828,7 +1828,7 @@
     "sw": "Bei"
   },
   "WEB-003": {
-    "rw": "Downloadinga",
+    "rw": "Kuramo",
     "en": "Downloads",
     "fr": "Téléchargements",
     "sw": "Pakua"
@@ -1870,13 +1870,13 @@
     "sw": "Kaunta inaendelea kufanya kazi nje ya mtandao. Mauzo husawazishwa muunganisho ukirudi."
   },
   "WEB-016": {
-    "rw": "Nzakira nte amadeni y’abakiliya (Ideni)?",
+    "rw": "Nzakira nte amadeni y’abakiriya (Ideni)?",
     "en": "How do I collect an outstanding balance?",
     "fr": "Comment récupérer les crédits clients ?",
     "sw": "Ninalipwaje madeni ya wateja?"
   },
   "WEB-017": {
-    "rw": "Buri mukiliya afite fagitire y’amadeni. Kanda rimwe gusa kuri WhatsApp wohereze ubutumwa bwibutsa buriho amafaranga asigaye na numero ya shop yo kwishyuriraho.",
+    "rw": "Buri mukiriya afite fagitire y’amadeni. Kanda rimwe gusa kuri WhatsApp wohereze ubutumwa bwibutsa buriho amafaranga asigaye na numero ya shop yo kwishyuriraho.",
     "en": "Each customer has a credit balance. Send a polite WhatsApp reminder with the balance and shop pay number in one tap.",
     "fr": "Chaque client a son solde. Envoyez un rappel WhatsApp courtois avec le montant et le numéro de paiement en un clic.",
     "sw": "Kila mteja ana salio la deni. Tuma kikumbusho cha WhatsApp chenye kiasi na namba ya kulipa kwa mguso mmoja."
@@ -1894,13 +1894,13 @@
     "sw": "Wahudumu huingia kwa PIN ya tarakimu 4. Wanauza bila kuona faida ya duka wala bei za ununuzi."
   },
   "WEB-020": {
-    "rw": "Nshobora nte gusohora no guha umukiliya resi?",
+    "rw": "Nshobora nte gusohora no guha umukiriya resi?",
     "en": "How can I print or share a receipt?",
     "fr": "Comment imprimer ou partager un reçu ?",
     "sw": "Ninawezaje kuchapisha au kutuma risiti?"
   },
   "WEB-021": {
-    "rw": "Huza printer ya Bluetooth ya thermal (58mm cyangwa 80mm), cyangwa usangize umukiliya resi ya PDF yanditseho amazina y’iduka ryawe kuri WhatsApp.",
+    "rw": "Huza printer ya Bluetooth ya thermal (58mm cyangwa 80mm), cyangwa usangize umukiriya resi ya PDF yanditseho amazina y’iduka ryawe kuri WhatsApp.",
     "en": "Connect any 58mm or 80mm Bluetooth thermal printer, or generate professional PDF receipts and share via WhatsApp.",
     "fr": "Connectez une imprimante thermique Bluetooth (58 mm ou 80 mm) ou partagez un reçu PDF par WhatsApp.",
     "sw": "Unganisha printa ya Bluetooth ya risiti (58mm au 80mm) au tuma risiti ya PDF kwa WhatsApp."
@@ -2156,7 +2156,7 @@
     "en": "Open the web app"
   },
   "WEB-150": {
-    "rw": "Igicuruzwa cya {company}. Cunga igurisha, sitoki n’amadeni y’abakiliya.",
+    "rw": "Igicuruzwa cya {company}. Cunga igurisha, sitoki n’amadeni y’abakiriya.",
     "en": "A product of {company}. Shop sales, stock, and customer credit."
   },
   "WEB-151": {
@@ -2172,7 +2172,7 @@
     "en": "Sella features — sales, credit, and stock"
   },
   "WEB-154": {
-    "rw": "Ibiranga Sella bifasha mu kugurisha, gucunga amadeni y’abakiliya na sitoki, gutanga resi, kugurisha nta interineti no gukoresha konti imwe ku bikoresho bitandukanye.",
+    "rw": "Ibiranga Sella bifasha mu kugurisha, gucunga amadeni y’abakiriya na sitoki, gutanga resi, kugurisha nta interineti no gukoresha konti imwe ku bikoresho bitandukanye.",
     "en": "Sella features for shop sales, customer credit, inventory, receipts, offline selling, and one account across devices."
   },
   "WEB-155": {
@@ -2192,15 +2192,15 @@
     "en": "Sales at the counter"
   },
   "WEB-159": {
-    "rw": "Andika igurisha, gabanya ubwishyu hagati y’amafaranga wishyura mu ntoki na MoMo, kandi ukomeze kwakira abakiliya. Igurisha ryishyuwe ku ideni rihuzwa n’umukiliya.",
+    "rw": "Andika igurisha, gabanya ubwishyu hagati y’amafaranga wishyura mu ntoki na MoMo, kandi ukomeze kwakira abakiriya. Igurisha ryishyuwe ku ideni rihuzwa n’umukiriya.",
     "en": "Record a sale, split cash and mobile money, and keep the line moving. Credit sales stay attached to the customer."
   },
   "WEB-160": {
-    "rw": "Ideni ry’umukiliya",
+    "rw": "Ideni ry’umukiriya",
     "en": "Customer credit"
   },
   "WEB-161": {
-    "rw": "Reba ufite ideni, umubare usigaye n’igihe cyo kwishyura. Ohereza umukiliya ubutumwa bumwibutsa kuri WhatsApp uhereye ku rupapuro rw’amadeni.",
+    "rw": "Reba ufite ideni, umubare usigaye n’igihe cyo kwishyura. Ohereza umukiriya ubutumwa bumwibutsa kuri WhatsApp uhereye ku rupapuro rw’amadeni.",
     "en": "See who owes what, what is left, and when it is due. Send a WhatsApp reminder with the balance from the debt screen."
   },
   "WEB-162": {
@@ -2216,7 +2216,7 @@
     "en": "Receipts and invoices"
   },
   "WEB-165": {
-    "rw": "Capa cyangwa usangize PDF iriho izina ry’iduka na nimero yo kwishyuriraho. Umukiliya abona inyandiko ashobora gufungura kuri telefoni ye.",
+    "rw": "Capa cyangwa usangize PDF iriho izina ry’iduka na nimero yo kwishyuriraho. Umukiriya abona inyandiko ashobora gufungura kuri telefoni ye.",
     "en": "Print or share a PDF with the shop name and pay number. Customers get a record they can open on their phone."
   },
   "WEB-166": {
@@ -2248,7 +2248,7 @@
     "en": "Fewer lost debts"
   },
   "WEB-173": {
-    "rw": "Ideni ribikwa mu gitabo cy’amadeni, aho kuba ku rupapuro rw’agatabo. Buri deni rifitanye isano n’umukiliya, amafaranga asigaye n’uburyo bwo kumwibutsa.",
+    "rw": "Ideni ribikwa mu gitabo cy’amadeni, aho kuba ku rupapuro rw’agatabo. Buri deni rifitanye isano n’umukiriya, amafaranga asigaye n’uburyo bwo kumwibutsa.",
     "en": "Credit is a ledger, not a notebook page. Each balance has a customer, a remaining amount, and a reminder path."
   },
   "WEB-174": {
@@ -2260,7 +2260,7 @@
     "en": "Shops in Kigali and upcountry lose signal. Sella keeps a local copy so a sale does not wait on the network."
   },
   "WEB-176": {
-    "rw": "Abakiliya bahabwa ubutumwa busobanutse",
+    "rw": "Abakiriya bahabwa ubutumwa busobanutse",
     "en": "Customers get a clear message"
   },
   "WEB-177": {
@@ -2296,7 +2296,7 @@
     "en": "Why shops use Sella"
   },
   "WEB-185": {
-    "rw": "Sella ifasha amaduka gukurikirana amadeni, gukomeza kugurisha nta interineti, kwibutsa abakiliya kuri WhatsApp no gukoresha konti imwe ku bikoresho bitandukanye.",
+    "rw": "Sella ifasha amaduka gukurikirana amadeni, gukomeza kugurisha nta interineti, kwibutsa abakiriya kuri WhatsApp no gukoresha konti imwe ku bikoresho bitandukanye.",
     "en": "Sella helps shops track credit, keep selling offline, remind customers on WhatsApp, and keep one account across devices."
   },
   "WEB-186": {
@@ -2396,7 +2396,7 @@
     "en": "{days}-Day Grace Period"
   },
   "WEB-210": {
-    "rw": "Igihe wishyuye nikirangira, konti yawe ihabwa indi minsi {days} mbere y’uko uburenganzira bwo guhindura amakuru bugabanywa. Amakuru y’iduka n’amadeni y’abakiliya ahora abitswe.",
+    "rw": "Igihe wishyuye nikirangira, konti yawe ihabwa indi minsi {days} mbere y’uko uburenganzira bwo guhindura amakuru bugabanywa. Amakuru y’iduka n’amadeni y’abakiriya ahora abitswe.",
     "en": "When a paid period ends, your account receives a {days}-day grace period before write access is restricted. Your shop records and customer debts are always preserved."
   },
   "WEB-211": {
@@ -2412,7 +2412,7 @@
     "en": "About {company}"
   },
   "WEB-214": {
-    "rw": "Sella ni porogaramu y’amaduka yakozwe na {company} mu Rwanda, yo gucunga igurisha, sitoki n’amadeni y’abakiliya.",
+    "rw": "Sella ni porogaramu y’amaduka yakozwe na {company} mu Rwanda, yo gucunga igurisha, sitoki n’amadeni y’abakiriya.",
     "en": "Sella is shop software from {company}, built in Rwanda for sales, stock, and customer credit."
   },
   "WEB-215": {
@@ -2424,11 +2424,11 @@
     "en": "Sella is our shop product. The company owns it. The product keeps its own name."
   },
   "WEB-217": {
-    "rw": "{company} ikorera amaduka agurisha ibicuruzwa, aguriza abakiliya kandi yakira ubwishyu kuri telefoni. Ikigo giherereye mu {country}.",
+    "rw": "{company} ikorera amaduka agurisha ibicuruzwa, aguriza abakiriya kandi yakira ubwishyu kuri telefoni. Ikigo giherereye mu {country}.",
     "en": "{company} builds Sella for shops that sell goods, extend credit, and collect with mobile money. The company is based in {country}."
   },
   "WEB-218": {
-    "rw": "Sella ni cyo abakiliya bakoresha: urubuga, porogaramu yo kuri web na porogaramu za telefone na mudasobwa uko zizagenda zisohoka. Konti, ifatabuguzi n’amakuru y’iduka bibikwa kuri sisitemu imwe kugira ngo umukiliya abe umuntu umwe kuri buri gikoresho.",
+    "rw": "Sella ni cyo abakiriya bakoresha: urubuga, porogaramu yo kuri web na porogaramu za telefone na mudasobwa uko zizagenda zisohoka. Konti, ifatabuguzi n’amakuru y’iduka bibikwa kuri sisitemu imwe kugira ngo umukiriya abe umuntu umwe kuri buri gikoresho.",
     "en": "Sella is the product customers use: the website, the web application, and the phone and desktop apps as they are released. Accounts, subscriptions, and shop records stay on one backend so a customer is the same person on every platform."
   },
   "WEB-219": {
@@ -2652,7 +2652,7 @@
     "en": "Notice for Apple App Store & Google Play Reviewers"
   },
   "WEB-275": {
-    "rw": "Uru rubuga rwemewe rw’ubufasha rwujuje ibisabwa n’amaduka ya porogaramu byo kuvugana n’abakiliya, gukemura ibibazo no kwakira ubusabe bwo gusiba amakuru. Kugira ngo abasuzuma bagerageze muri sandbox, bashobora kwinjira muri porogaramu yo kuri web cyangwa iya telefoni bakoresheje amakuru yo kwinjira y’igerageza, cyangwa bakagerageza ubwishyu bwa Mobile Money bakoresheje nimero y’igerageza ya MTN Sandbox:",
+    "rw": "Uru rubuga rwemewe rw’ubufasha rwujuje ibisabwa n’amaduka ya porogaramu byo kuvugana n’abakiriya, gukemura ibibazo no kwakira ubusabe bwo gusiba amakuru. Kugira ngo abasuzuma bagerageze muri sandbox, bashobora kwinjira muri porogaramu yo kuri web cyangwa iya telefoni bakoresheje amakuru yo kwinjira y’igerageza, cyangwa bakagerageza ubwishyu bwa Mobile Money bakoresheje nimero y’igerageza ya MTN Sandbox:",
     "en": "This official support hub fulfills store review requirements for active customer communication, complaint resolution, and data erasure requests. For reviewer sandbox testing, you can sign in to the web or mobile app using reviewer demo credentials, or test Mobile Money checkout using MTN Sandbox test number"
   },
   "WEB-276": {
@@ -2668,7 +2668,7 @@
     "en": "Shop questions"
   },
   "WEB-279": {
-    "rw": "Igurisha, sitoki, amadeni y’abakiliya n’ubwishyu. Ku wa Mbere kugeza ku wa Gatandatu, 8:00–19:00 CAT.",
+    "rw": "Igurisha, sitoki, amadeni y’abakiriya n’ubwishyu. Ku wa Mbere kugeza ku wa Gatandatu, 8:00–19:00 CAT.",
     "en": "Sales, stock, customer credit, and billing. Monday – Saturday, 8am – 7pm CAT."
   },
   "WEB-280": {

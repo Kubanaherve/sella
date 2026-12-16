@@ -29,7 +29,7 @@ export default function HowItWorksPage() {
       <ol className="max-w-3xl mx-auto px-4 pb-16 space-y-4">
         {steps.map((step, index) => (
           <li key={step.title} className="rounded-3xl border border-slate-200/80 dark:border-white/10 bg-white/80 dark:bg-white/[0.04] p-6 flex gap-4">
-            <span className="w-9 h-9 rounded-full bg-[#1A6FFF]/15 text-[#1A6FFF] font-black text-sm inline-flex items-center justify-center shrink-0">
+            <span className="w-9 h-9 rounded-full bg-brand/15 text-brand font-black text-sm inline-flex items-center justify-center shrink-0">
               {index + 1}
             </span>
             <div>
@@ -42,7 +42,7 @@ export default function HowItWorksPage() {
         ))}
       </ol>
       <p className="text-center pb-16">
-        <Link to="/login" className="inline-flex h-12 px-6 rounded-2xl bg-[#1A6FFF] text-white text-sm font-bold items-center">
+        <Link to="/login" className="inline-flex h-12 px-6 rounded-2xl bg-brand text-white text-sm font-bold items-center">
           {t("WEB-202")}
         </Link>
       </p>

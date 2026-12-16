@@ -105,6 +105,46 @@ function createWindow() {
     return { action: "deny" };
   });
 
+  // Receipt printers (Web Serial / Web Bluetooth). Electron shows no device
+  // chooser of its own, so let the cashier pick from a native list.
+  win.webContents.session.on("select-serial-port", (event, portList, _wc, callback) => {
+    event.preventDefault();
+    if (!portList.length) return callback("");
+    const labels = portList.map((p) => p.displayName || p.portName || p.portId);
+    const choice = dialog.showMessageBoxSync(win, {
+      type: "question",
+      title: "Receipt printer",
+      message: "Choose the printer port",
+      buttons: [...labels, "Cancel"],
+      cancelId: labels.length,
+    });
+    callback(choice < labels.length ? portList[choice].portId : "");
+  });
+  let btCallback = null;
+  let btTimer = null;
+  win.webContents.on("select-bluetooth-device", (event, devices, callback) => {
+    event.preventDefault();
+    // The list fills in over a few seconds; ask once it has settled.
+    btCallback = callback;
+    if (btTimer) clearTimeout(btTimer);
+    btTimer = setTimeout(() => {
+      const cb = btCallback;
+      btCallback = null;
+      if (!cb) return;
+      const named = devices.filter((d) => d.deviceName);
+      if (!named.length) return cb("");
+      const labels = named.map((d) => d.deviceName);
+      const choice = dialog.showMessageBoxSync(win, {
+        type: "question",
+        title: "Bluetooth printer",
+        message: "Choose the receipt printer",
+        buttons: [...labels, "Cancel"],
+        cancelId: labels.length,
+      });
+      cb(choice < labels.length ? named[choice].deviceId : "");
+    }, 2500);
+  });
+
   win.webContents.on("will-navigate", (event, url) => {
     if (isAllowedNavigation(url)) return;
     event.preventDefault();
@@ -161,7 +201,7 @@ app.whenReady().then(() => {
                 type: "info",
                 title: "Sella",
                 message: "Sella",
-                detail: "Shop software by KUBANA Friend TECHNOLOGIES.\nUpdates are installed from the website when a signed build is published.",
+                detail: "Shop software by KUBANA Friend TECHNOLOGIES LTD.\nUpdates are installed from the website when a signed build is published.",
               });
             },
           },

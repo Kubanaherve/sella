@@ -41,7 +41,7 @@ describe("catalogue language", () => {
     expect(debtReminderMessage("Isabune", "5 000")).toContain("Bonjour cher client");
     setAppLanguage("rw");
     expect(debtReminderMessage("Isabune", "5 000")).toContain(
-      "Muraho mukiliya mwiza twifuzaga kubibutsa"
+      "Muraho mukiriya mwiza, twifuzaga kubibutsa"
     );
   });
 });

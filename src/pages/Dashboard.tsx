@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
+import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { labels, formatCurrency } from "@/lib/kinyarwanda";
 import {
   buildDebtAlerts,
@@ -19,6 +19,8 @@ import {
   Receipt,
   HandCoins,
   Plus,
+  ScanLine,
+  Wallet,
 } from "lucide-react";
 import { toast } from "sonner";
 import { BRAND } from "@/lib/brand";
@@ -30,14 +32,21 @@ import { hapticLight } from "@/lib/haptics";
 import { hourInKigali } from "@/lib/dates";
 import { personName } from "@/lib/rememberedAccounts";
 import { ListPageSkeleton } from "@/components/ListPageSkeleton";
+import { StatCard, StatGrid } from "@/components/ui/stat-card";
 import { cn } from "@/lib/utils";
 import { useAppLanguage } from "@/i18n/useAppLanguage";
 import { ClosingShiftCard } from "@/components/pro/ClosingShiftCard";
+import { BusinessGlanceButton, BusinessGlanceDialog, claimGlanceForToday } from "@/components/dashboard/BusinessGlance";
+import { useProAccess } from "@/hooks/useProAccess";
+import { useCashierMode } from "@/hooks/useCashierMode";
 import { OwnerOnboardingCard } from "@/components/onboarding/OwnerOnboardingCard";
 import { isCashierModeActive } from "@/lib/cashierMode";
 import { listInventory } from "@/db/api";
 import { listShopStaff } from "@/lib/staff";
 import { ui } from "@/lib/uiLang";
+import { PosDashboardPanel } from "@/components/pos/PosDashboardPanel";
+import { SellWizard } from "@/components/sale/SellWizard";
+import { BookUser, ShoppingBasket } from "lucide-react";
 
 interface DashboardStats {
   totalUnpaid: number;
@@ -132,6 +141,16 @@ function formatMoneyParts(amount: number): { main: string; suffix: string } {
 
 const DashboardPage = () => {
   const navigate = useNavigate();
+  // Selling happens in small step cards over this screen. /dashboard?sell=1 (or =credit) opens them.
+  const [sellOpen, setSellOpen] = useState<null | "paid" | "credit">(null);
+  const [sellParams, setSellParams] = useSearchParams();
+  useEffect(() => {
+    const want = sellParams.get("sell");
+    if (!want) return;
+    setSellOpen(want === "credit" ? "credit" : "paid");
+    sellParams.delete("sell");
+    setSellParams(sellParams, { replace: true });
+  }, [sellParams, setSellParams]);
   const { openAccountStatusModal } = useAccountStatus();
   const location = useLocation();
   const {
@@ -190,6 +209,19 @@ const DashboardPage = () => {
     hasSales: true,
     hasStaff: true,
   });
+
+  // "Your business at a glance": opens by itself once a day for the owner.
+  const proAccess = useProAccess();
+  const { isCashierMode } = useCashierMode();
+  const [glanceOpen, setGlanceOpen] = useState(false);
+  useEffect(() => {
+    if (!setupFlags.checked || isCashierMode) return;
+    if (!setupFlags.hasSales && !setupFlags.hasInventory) return;
+    const timer = window.setTimeout(() => {
+      if (claimGlanceForToday(cacheUserKey ? String(cacheUserKey) : null)) setGlanceOpen(true);
+    }, 450);
+    return () => window.clearTimeout(timer);
+  }, [setupFlags.checked, setupFlags.hasSales, setupFlags.hasInventory, isCashierMode, cacheUserKey]);
 
   const fetchStats = useCallback(async () => {
     try {
@@ -310,9 +342,9 @@ const DashboardPage = () => {
             {String(displayName).charAt(0).toUpperCase()}
           </div>
           <div className="min-w-0">
-            <p className="text-[15px] font-semibold leading-tight text-foreground truncate">
+            <h1 className="text-[15px] font-semibold leading-tight tracking-normal text-foreground truncate">
               {greeting}, {displayName}
-            </p>
+            </h1>
             <p className="sella-caption truncate">
               {shopName || BRAND.name}
             </p>
@@ -413,7 +445,7 @@ const DashboardPage = () => {
                           }}
                           className={cn(
                             "!min-h-8 h-8 whitespace-nowrap rounded-full px-3 text-xs font-medium transition-colors",
-                            period === value ? "bg-white text-[#0B3FCC] shadow-sm" : "text-white/75 hover:text-white"
+                            period === value ? "bg-white text-brand-deep shadow-sm" : "text-white/75 hover:text-white"
                           )}
                         >
                           {value === "today" ? labels.today : labels.week}
@@ -457,21 +489,37 @@ const DashboardPage = () => {
                 </div>
               </section>
 
-              {/* Primary action: one tap into the POS. The desktop sidebar has its own button. */}
+              {/* Primary action: Sell opens the step cards; Ideni starts them on credit. */}
               {canWrite && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    void hapticLight();
-                    navigate("/new-sale");
-                  }}
-                  className="sella-btn-confirm sella-dash-cta"
-                  style={{ order: 1 }}
-                >
-                  <Plus size={20} strokeWidth={2.5} aria-hidden />
-                  {labels.newSale}
-                </button>
+                <div className="sella-dash-cta grid grid-cols-[1fr_auto] gap-2" style={{ order: 1 }}>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      void hapticLight();
+                      setSellOpen("paid");
+                    }}
+                    className="flex h-[52px] items-center justify-center gap-2 rounded-2xl bg-blue-600 text-[15px] font-semibold text-white shadow-lg shadow-blue-600/25 transition active:scale-[0.98]"
+                  >
+                    <ShoppingBasket size={19} aria-hidden />
+                    {ui("Gurisha", "Sell")}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      void hapticLight();
+                      setSellOpen("credit");
+                    }}
+                    className="flex h-[52px] items-center justify-center gap-1.5 rounded-2xl border border-amber-200 bg-amber-50 px-4 text-[13.5px] font-semibold text-amber-700 transition active:scale-[0.98] dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-300"
+                  >
+                    <BookUser size={17} aria-hidden />
+                    {ui("Ideni", "Ideni")}
+                  </button>
+                </div>
               )}
+
+              <div style={{ order: 2 }}>
+                <PosDashboardPanel canWrite={canWrite} isCashier={isCashierMode} />
+              </div>
 
               {/* Recent sales: real rows from the sales book */}
               <section className="sella-stat !p-0" style={{ order: 5 }} aria-labelledby="dash-recent">
@@ -530,20 +578,32 @@ const DashboardPage = () => {
             </div>
 
             <div className="sella-dash-col">
-              <div className="grid grid-cols-2 gap-3" style={{ order: 2 }}>
-                <button type="button" onClick={() => navigate("/debts")} className="sella-stat sella-press text-left">
-                  <p className="sella-caption mb-0.5 truncate">{labels.totalUnpaid}</p>
-                  <p className={cn("truncate whitespace-nowrap text-[17px] font-semibold tabular-nums sm:text-xl", stats.totalUnpaid > 0 ? "text-rose-700 dark:text-rose-300" : "text-foreground")}>
-                    {formatCurrency(stats.totalUnpaid)}
-                  </p>
-                </button>
-                <button type="button" onClick={() => navigate("/clients")} className="sella-stat sella-press text-left">
-                  <p className="sella-caption mb-0.5 flex items-center gap-1.5">
-                    <Users size={12} aria-hidden />
-                    {labels.customers}
-                  </p>
-                  <p className="text-[17px] font-semibold text-foreground tabular-nums sm:text-xl">{stats.totalCustomers}</p>
-                </button>
+              <div style={{ order: 2 }}>
+                {!isCashierMode && (
+                  <div className="mb-3">
+                    <BusinessGlanceButton onClick={() => setGlanceOpen(true)} />
+                  </div>
+                )}
+                <StatGrid label={ui("Incamake", "Summary")}>
+                  <StatCard
+                    icon={Wallet}
+                    tone="red"
+                    alert={stats.totalUnpaid > 0}
+                    label={labels.totalUnpaid}
+                    value={Math.round(stats.totalUnpaid).toLocaleString("en-US")}
+                    unit="FRW"
+                    title={formatCurrency(stats.totalUnpaid)}
+                    onClick={() => navigate("/debts")}
+                    aria-label={`${labels.totalUnpaid}: ${formatCurrency(stats.totalUnpaid)}`}
+                  />
+                  <StatCard
+                    icon={Users}
+                    label={labels.customers}
+                    value={stats.totalCustomers.toLocaleString("en-US")}
+                    onClick={() => navigate("/clients")}
+                    aria-label={`${labels.customers}: ${stats.totalCustomers}`}
+                  />
+                </StatGrid>
               </div>
 
               {/* Collect next: biggest open Ideni first */}
@@ -620,6 +680,12 @@ const DashboardPage = () => {
           </div>
         )}
       </main>
+      <BusinessGlanceDialog open={glanceOpen} onOpenChange={setGlanceOpen} showProfit={proAccess} />
+      <SellWizard
+        open={sellOpen !== null}
+        startAsCredit={sellOpen === "credit"}
+        onClose={() => setSellOpen(null)}
+      />
     </div>
   );
 };

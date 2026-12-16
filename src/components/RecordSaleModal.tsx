@@ -182,15 +182,16 @@ export const RecordSaleModal = ({
           {!canWrite && <WriteGate actionLabel={ui("Kwandika igurisha", "Recording a sale")} />}
           {/* Item Name with Autocomplete */}
           <div>
-            <label className="block text-xs font-medium mb-1.5">
-              {labels.itemName} *
+            <label htmlFor="record-sale-modal-item" className="block text-xs font-medium mb-1.5">
+              {labels.itemName} <span aria-hidden="true" className="text-destructive">*</span>
             </label>
             <ItemAutocomplete
+              id="record-sale-modal-item"
               value={form.item_name}
               onChange={handleItemChange}
               onSelect={handleItemSelect}
               suggestions={items.map(i => ({ item_name: i.item_name }))}
-              placeholder={ui("Hitamo ikintu...", "Choose an item...")}
+              placeholder={ui("Andika cyangwa uhitemo igicuruzwa", "Type or choose a product")}
             />
             {selectedInventoryItem && (
               <p className="text-[11px] text-muted-foreground mt-1">
@@ -204,10 +205,10 @@ export const RecordSaleModal = ({
 
           <div className={isCashierMode ? "" : "grid grid-cols-2 gap-3"}>
             <div>
-              <label className="block text-xs font-medium mb-1.5">
+              <label htmlFor="record-sale-modal-quantity" className="block text-xs font-medium mb-1.5">
                 {labels.quantity}
               </label>
-              <Input
+              <Input id="record-sale-modal-quantity"
                 type="number"
                 value={form.quantity}
                 onChange={(e) => setForm({ ...form, quantity: e.target.value })}
@@ -220,10 +221,10 @@ export const RecordSaleModal = ({
             </div>
             {!isCashierMode && (
               <div>
-                <label className="block text-xs font-medium mb-1.5">
+                <label htmlFor="record-sale-modal-cost-price" className="block text-xs font-medium mb-1.5">
                   {ui("Igiciro cyo kurangura", "Cost price")}
                 </label>
-                <Input
+                <Input id="record-sale-modal-cost-price"
                   type="number"
                   value={form.cost_price}
                   onChange={(e) => setForm({ ...form, cost_price: e.target.value })}
@@ -237,10 +238,10 @@ export const RecordSaleModal = ({
           </div>
 
           <div>
-            <label className="block text-xs font-medium mb-1.5">
+            <label htmlFor="record-sale-modal-sale-price" className="block text-xs font-medium mb-1.5">
               {ui("Igiciro cy'igurisha *", "Selling price *")}
             </label>
-            <Input
+            <Input id="record-sale-modal-sale-price"
               type="number"
               value={form.sale_price}
               onChange={(e) => setForm({ ...form, sale_price: e.target.value })}
@@ -262,10 +263,10 @@ export const RecordSaleModal = ({
           )}
 
           <div>
-            <label className="block text-xs font-medium mb-1.5">
+            <label htmlFor="record-sale-modal-date-sold" className="block text-xs font-medium mb-1.5">
               {ui("Itariki", "Date")}
             </label>
-            <Input
+            <Input id="record-sale-modal-date-sold"
               type="date"
               value={form.date_sold}
               onChange={(e) => setForm({ ...form, date_sold: e.target.value })}

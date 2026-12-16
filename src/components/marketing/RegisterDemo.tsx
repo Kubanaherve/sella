@@ -72,7 +72,7 @@ export function RegisterDemo() {
               <div className="flex justify-between"><span>{t("SALE-015" as CatalogueId)}</span><span className="tabular-nums">{played ? francs(PAID) : "—"}</span></div>
               <div className="flex justify-between"><span>{t("SALE-019" as CatalogueId)}</span><span className="font-semibold tabular-nums">{francs(owed)}</span></div>
               {!played && (
-                <button type="button" className="mt-2 h-11 w-full rounded-md bg-[#0B3FCC] text-sm font-semibold text-white" onClick={() => setPlayed(true)}>
+                <button type="button" className="mt-2 h-11 w-full rounded-md bg-brand-deep text-sm font-semibold text-white" onClick={() => setPlayed(true)}>
                   {t("WEB-013" as CatalogueId)}
                 </button>
               )}
@@ -82,7 +82,7 @@ export function RegisterDemo() {
             <div className="space-y-2 text-[14px]">
               <p className="text-[#4B4B4B]">{t("WEB-011" as CatalogueId)}</p>
               <p className="text-[28px] font-semibold tabular-nums">{francs(owed)}</p>
-              <p className="text-[13px] text-[#4B4B4B]">{played ? "Umukiliya w'igerageza" : t("CLI-012" as CatalogueId)}</p>
+              <p className="text-[13px] text-[#4B4B4B]">{played ? "Umukiriya w'igerageza" : t("CLI-012" as CatalogueId)}</p>
             </div>
           )}
           {view === "stock" && (

@@ -882,9 +882,15 @@ const AdminDashboardPage = () => {
                 <p className="text-xs text-muted-foreground">
                   Clear the 15-minute lockout after too many wrong PIN attempts on a phone.
                 </p>
+                <label htmlFor="admin-unlock-phone" className="block text-xs font-medium text-muted-foreground">
+                  Shop phone number
+                </label>
                 <div className="flex gap-2">
                   <Input
-                    placeholder="Phone (0788… or +250…)"
+                    id="admin-unlock-phone"
+                    type="tel"
+                    inputMode="tel"
+                    placeholder="0788 123 456 or +250 788 123 456"
                     value={unlockPhone}
                     onChange={(e) => setUnlockPhone(e.target.value)}
                     className="input-glow h-10 text-sm"

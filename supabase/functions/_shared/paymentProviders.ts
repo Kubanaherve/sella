@@ -7,6 +7,7 @@
  */
 
 import { paypackCashinNumber } from "./phone.ts";
+import { mtnConfig, mtnConfigured, mtnIsLive, mtnMsisdn, mtnRequestToPay } from "./mtnMomo.ts";
 
 export type ProviderId = "paypack" | "airtel_open_api" | "mtn_momo" | "test";
 
@@ -42,18 +43,25 @@ function envMode(): "test" | "live" {
 
 /**
  * Choose collector for STK cash-in.
- * Live mode prefers Paypack (has webhook → activateFromPayment).
- * Direct MTN/Airtel Open API keys are ignored until dedicated webhook
- * edge functions exist — otherwise payments stay pending forever.
- * Live with no Paypack credentials fails closed (never silent test).
+ * MTN numbers go straight to MTN MoMo when its Collection credentials are set
+ * (confirmation: payment-status and mtn-momo-callback re-check with MTN).
+ * Otherwise Paypack (signed webhook). Test mode records only.
+ * Live with nothing configured fails closed (never silent test).
  */
 export function resolveCollector(network: "mtn" | "airtel"): ProviderId {
+  if (network === "mtn" && mtnConfigured()) {
+    // A sandbox MTN set-up is fine on a test project; on a live project only
+    // MTN production may take money.
+    if (envMode() === "test" || mtnIsLive()) return "mtn_momo";
+  }
   if (envMode() === "test") return "test";
   if (Deno.env.get("PAYPACK_CLIENT_ID") && Deno.env.get("PAYPACK_CLIENT_SECRET")) {
     return "paypack";
   }
   throw new Error(
-    `Live MoMo (${network}) is not configured. Set PAYPACK_CLIENT_ID and PAYPACK_CLIENT_SECRET, or use PAYMENT_MODE=test for sandbox.`
+    network === "mtn"
+      ? "Live MTN MoMo is not configured. Set the MTN_MOMO_* production secrets (target env mtnrwanda), or Paypack."
+      : "Live Airtel Money is not configured. Set PAYPACK_CLIENT_ID and PAYPACK_CLIENT_SECRET."
   );
 }
 
@@ -64,14 +72,10 @@ export async function collectPayment(input: CollectInput): Promise<CollectResult
       return collectTest(input);
     case "paypack":
       return collectPaypack(input);
-    case "airtel_open_api":
     case "mtn_momo":
-      // Direct Open API collectors have no webhook → subscription would stay pending.
-      throw new Error(
-        `Provider ${provider} is disabled until a signed webhook path exists. Use Paypack or PAYMENT_MODE=test.`
-      );
+      return collectMtn(input);
     default:
-      return collectPaypack(input);
+      throw new Error(`Provider ${provider} is not enabled`);
   }
 }
 
@@ -224,70 +228,56 @@ async function collectAirtel(input: CollectInput): Promise<CollectResult> {
   };
 }
 
-/** MTN MoMo Collection API — ready when subscription key + API user arrive. */
+/** MTN MoMo Collection API, direct. The X-Reference-Id is our external ref. */
 async function collectMtn(input: CollectInput): Promise<CollectResult> {
-  const base =
-    Deno.env.get("MTN_MOMO_BASE") ||
-    (Deno.env.get("MTN_MOMO_ENV") === "production"
-      ? "https://proxy.momoapi.mtn.com"
-      : "https://sandbox.momodeveloper.mtn.com");
-  const subKey = Deno.env.get("MTN_MOMO_SUBSCRIPTION_KEY") || "";
-  const apiUser = Deno.env.get("MTN_MOMO_API_USER") || "";
-  const apiKey = Deno.env.get("MTN_MOMO_API_KEY") || "";
-  const targetEnv = Deno.env.get("MTN_MOMO_TARGET_ENV") || "sandbox";
-
-  const basic = btoa(`${apiUser}:${apiKey}`);
-  const tokenRes = await fetch(`${base}/collection/token/`, {
-    method: "POST",
-    headers: {
-      Authorization: `Basic ${basic}`,
-      "Ocp-Apim-Subscription-Key": subKey,
-    },
-  });
-  if (!tokenRes.ok) {
+  const cfg = mtnConfig();
+  const msisdn = mtnMsisdn(input.phoneE164);
+  if (!msisdn) {
     return {
       provider: "mtn_momo",
       accepted: false,
       externalRef: null,
       alreadyPaid: false,
-      message: `MTN MoMo token failed: ${await tokenRes.text()}`,
+      message: "Use an MTN Rwanda number: 078 or 079",
       raw: {},
     };
   }
-  const { access_token } = await tokenRes.json();
-  const externalId = crypto.randomUUID();
-  const payRes = await fetch(`${base}/collection/v1_0/requesttopay`, {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${access_token}`,
-      "X-Reference-Id": externalId,
-      "X-Target-Environment": targetEnv,
-      "Ocp-Apim-Subscription-Key": subKey,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({
-      amount: String(input.amountRwf),
-      currency: input.currency || "RWF",
+  const xRef = crypto.randomUUID();
+  try {
+    const sent = await mtnRequestToPay(cfg, {
+      referenceId: xRef,
+      msisdn,
+      amountRwf: input.amountRwf,
       externalId: input.reference,
-      payer: {
-        partyIdType: "MSISDN",
-        partyId: input.phoneE164.replace("+", ""),
+      note: "SELLA subscription",
+    });
+    return {
+      provider: "mtn_momo",
+      accepted: sent.accepted,
+      externalRef: sent.accepted ? xRef : null,
+      alreadyPaid: false,
+      message: sent.accepted
+        ? "Approve the MTN MoMo prompt on your phone"
+        : `MTN MoMo did not accept the request (${sent.httpStatus})`,
+      raw: {
+        http_status: sent.httpStatus,
+        body: sent.body.slice(0, 500),
+        reference: input.reference,
+        x_reference_id: xRef,
+        target_env: cfg.targetEnv,
+        live: mtnIsLive(cfg),
       },
-      payerMessage: "SELLA subscription",
-      payeeNote: input.reference,
-    }),
-  });
-  const text = await payRes.text();
-  return {
-    provider: "mtn_momo",
-    accepted: payRes.status === 202 || payRes.ok,
-    externalRef: externalId,
-    alreadyPaid: false,
-    message: payRes.status === 202
-      ? "Approve the MTN MoMo prompt on your phone"
-      : `MTN requestToPay failed: ${text.slice(0, 200)}`,
-    raw: { status: payRes.status, body: text, reference: input.reference },
-  };
+    };
+  } catch (e) {
+    return {
+      provider: "mtn_momo",
+      accepted: false,
+      externalRef: null,
+      alreadyPaid: false,
+      message: e instanceof Error ? e.message : "MTN MoMo request failed",
+      raw: { reference: input.reference },
+    };
+  }
 }
 
 export async function logWebhook(

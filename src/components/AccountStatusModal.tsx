@@ -10,11 +10,11 @@ import {
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/contexts/AuthContext";
 import { accessLabel, hasWriteAccess } from "@/lib/entitlements";
-import { accountHost } from "@/lib/site";
 import { useAppLanguage } from "@/i18n/useAppLanguage";
 import { notify } from "@/lib/notify";
 import { ui } from "@/lib/uiLang";
 import { hapticLight } from "@/lib/haptics";
+import { isNativeApp } from "@/lib/platform";
 
 export interface AccountStatusModalProps {
   open: boolean;
@@ -24,14 +24,12 @@ export interface AccountStatusModalProps {
 }
 
 /**
- * Store-Compliant Account Status Modal (Apple App Store & Google Play Compliant).
+ * Plan status inside the phone apps.
  *
- * Compliance Checklist:
- * - Guideline 3.1.3(b) Multi-platform Services & Reader rules:
- *   1. NO clickable external payment/checkout links or anchors.
- *   2. NO in-app pricing numbers or promotional discount messaging.
- *   3. Informative plain-text explanation that organization subscriptions are managed in the browser.
- *   4. Instant foreground/manual entitlement re-sync trigger ("Check status").
+ * The iOS and Android apps sell nothing. Apple (3.1.1, 3.1.3(f)) and Google
+ * Play (Payments policy) do not allow an app to point people to another way
+ * of paying, so this window shows the plan status and a refresh, and never
+ * says where or how to pay: no prices, links, web addresses or payment methods.
  */
 export function AccountStatusModal({
   open,
@@ -41,8 +39,9 @@ export function AccountStatusModal({
   const lang = useAppLanguage();
   const rw = lang === "rw";
   const [isRefreshing, setIsRefreshing] = useState(false);
-  const host = accountHost();
   const statusText = accessLabel(subscription);
+  // The website may link to checkout; the phone apps never do.
+  const web = !isNativeApp();
 
   const shopName =
     profile && "business_name" in profile && profile.business_name
@@ -73,7 +72,7 @@ export function AccountStatusModal({
             </div>
             <div className="min-w-0 flex-1">
               <DialogTitle className="text-base font-semibold tracking-tight text-foreground">
-                {rw ? "Kwishyura Sella" : "Sella plan"}
+                {rw ? "Ifatabuguzi rya Sella" : "Sella plan"}
               </DialogTitle>
               <DialogDescription className="text-xs text-neutral-500 dark:text-neutral-400 mt-0.5 truncate">
                 {shopName || "Shop account"}
@@ -92,18 +91,19 @@ export function AccountStatusModal({
             </span>
           </div>
 
-          {/* Compliant Microcopy (Plain text, no external checkout links, no in-app pricing) */}
-          <div className="space-y-2 text-sm leading-relaxed text-foreground">
-            <p>
+          {web ? (
+            <p className="text-sm leading-relaxed text-foreground">
               {rw
-                ? "Iyi porogaramu ntishyura na Visa cyangwa Mastercard. Ishyura na MTN MoMo cyangwa Airtel Money mu browser kuri "
-                : "This app does not take Visa or Mastercard. Pay with MTN MoMo or Airtel Money in the browser at "}
-              <span className="font-semibold text-foreground">{host}</span>
-              {rw
-                ? ". Nyuma yo kwishyura, kanda hepfo urebe niba konti yafunguwe."
-                : ". After you pay, tap below to see if the shop is unlocked."}
+                ? "Ongera ifatabuguzi kugira ngo ukomeze kwandika ibicuruzwa n'ububiko."
+                : "Renew the plan to keep recording sales and stock."}
             </p>
-          </div>
+          ) : (
+            <p className="text-sm leading-relaxed text-foreground">
+              {rw
+                ? "Iyo ifatabuguzi ry'iri duka ryongerewe, iduka rihita rifunguka kuri iyi telefone. Kanda \"Reba uko bihagaze\" kugira ngo bivugururwe ubu."
+                : "When this shop's plan is renewed, the shop unlocks on this phone. Tap Check status to update it now."}
+            </p>
+          )}
         </div>
 
         {/* Modal Actions */}
@@ -119,17 +119,23 @@ export function AccountStatusModal({
             <RefreshCw
               className={`w-3.5 h-3.5 ${isRefreshing ? "animate-spin" : ""}`}
             />
-            {isRefreshing ? (rw ? "Tegereza…" : "Checking…") : rw ? "Reba niba byishyuwe" : "Check if paid"}
+            {isRefreshing ? (rw ? "Tegereza…" : "Checking…") : rw ? "Reba uko bihagaze" : "Check status"}
           </Button>
 
-          <Button
-            type="button"
-            size="sm"
-            onClick={onClose}
-            className="text-xs min-h-11 px-4 font-semibold"
-          >
-            {rw ? "Funga" : "Done"}
-          </Button>
+          {web ? (
+            <Button asChild size="sm" className="text-xs min-h-11 px-4 font-semibold">
+              <a href="/subscribe">{rw ? "Ongera ifatabuguzi" : "Renew plan"}</a>
+            </Button>
+          ) : (
+            <Button
+              type="button"
+              size="sm"
+              onClick={onClose}
+              className="text-xs min-h-11 px-4 font-semibold"
+            >
+              {rw ? "Funga" : "Done"}
+            </Button>
+          )}
         </div>
       </DialogContent>
     </Dialog>

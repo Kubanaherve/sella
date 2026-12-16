@@ -1,10 +1,12 @@
 import { useState, useEffect, useCallback } from "react";
+import { NATIVE_BACK_EVENT } from "@/lib/nativeBack";
+import { markAcceptedAtSignup } from "@/lib/legalConsent";
+import { SocialSignInButtons } from "@/components/auth/SocialSignInButtons";
 import { Link, useNavigate } from "react-router-dom";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { labels } from "@/lib/kinyarwanda";
 import { notify } from "@/lib/notify";
-import { Phone, Lock, Plus, X, Mail, Copy, CheckCircle2, Store, List, Package, TrendingUp, MessageCircle } from "lucide-react";
+import { Phone, Lock, Plus, X, Mail, Copy, CheckCircle2, Store, MessageCircle, KeyRound, LogIn, UserRound } from "lucide-react";
+import { AuthChoice, AuthStepCard, type AuthStepCardProps } from "@/components/auth/AuthStepCard";
 import { PinDialPad } from "@/components/PinDialPad";
 import { BrandMark } from "@/components/BrandMark";
 import { getSessionProfile, loginLocal, signupLocal, isShopNameAvailableLocal } from "@/db/api";
@@ -27,6 +29,7 @@ import {
 } from "@/lib/rememberedAccounts";
 import { clearAppUnlock, isAppUnlocked, setAppUnlocked } from "@/lib/appUnlock";
 import { LanguagePicker } from "@/components/LanguagePicker";
+import { SellaIntro } from "@/components/auth/SellaIntro";
 import { useAppLanguage } from "@/i18n/useAppLanguage";
 import {
   findShopByCode,
@@ -37,13 +40,15 @@ import {
 } from "@/lib/staff";
 import { setCashierModeActive } from "@/lib/cashierMode";
 import { planCashierSession } from "@/lib/cashierSession";
-import { UserCheck, Users } from "lucide-react";
+import { Users } from "lucide-react";
 
 const PIN_LENGTH = 4;
 
 type Step =
   | "home"
   | "register"
+  | "register_you"
+  | "register_pin"
   | "email_otp"
   | "confirm"
   | "phone_login"
@@ -52,6 +57,18 @@ type Step =
   | "cashier_shop_code"
   | "cashier_set_pin"
   | "cashier_confirm_pin";
+
+/** Which sign-up card holds each box. */
+const FIELD_CARD: Record<string, Step> = {
+  "auth-field-4": "register",
+  "auth-field-5": "register",
+  "auth-field-6": "register_you",
+  "auth-field-7": "register_you",
+  "auth-field-8": "register_you",
+  "auth-field-9": "register_pin",
+  "auth-field-10": "register_pin",
+  "auth-terms": "register_pin",
+};
 
 interface ConfirmData {
   businessName: string;
@@ -84,6 +101,12 @@ const AuthPage = () => {
   const cloud = mode === "cloud" || (isCloudMode() && hasSupabaseConfig());
 
   const [step, setStep] = useState<Step>("home");
+  // New people (no shop saved on this device) first see the short Sella intro.
+  const [showIntro, setShowIntro] = useState(() => loadRememberedAccounts().length === 0);
+  const [termsTicked, setTermsTicked] = useState(false);
+  // How the PIN card was reached, so Back returns to the right card.
+  const [pinVia, setPinVia] = useState<"direct" | "picker" | "phone">("direct");
+  const [shake, setShake] = useState(0);
   const [phoneLocal, setPhoneLocal] = useState("");
   const [businessName, setBusinessName] = useState("");
   const [businessCategory, setBusinessCategory] = useState("general_merchandise");
@@ -119,6 +142,7 @@ const AuthPage = () => {
     const preferred = getPreferredAccount(accounts);
     if (preferred) {
       setSelectedAccount(preferred);
+      setPinVia("direct");
       setStep("pin");
       return;
     }
@@ -187,6 +211,51 @@ const AuthPage = () => {
       }
     })();
   }, [navigate, refreshProfile, cloud, goToRememberedPin]);
+
+  /** The card Back leads to from each card. */
+  const backTarget = (from: Step): Step | null => {
+    switch (from) {
+      case "home":
+      case "confirm":
+        return null;
+      case "pin":
+        if (pinVia === "phone") return "phone_login";
+        if (pinVia === "picker" || rememberedAccounts.length > 1) return "picker";
+        return "home";
+      case "phone_login":
+        return rememberedAccounts.length ? "picker" : "home";
+      case "register_you":
+        return "register";
+      case "register_pin":
+        return "register_you";
+      case "email_otp":
+        return "register_pin";
+      case "cashier_set_pin":
+        return "cashier_shop_code";
+      case "cashier_confirm_pin":
+        return "cashier_set_pin";
+      default:
+        return "home";
+    }
+  };
+  const goBack = () => {
+    const to = backTarget(step);
+    if (!to) return;
+    setPinError(null);
+    if (step === "pin") setSelectedAccount(null);
+    setStep(to);
+  };
+
+  // Android back: step back inside sign-in instead of leaving the app.
+  useEffect(() => {
+    const onBack = (e: Event) => {
+      if (step === "home") return;
+      e.preventDefault();
+      goBack();
+    };
+    window.addEventListener(NATIVE_BACK_EVENT, onBack);
+    return () => window.removeEventListener(NATIVE_BACK_EVENT, onBack);
+  });
 
   const persistAccount = (account: RememberedAccount) => {
     const updated = saveRememberedAccount(account);
@@ -281,40 +350,85 @@ const AuthPage = () => {
     );
   };
 
-  const registerShop = async () => {
+  /** Point at the box that needs fixing: message, red outline, cursor in it. */
+  const flagField = (id: string, message: string) => {
+    notify.error(message);
+    setShake((n) => n + 1);
+    const point = () => {
+      const el = document.getElementById(id) as HTMLInputElement | null;
+      if (!el) return;
+      el.setAttribute("aria-invalid", "true");
+      el.focus();
+      el.scrollIntoView({ block: "center", behavior: "smooth" });
+      const clear = () => el.removeAttribute("aria-invalid");
+      el.addEventListener("input", clear, { once: true });
+      el.addEventListener("change", clear, { once: true });
+    };
+    // The box may sit on an earlier card of the sign-up: go there first.
+    const card = FIELD_CARD[id];
+    if (card && card !== step) {
+      setStep(card);
+      window.setTimeout(point, 380);
+    } else {
+      point();
+    }
+  };
+
+  /** Sign-up card 1 → 2: the shop's name must be free. */
+  const nextFromShop = async () => {
     if (!businessName.trim()) {
-      notify.error(t("Andika izina ry'ubucuruzi", "Enter shop name"));
-      return;
+      return flagField("auth-field-4", t("Andika izina ry'iduka", "Type the shop name"));
     }
     const availability = await checkShopName(businessName);
     if (availability === "taken") {
-      notify.error(t("Iri zina ryarafashwe — hitamo irindi", "This shop name is taken — choose another"));
-      return;
+      return flagField("auth-field-4", t("Iri zina ryarafashwe. Hitamo irindi.", "This shop name is taken. Choose another."));
     }
     if (availability !== "ok") {
-      notify.error(t("Gerageza izina ry'ubucuruzi nanone", "Please verify the shop name again"));
-      return;
+      return flagField("auth-field-4", t("Ongera ugerageze izina ry'iduka", "Please check the shop name again"));
+    }
+    setStep("register_you");
+  };
+
+  /** Sign-up card 2 → 3. */
+  const nextFromYou = () => {
+    if (!ownerName.trim()) return flagField("auth-field-6", t("Andika izina ryawe", "Type your name"));
+    if (!e164 || e164.length < 12) return flagField("auth-field-8", t("Andika numero neza", "Type a valid phone number"));
+    if (email.trim() && !isValidEmail(email)) {
+      return flagField("auth-field-7", t("Andika email neza (cyangwa uyireke)", "Type a valid email (or leave it empty)"));
+    }
+    setStep("register_pin");
+  };
+
+  const registerShop = async () => {
+    if (!businessName.trim()) {
+      return flagField("auth-field-4", t("Andika izina ry'ubucuruzi", "Enter shop name"));
+    }
+    const availability = await checkShopName(businessName);
+    if (availability === "taken") {
+      return flagField("auth-field-4", t("Iri zina ryarafashwe — hitamo irindi", "This shop name is taken — choose another"));
+    }
+    if (availability !== "ok") {
+      return flagField("auth-field-4", t("Gerageza izina ry'ubucuruzi nanone", "Please verify the shop name again"));
     }
     if (!ownerName.trim()) {
-      notify.error(t("Andika izina ryawe", "Enter your name"));
-      return;
+      return flagField("auth-field-6", t("Andika izina ryawe", "Enter your name"));
     }
     if (email.trim() && !isValidEmail(email)) {
-      notify.error(t("Andika email neza (cyangwa uyireke)", "Enter a valid email (or leave it empty)"));
-      return;
+      return flagField("auth-field-7", t("Andika email neza (cyangwa uyireke)", "Enter a valid email (or leave it empty)"));
     }
     if (!e164 || e164.length < 12) {
-      notify.error(t("Andika numero neza", "Enter a valid phone"));
-      return;
+      return flagField("auth-field-8", t("Andika numero neza", "Enter a valid phone"));
     }
     if (!/^\d{4}$/.test(pin)) {
-      notify.error(t("PIN igomba kuba imibare 4", "PIN must be 4 digits"));
-      return;
+      return flagField("auth-field-9", t("PIN igomba kuba imibare 4", "PIN must be 4 digits"));
     }
     if (pin !== confirmPin) {
-      notify.error(t("PIN ntihura", "PINs do not match"));
-      return;
+      return flagField("auth-field-10", t("PIN ntihura", "PINs do not match"));
     }
+    if (!termsTicked) {
+      return flagField("auth-terms", t("Banza wemere Amabwiriza na Politiki y'ibanga", "Please tick the box to agree to the Terms and Privacy Policy"));
+    }
+    markAcceptedAtSignup();
 
     setIsLoading(true);
     try {
@@ -441,7 +555,7 @@ const AuthPage = () => {
         emailSent: Boolean(data.welcome_email_sent),
       });
       setStep("confirm");
-      notify.success(t("Shop yaremwe!", "Shop created!"));
+      notify.success(t("Iduka ryawe ryanditswe!", "Shop created!"));
     } catch (e) {
       notify.fromError(e, t("Kwiyandikisha ntibyakunze", "Registration failed"));
     } finally {
@@ -613,7 +727,7 @@ const AuthPage = () => {
     return (
       <div className="min-h-screen flex flex-col items-center justify-center gap-4 bg-[#FAFAFA] text-[#0F172A]">
         <div
-          className="h-10 w-10 rounded-full border-2 border-[#1A6FFF]/25 border-t-[#1A6FFF] animate-spin"
+          className="h-10 w-10 rounded-full border-2 border-brand/25 border-t-brand animate-spin"
           aria-hidden
         />
         <p className="text-sm font-medium text-[#64748B]">
@@ -623,8 +737,8 @@ const AuthPage = () => {
     );
   }
 
-  const submitCashierShopCode = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const submitCashierShopCode = async (e?: React.FormEvent) => {
+    e?.preventDefault();
     if (!cashierShopCode.trim()) {
       notify.error(t("Andika Shop Code y'iduka", "Enter the store Shop Code"));
       return;
@@ -734,778 +848,676 @@ const AuthPage = () => {
     }
   };
 
-  if (step === "confirm" && confirmData) {
-    return (
-      <div className="min-h-screen sella-hero-bg flex flex-col items-center justify-center p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-[max(1.5rem,calc(var(--sella-safe-top-floor)+0.75rem),env(safe-area-inset-top))]">
-        <BrandMark variant="icon" size="lg" float />
-        <div className="mt-4 w-12 h-12 rounded-full bg-emerald-400/20 flex items-center justify-center">
-          <CheckCircle2 className="text-emerald-300" size={28} />
-        </div>
-        <h1 className="text-[#0B3FCC] text-xl font-bold mt-3 text-center">
-          {t("Murakoze gukoresha Sella!", "Thank you for using Sella!")}
-        </h1>
-        <p className="text-slate-600 text-sm mt-1 text-center">
-          {t("Shop yawe iretse — urabona amakuru aha:", "Your shop is ready — here are your details:")}
-        </p>
+  // ── Screens: one glass card; its steps slide through it ──────────────────
+  const regTotal = cloud ? 4 : 3;
+  const RANK: Record<Step, number> = {
+    home: 0,
+    picker: 1,
+    phone_login: 1,
+    register: 1,
+    cashier_shop_code: 1,
+    pin: 2,
+    register_you: 2,
+    cashier_set_pin: 2,
+    register_pin: 3,
+    cashier_confirm_pin: 3,
+    email_otp: 4,
+    confirm: 5,
+  };
+  const viewStep: Step =
+    (step === "pin" && !selectedAccount) ||
+    (step === "confirm" && !confirmData) ||
+    ((step === "cashier_set_pin" || step === "cashier_confirm_pin") && !verifiedShop) ||
+    (step === "picker" && rememberedAccounts.length === 0)
+      ? "home"
+      : step;
 
-        <div className="w-full max-w-sm glass-card mt-6 space-y-3 text-sm">
-          <div>
-            <p className="text-[11px] text-muted-foreground uppercase tracking-wide">Shop</p>
-            <p className="font-semibold">{confirmData.businessName}</p>
-          </div>
-          {visibleEmail(confirmData.email) && (
+  const phoneRow = (id: string, placeholder: string) => (
+    <div className="flex gap-2">
+      <span className="sf-input flex w-auto shrink-0 items-center px-3 text-[15px] font-semibold text-slate-500" aria-hidden="true">
+        +250
+      </span>
+      <input
+        id={id}
+        type="tel"
+        inputMode="tel"
+        autoComplete="tel-national"
+        value={phoneLocal}
+        onChange={(e) => setPhoneLocal(e.target.value.replace(/[^\d]/g, "").slice(0, 10))}
+        placeholder={placeholder}
+        className="sf-input"
+      />
+    </div>
+  );
+
+  const avatar = (name: string) => (
+    <span className="text-[17px] font-bold text-blue-700 dark:text-blue-300">{name.charAt(0).toUpperCase()}</span>
+  );
+
+  let card: Omit<AuthStepCardProps, "stepKey" | "rank" | "shake">;
+  switch (viewStep) {
+    case "register":
+      card = {
+        progress: { index: 0, total: regTotal },
+        onBack: goBack,
+        icon: <Store size={20} />,
+        title: t("Iduka ryawe", "Your shop"),
+        hint: t("Iri zina rizagaragara kuri resi zawe.", "This name appears on your receipts."),
+        primary: { label: t("Komeza", "Next"), onClick: () => void nextFromShop(), busy: nameStatus === "checking" },
+        children: (
+          <div className="space-y-3.5">
             <div>
-              <p className="text-[11px] text-muted-foreground uppercase tracking-wide">Email</p>
-              <p className="font-semibold break-all">{visibleEmail(confirmData.email)}</p>
+              <label htmlFor="auth-field-4" className="ac-label">{t("Izina ry'iduka", "Shop name")}</label>
+              <input
+                id="auth-field-4"
+                value={businessName}
+                onChange={(e) => {
+                  setBusinessName(e.target.value);
+                  setNameStatus("idle");
+                }}
+                onBlur={() => businessName.trim().length >= 2 && void checkShopName(businessName)}
+                placeholder={t("urugero: Kigali Mini Market", "e.g. Kigali Mini Market")}
+                autoComplete="organization"
+                className="sf-input"
+              />
+              <p className="mt-1.5 min-h-[16px] text-[12px]" aria-live="polite">
+                {nameStatus === "checking" ? <span className="text-slate-400">{t("Turareba…", "Checking…")}</span> : null}
+                {nameStatus === "ok" ? <span className="text-emerald-600">✓ {t("Iri zina rirahari", "This name is free")}</span> : null}
+                {nameStatus === "taken" ? (
+                  <span className="text-rose-600">{t("Iri zina ryarafashwe. Hitamo irindi.", "This name is taken. Choose another.")}</span>
+                ) : null}
+              </p>
             </div>
-          )}
-          <div>
-            <p className="text-[11px] text-muted-foreground uppercase tracking-wide">
-              {t("Telefone", "Phone")}
-            </p>
-            <p className="font-semibold">{confirmData.phone}</p>
+            <div>
+              <label htmlFor="auth-field-5" className="ac-label">{t("Ubwoko bw'ubucuruzi", "Type of business")}</label>
+              <select
+                id="auth-field-5"
+                value={businessCategory}
+                onChange={(e) => setBusinessCategory(e.target.value)}
+                className="sf-input appearance-none bg-[length:16px] bg-[right_14px_center] bg-no-repeat pr-10"
+                style={{ backgroundImage: "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2.5'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E\")" }}
+              >
+                {BUSINESS_CATEGORIES.map((category) => (
+                  <option key={category.id} value={category.id}>
+                    {lang === "rw" ? category.rw : category.en}
+                  </option>
+                ))}
+              </select>
+            </div>
           </div>
-          <div className="rounded-xl bg-primary/10 border border-primary/20 p-3 text-center">
-            <p className="text-[11px] text-muted-foreground uppercase tracking-wide mb-1">
-              Shop code
-            </p>
-            <p className="text-2xl font-bold tracking-widest text-primary">{confirmData.shopCode}</p>
-            <button
-              type="button"
-              className="mt-2 text-xs text-primary inline-flex items-center gap-1"
-              onClick={async () => {
-                await navigator.clipboard.writeText(confirmData.shopCode);
-                notify.success(t("Byakopowe", "Copied"));
-              }}
+        ),
+      };
+      break;
+
+    case "register_you":
+      card = {
+        progress: { index: 1, total: regTotal },
+        onBack: goBack,
+        icon: <UserRound size={20} />,
+        title: t("Ibyawe", "About you"),
+        hint: t("Uzajya winjira ukoresheje iyi numero.", "You will sign in with this phone number."),
+        primary: { label: t("Komeza", "Next"), onClick: nextFromYou },
+        children: (
+          <div className="space-y-3.5">
+            <div>
+              <label htmlFor="auth-field-6" className="ac-label">{t("Izina ryawe", "Your name")}</label>
+              <input
+                id="auth-field-6"
+                value={ownerName}
+                onChange={(e) => setOwnerName(e.target.value)}
+                placeholder={t("urugero: Uwase Marie", "e.g. Uwase Marie")}
+                autoComplete="name"
+                className="sf-input"
+              />
+            </div>
+            <div>
+              <label htmlFor="auth-field-8" className="ac-label">{t("Telefone", "Phone")}</label>
+              {phoneRow("auth-field-8", "78xxxxxxx")}
+            </div>
+            <div>
+              <label htmlFor="auth-field-7" className="ac-label">
+                {t("Email", "Email")} <span className="font-normal text-slate-400">{t("(si ngombwa)", "(optional)")}</span>
+              </label>
+              <input
+                id="auth-field-7"
+                type="email"
+                inputMode="email"
+                autoCapitalize="none"
+                autoCorrect="off"
+                autoComplete="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="you@email.com"
+                className="sf-input"
+              />
+              <p className="mt-1.5 text-[11.5px] leading-snug text-slate-400">
+                {cloud
+                  ? t("Code izaza kuri WhatsApp. Email ibika shop code yawe gusa.", "Your code comes by WhatsApp. Email only keeps a copy of your shop code.")
+                  : t("Ibika kopi ya shop code yawe.", "Keeps a copy of your shop code.")}
+              </p>
+            </div>
+          </div>
+        ),
+      };
+      break;
+
+    case "register_pin":
+      card = {
+        progress: { index: 2, total: regTotal },
+        onBack: goBack,
+        icon: <Lock size={20} />,
+        title: t("Hitamo PIN", "Choose a PIN"),
+        hint: t("Imibare 4 uzajya ufunguza Sella buri munsi.", "4 digits you will use to open Sella every day."),
+        primary: {
+          label: cloud ? t("Ohereza code", "Send my code") : t("Fungura iduka", "Create my shop"),
+          onClick: () => void registerShop(),
+          busy: isLoading,
+          disabled: nameStatus === "taken",
+        },
+        children: (
+          <div className="space-y-3.5">
+            <div className="grid grid-cols-2 gap-2.5">
+              <div>
+                <label htmlFor="auth-field-9" className="ac-label">PIN</label>
+                <input
+                  id="auth-field-9"
+                  type="password"
+                  inputMode="numeric"
+                  autoComplete="new-password"
+                  value={pin}
+                  onChange={(e) => setPin(e.target.value.replace(/\D/g, "").slice(0, 4))}
+                  placeholder="••••"
+                  className="sf-input sf-big text-center tracking-[0.5em]"
+                />
+              </div>
+              <div>
+                <label htmlFor="auth-field-10" className="ac-label">{t("Yisubiremo", "Repeat it")}</label>
+                <input
+                  id="auth-field-10"
+                  type="password"
+                  inputMode="numeric"
+                  autoComplete="new-password"
+                  value={confirmPin}
+                  onChange={(e) => setConfirmPin(e.target.value.replace(/\D/g, "").slice(0, 4))}
+                  placeholder="••••"
+                  className="sf-input sf-big text-center tracking-[0.5em]"
+                />
+              </div>
+            </div>
+            {pin.length === 4 && confirmPin.length === 4 ? (
+              <p className={`text-[12px] ${pin === confirmPin ? "text-emerald-600" : "text-rose-600"}`} aria-live="polite">
+                {pin === confirmPin ? `✓ ${t("PIN zirahura", "PINs match")}` : t("PIN ntizihura", "PINs do not match")}
+              </p>
+            ) : null}
+            <label
+              htmlFor="auth-terms"
+              className={`flex cursor-pointer items-start gap-3 rounded-2xl border p-3 transition-colors ${
+                termsTicked ? "border-blue-300 bg-blue-50/70 dark:border-blue-500/40 dark:bg-blue-500/10" : "border-slate-200 bg-white/60 dark:border-slate-700 dark:bg-transparent"
+              }`}
             >
-              <Copy size={12} /> {t("Kopora code", "Copy code")}
-            </button>
-          </div>
-          <p className="text-[11px] text-muted-foreground text-center">
-            {confirmData.emailSent
-              ? t(
-                  "Twakoherereje aya makuru kuri email yawe.",
-                  "We sent these details to your email."
-                )
-              : t(
-                  "Andika cyangwa ufotore shop code yawe — abacuruzi bawe bayikenera kwinjira.",
-                  "Write down or screenshot your shop code — your cashiers need it to sign in."
-                )}
-          </p>
-        </div>
-
-        <p className="text-slate-500 text-xs mt-4 text-center max-w-xs">
-          {t(
-            "Ubundi ubwo uzinjira: PIN ya imibare 4 gusa — nta numero buri munsi.",
-            "Next time: just dial your 4-digit PIN — your shop is remembered."
-          )}
-        </p>
-
-        <Button
-          className="btn-gold w-full max-w-sm mt-6 h-12"
-          onClick={() => {
-            setAppUnlocked(true);
-            navigate("/dashboard");
-          }}
-        >
-          {t("Tangira gukoresha", "Start using Sella")}
-        </Button>
-      </div>
-    );
-  }
-
-  if (step === "cashier_shop_code") {
-    return (
-      <div className="min-h-screen sella-hero-bg flex flex-col items-center justify-center p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-[max(1.5rem,calc(var(--sella-safe-top-floor)+0.75rem),env(safe-area-inset-top))]">
-        <BrandMark variant="icon" size="lg" float />
-        <h1 className="text-[#0B3FCC] text-xl font-bold mt-3 text-center">
-          {t("Injira nk'Umukozi mu Iduka", "Join Store as Cashier")}
-        </h1>
-        <p className="text-slate-600 text-xs mt-1 text-center max-w-xs">
-          {t(
-            "Andika Shop Code nyiri iduka yaguhaye hamwe na nimero yawe",
-            "Enter the Shop Code provided by your store owner and your phone"
-          )}
-        </p>
-
-        <form onSubmit={submitCashierShopCode} className="w-full max-w-sm glass-card mt-6 space-y-3.5">
-          <div>
-            <label htmlFor="auth-field-1" className="text-xs font-semibold text-muted-foreground mb-1 block">
-              <Store size={12} className="inline mr-1" />
-              {t("Shop Code y'iduka *", "Store Shop Code *")}
+              <input
+                id="auth-terms"
+                type="checkbox"
+                checked={termsTicked}
+                onChange={(e) => {
+                  setTermsTicked(e.target.checked);
+                  e.currentTarget.removeAttribute("aria-invalid");
+                }}
+                className="mt-0.5 h-5 w-5 shrink-0 accent-blue-600"
+              />
+              <span className="text-[12.5px] leading-snug text-slate-600 dark:text-slate-300">
+                {t("Nemera ", "I agree to the ")}
+                <Link to="/terms" className="font-medium text-blue-600 underline">{t("Amabwiriza", "Terms of Use")}</Link>
+                {t(" na ", " and ")}
+                <Link to="/privacy" className="font-medium text-blue-600 underline">{t("Politiki y'ibanga", "Privacy Policy")}</Link>
+                {t(" bya Sella.", " of Sella.")}
+              </span>
             </label>
-            <Input id="auth-field-1"
-              required
-              value={cashierShopCode}
-              onChange={(e) => setCashierShopCode(e.target.value.toUpperCase())}
-              placeholder="urugero: SEL-8421"
-              className="input-glow h-11 text-center font-mono font-bold tracking-widest text-base uppercase"
-            />
-            <p className="text-[11px] text-muted-foreground mt-0.5 text-center">
-              {t("Iyi code uyihabwa na nyir'ubucuruzi", "Get this code from your store owner")}
-            </p>
           </div>
+        ),
+      };
+      break;
 
-          <div>
-            <label htmlFor="auth-field-2" className="text-xs font-semibold text-muted-foreground mb-1 block">
-              <Phone size={12} className="inline mr-1" />
-              {t("Telefone yawe *", "Your Phone Number *")}
-            </label>
-            <Input id="auth-field-2"
-              required
-              type="tel"
-              value={cashierPhone}
-              onChange={(e) => setCashierPhone(e.target.value)}
-              placeholder="0788..."
-              className="input-glow h-11"
+    case "email_otp":
+      card = {
+        progress: { index: 3, total: 4 },
+        onBack: goBack,
+        icon: otpChannel === "whatsapp" ? <MessageCircle size={20} /> : <Mail size={20} />,
+        title: otpChannel === "whatsapp" ? t("Emeza numero yawe", "Confirm your phone") : t("Emeza email yawe", "Confirm your email"),
+        hint: !emailOtpSent
+          ? t("Andika code y'imibare 6.", "Enter the 6-digit code.")
+          : otpChannel === "whatsapp"
+            ? t(`Twohereje code kuri WhatsApp ya ${e164}.`, `We sent a code to WhatsApp on ${e164}.`)
+            : t(`Twohereje code kuri ${normalizeEmail(email)}.`, `We sent a code to ${normalizeEmail(email)}.`),
+        primary: {
+          label: t("Emeza ufungure iduka", "Confirm and create shop"),
+          onClick: () => void completeCloudRegister(),
+          busy: isLoading,
+          disabled: emailOtp.length < 6,
+          tone: "green",
+        },
+        children: (
+          <div className="space-y-3">
+            <label htmlFor="auth-otp" className="sr-only">{t("Code y'imibare 6", "6-digit code")}</label>
+            <input
+              id="auth-otp"
+              value={emailOtp}
+              onChange={(e) => setEmailOtp(e.target.value.replace(/\D/g, "").slice(0, 6))}
+              placeholder="••••••"
+              className="sf-input sf-big h-14 text-center font-mono text-2xl tracking-[0.45em]"
+              inputMode="numeric"
+              autoComplete="one-time-code"
+              data-autofocus
             />
-          </div>
-
-          <div>
-            <label htmlFor="auth-field-3" className="text-xs font-semibold text-muted-foreground mb-1 block">
-              <Users size={12} className="inline mr-1" />
-              {t("Izina ryawe (Umukozi) *", "Your Name (Cashier) *")}
-            </label>
-            <Input id="auth-field-3"
-              required
-              value={cashierName}
-              onChange={(e) => setCashierName(e.target.value)}
-              placeholder="urugero: Aline"
-              className="input-glow h-11"
-            />
-          </div>
-
-          <Button
-            type="submit"
-            className="w-full btn-gold h-12 text-base font-semibold"
-            disabled={isLoading}
-          >
-            {isLoading ? "Tegereza…" : t("Komeza (Submit Shop Code)", "Continue (Submit Shop Code)")}
-          </Button>
-        </form>
-
-        <button
-          type="button"
-          className="mt-6 text-slate-500 text-sm"
-          onClick={() => setStep("home")}
-        >
-          ← {t("Subira", "Back")}
-        </button>
-      </div>
-    );
-  }
-
-  if (step === "cashier_set_pin" && verifiedShop) {
-    return (
-      <div className="min-h-screen sella-hero-bg flex flex-col items-center justify-center p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-[max(1.5rem,calc(var(--sella-safe-top-floor)+0.75rem),env(safe-area-inset-top))]">
-        <BrandMark variant="icon" size="xl" float />
-        <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/25 text-emerald-800 dark:text-emerald-300 text-xs font-bold mt-3">
-          <Store size={13} />
-          <span>{verifiedShop.businessName} ({verifiedShop.shopCode})</span>
-        </div>
-        <p className="text-[#0B3FCC] text-base font-semibold mt-2">
-          {t(`Murakaza neza, ${cashierName}`, `Welcome, ${cashierName}`)}
-        </p>
-        <p className="text-slate-500 text-xs mt-1 text-center max-w-xs">
-          {t("Shyiraho PIN yawe nshya y'akazi (imibare 4)", "Set your personal 4-digit work PIN")}
-        </p>
-        <div className="mt-6 w-full max-w-sm flex justify-center">
-          <PinDialPad
-            onComplete={onCashierSetPin}
-            isLoading={isLoading}
-            displayName={cashierName}
-            pinLength={PIN_LENGTH}
-            resetToken={pinResetToken}
-            errorMessage={pinError}
-          />
-        </div>
-        <button
-          type="button"
-          className="mt-6 text-slate-500 text-sm"
-          onClick={() => setStep("cashier_shop_code")}
-        >
-          ← {t("Hindura amakuru", "Change details")}
-        </button>
-      </div>
-    );
-  }
-
-  if (step === "cashier_confirm_pin" && verifiedShop) {
-    return (
-      <div className="min-h-screen sella-hero-bg flex flex-col items-center justify-center p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-[max(1.5rem,calc(var(--sella-safe-top-floor)+0.75rem),env(safe-area-inset-top))]">
-        <BrandMark variant="icon" size="xl" float />
-        <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/25 text-emerald-800 dark:text-emerald-300 text-xs font-bold mt-3">
-          <Store size={13} />
-          <span>{verifiedShop.businessName}</span>
-        </div>
-        <p className="text-[#0B3FCC] text-base font-bold mt-2">
-          {t("Emeza PIN yawe y'akazi", "Confirm your work PIN")}
-        </p>
-        <p className="text-slate-500 text-xs mt-1 text-center max-w-xs">
-          {t("Ongera wandike ya PIN yawe (imibare 4) kugira ngo wemeze", "Re-enter your 4-digit PIN to confirm")}
-        </p>
-        <div className="mt-6 w-full max-w-sm flex justify-center">
-          <PinDialPad
-            onComplete={onCashierConfirmPin}
-            isLoading={isLoading}
-            displayName={cashierName}
-            pinLength={PIN_LENGTH}
-            resetToken={pinResetToken}
-            errorMessage={pinError}
-          />
-        </div>
-        <button
-          type="button"
-          className="mt-6 text-slate-500 text-sm"
-          onClick={() => {
-            setPinError(null);
-            setStep("cashier_set_pin");
-          }}
-        >
-          ← {t("Ongera ushyireho PIN", "Back to set PIN")}
-        </button>
-      </div>
-    );
-  }
-
-  if (step === "pin" && selectedAccount) {
-    return (
-      <div className="min-h-screen sella-hero-bg flex flex-col items-center justify-center p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-[max(1.5rem,calc(var(--sella-safe-top-floor)+0.75rem),env(safe-area-inset-top))]">
-        <BrandMark variant="icon" size="xl" float />
-        {selectedAccount.shopName && (
-          <p className="text-[#0B3FCC] text-lg font-semibold mt-4 tracking-tight">
-            {selectedAccount.shopName}
-          </p>
-        )}
-        {selectedAccount.shopCode && (
-          <p className="text-slate-400 text-[11px] tracking-[0.2em] mt-0.5">
-            {selectedAccount.shopCode}
-          </p>
-        )}
-        {selectedAccount.isStaff && (
-          <span className="inline-flex items-center gap-1 text-[11px] bg-primary/10 border border-primary/20 text-primary px-2.5 py-0.5 rounded-full font-bold mt-1.5">
-            <Users size={12} />
-            Umukozi (Cashier)
-          </span>
-        )}
-        <div className="mt-8 w-full max-w-sm flex justify-center">
-          <PinDialPad
-            onComplete={loginWithPin}
-            isLoading={isLoading || pinRetryAfter > 0}
-            displayName={selectedAccount.displayName}
-            pinLength={PIN_LENGTH}
-            resetToken={pinResetToken}
-            errorMessage={
-              pinRetryAfter > 0
-                ? t(
-                    `Tegereza ${Math.ceil(pinRetryAfter / 60)} min (${pinRetryAfter}s)`,
-                    `Wait ${Math.ceil(pinRetryAfter / 60)} min (${pinRetryAfter}s)`
-                  )
-                : pinError
-            }
-          />
-        </div>
-        <div className="mt-8 flex flex-col items-center gap-2">
-          <Link to="/forgot-password" className="text-slate-400 text-xs underline">
-            {t("Wibagiwe PIN?", "Forgot PIN?")}
-          </Link>
-          {rememberedAccounts.length > 1 && (
-            <button
-              type="button"
-              className="text-slate-500 text-sm"
-              onClick={() => {
-                setSelectedAccount(null);
-                setPinError(null);
-                setStep("picker");
-              }}
-            >
-              {t("Hindura shop", "Switch shop")}
-            </button>
-          )}
-          <button
-            type="button"
-            className="text-slate-400 text-xs"
-            onClick={() => {
-              setSelectedAccount(null);
-              setPinError(null);
-              setStep("home");
-            }}
-          >
-            {t("Konti nshya / andi numero", "New shop / other phone")}
-          </button>
-        </div>
-      </div>
-    );
-  }
-
-  if (step === "phone_login") {
-    return (
-      <div className="min-h-screen sella-hero-bg flex flex-col items-center justify-center p-6 pb-[max(1.5rem,env(safe-area-inset-bottom),var(--sella-safe-bottom-floor))] pt-[max(1.5rem,calc(var(--sella-safe-top-floor)+0.75rem),env(safe-area-inset-top))]">
-        <BrandMark variant="icon" size="lg" float />
-        <h1 className="text-[#0B3FCC] text-lg font-bold mt-4">
-          {t("Injira na telefone + PIN", "Sign in with phone + PIN")}
-        </h1>
-        <div className="w-full max-w-sm glass-card mt-6 space-y-3">
-          <div className="flex gap-2">
-            <div className="h-11 px-3 rounded-md bg-muted flex items-center text-sm font-medium">+250</div>
-            <Input
-              value={phoneLocal}
-              onChange={(e) => setPhoneLocal(e.target.value.replace(/[^\d]/g, "").slice(0, 10))}
-              placeholder="78xxxxxxx"
-              className="input-glow h-11"
-              inputMode="tel"
-            />
-          </div>
-          <Button
-            className="w-full btn-gold h-11"
-            disabled={!phoneLocal || isLoading}
-            onClick={() => {
-              if (!e164) return notify.error(t("Numero ntiyemewe", "Invalid phone"));
-              setSelectedAccount(accountForPhoneLogin(e164));
-              setPinError(null);
-              setStep("pin");
-            }}
-          >
-            {t("Komeza kuri PIN", "Continue to PIN")}
-          </Button>
-        </div>
-        <button type="button" className="mt-6 text-slate-500 text-sm" onClick={() => setStep("home")}>
-          ← {t("Subira", "Back")}
-        </button>
-      </div>
-    );
-  }
-
-  if (step === "picker" && rememberedAccounts.length > 0) {
-    return (
-      <div className="min-h-screen sella-hero-bg flex flex-col items-center justify-center p-6 pb-[max(1.5rem,env(safe-area-inset-bottom),var(--sella-safe-bottom-floor))] pt-[max(1.5rem,calc(var(--sella-safe-top-floor)+0.75rem),env(safe-area-inset-top))]">
-        <BrandMark variant="icon" size="xl" float />
-        <p className="text-slate-600 text-sm mt-4 mb-2">
-          {t("Hitamo shop yawe — injiza PIN ya 4", "Choose your shop — enter 4-digit PIN")}
-        </p>
-        <div className="w-full max-w-sm space-y-3 mt-4">
-          {rememberedAccounts.map((account) => (
-            <div key={account.phone} className="relative group">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-[12.5px]">
               <button
                 type="button"
+                className="font-semibold text-blue-600 disabled:text-slate-400"
+                disabled={isLoading || emailOtpCooldown > 0}
+                onClick={() => {
+                  setIsLoading(true);
+                  void sendSignupCode(otpChannel)
+                    .catch((e) => notify.fromError(e, t("Kohereza code byanze", "Could not send code")))
+                    .finally(() => setIsLoading(false));
+                }}
+              >
+                {emailOtpCooldown > 0 ? t(`Ongera wohereze (${emailOtpCooldown}s)`, `Resend in ${emailOtpCooldown}s`) : t("Ongera wohereze code", "Resend code")}
+              </button>
+              {otpChannel === "whatsapp" && normalizeEmail(email) ? (
+                <button
+                  type="button"
+                  className="inline-flex items-center gap-1 font-medium text-slate-500"
+                  disabled={isLoading}
+                  onClick={() => {
+                    setIsLoading(true);
+                    void sendSignupCode("email")
+                      .catch((e) => notify.fromError(e, t("Kohereza code byanze", "Could not send code")))
+                      .finally(() => setIsLoading(false));
+                  }}
+                >
+                  <Mail size={13} /> {t("Yohereze kuri email", "Send to my email")}
+                </button>
+              ) : null}
+            </div>
+            <p className="text-[11.5px] leading-snug text-slate-400">
+              {otpChannel === "whatsapp"
+                ? t("Reba ubutumwa bwa Sella kuri WhatsApp. Code imara iminota 15.", "Look for the Sella message on WhatsApp. Codes last 15 minutes.")
+                : t("Reba no muri Spam. Code imara iminota 15.", "Check Spam too. Codes last 15 minutes.")}
+            </p>
+          </div>
+        ),
+      };
+      break;
+
+    case "confirm": {
+      const cd = confirmData!;
+      card = {
+        icon: <CheckCircle2 size={21} className="text-emerald-600" />,
+        title: t("Iduka ryawe ryiteguye!", "Your shop is ready!"),
+        hint: t("Aya ni amakuru y'iduka ryawe.", "Here are your shop's details."),
+        primary: {
+          label: t("Tangira gukoresha Sella", "Start using Sella"),
+          tone: "green",
+          onClick: () => {
+            setAppUnlocked(true);
+            navigate("/dashboard");
+          },
+        },
+        children: (
+          <div className="space-y-3">
+            <dl className="divide-y divide-slate-100 rounded-2xl border border-slate-100 bg-white/70 px-4 text-[13.5px] dark:divide-slate-800 dark:border-slate-800 dark:bg-slate-900/40">
+              <div className="flex justify-between gap-3 py-2.5">
+                <dt className="text-slate-500">{t("Iduka", "Shop")}</dt>
+                <dd className="truncate font-semibold">{cd.businessName}</dd>
+              </div>
+              <div className="flex justify-between gap-3 py-2.5">
+                <dt className="text-slate-500">{t("Telefone", "Phone")}</dt>
+                <dd className="font-semibold tabular-nums">{cd.phone}</dd>
+              </div>
+              {visibleEmail(cd.email) ? (
+                <div className="flex justify-between gap-3 py-2.5">
+                  <dt className="text-slate-500">Email</dt>
+                  <dd className="truncate font-semibold">{visibleEmail(cd.email)}</dd>
+                </div>
+              ) : null}
+            </dl>
+            <div className="rounded-2xl border border-blue-100 bg-blue-50/80 p-3.5 text-center dark:border-blue-500/25 dark:bg-blue-500/10">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-blue-700/70 dark:text-blue-300/70">Shop code</p>
+              <p className="mt-1 font-mono text-[26px] font-bold tracking-[0.16em] text-blue-700 dark:text-blue-300">{cd.shopCode}</p>
+              <button
+                type="button"
+                className="mt-1 inline-flex items-center gap-1 text-[12.5px] font-semibold text-blue-600"
+                onClick={async () => {
+                  try {
+                    await navigator.clipboard.writeText(cd.shopCode);
+                    notify.success(t("Shop code yakoporowe", "Shop code copied"));
+                  } catch {
+                    notify.info(t("Yandike ku rupapuro", "Write it down instead"));
+                  }
+                }}
+              >
+                <Copy size={13} /> {t("Kopora", "Copy")}
+              </button>
+            </div>
+            <p className="text-[12px] leading-snug text-slate-500">
+              {cd.emailSent
+                ? t("Twayohereje no kuri email yawe.", "We also sent it to your email.")
+                : t("Yandike cyangwa uyifotore: abakozi bawe bayikenera kugira ngo binjire.", "Write it down or take a screenshot: your cashiers need it to sign in.")}
+            </p>
+          </div>
+        ),
+      };
+      break;
+    }
+
+    case "picker":
+      card = {
+        progress: { index: 0, total: 2 },
+        onBack: goBack,
+        icon: <Store size={20} />,
+        title: t("Hitamo iduka", "Choose your shop"),
+        hint: t("Hanyuma wandike PIN yawe.", "Then enter your PIN."),
+        children: (
+          <div className="space-y-2.5">
+            {rememberedAccounts.map((account) => (
+              <AuthChoice
+                key={account.phone}
+                icon={avatar(account.shopName || account.displayName)}
+                title={
+                  <>
+                    {account.shopName || account.displayName}
+                    {account.isStaff ? (
+                      <span className="ml-1.5 rounded-md bg-blue-50 px-1.5 py-0.5 align-middle text-[10.5px] font-bold text-blue-700">{t("Umukozi", "Cashier")}</span>
+                    ) : null}
+                  </>
+                }
+                hint={account.isStaff ? `${account.displayName} · ${account.phone}` : account.phone}
                 onClick={() => {
                   setSelectedAccount(account);
                   setLastAccountPhone(account.phone);
                   setPinError(null);
+                  setPinVia("picker");
                   setStep("pin");
                 }}
-                className="w-full glass-card p-4 flex items-center gap-4 text-left"
-              >
-                <div className="w-12 h-12 rounded-full bg-[#1D4ED8] flex items-center justify-center text-lg font-bold text-white">
-                  {(account.shopName || account.displayName).charAt(0).toUpperCase()}
-                </div>
-                <div>
-                  <p className="font-semibold flex items-center gap-1.5">
-                    <span>{account.shopName || account.displayName}</span>
-                    {account.isStaff && (
-                      <span className="text-[11px] bg-primary/10 text-primary px-1.5 py-0.5 rounded font-bold">
-                        Cashier
-                      </span>
-                    )}
-                  </p>
-                  <p className="text-xs text-muted-foreground">
-                    {account.isStaff ? `${account.displayName} · ${account.phone}` : account.phone}
-                  </p>
-                  {account.shopCode && (
-                    <p className="text-[11px] text-primary font-medium tracking-wider">
-                      {account.shopCode}
-                    </p>
-                  )}
-                </div>
-              </button>
+                trailing={
+                  <button
+                    type="button"
+                    className="absolute right-2 top-1/2 grid h-8 w-8 -translate-y-1/2 place-items-center rounded-full text-slate-400 transition hover:bg-slate-100 hover:text-slate-600"
+                    aria-label={t(`Kura ${account.shopName || account.displayName} kuri iyi telefone`, `Remove ${account.shopName || account.displayName} from this phone`)}
+                    onClick={() => removeAccount(account.phone)}
+                  >
+                    <X size={15} />
+                  </button>
+                }
+              />
+            ))}
+            <AuthChoice tone="green" icon={<Plus size={19} />} title={t("Andikisha iduka rishya", "Register a new shop")} onClick={() => setStep("register")} />
+            <button type="button" className="w-full pt-1 text-center text-[13px] font-semibold text-blue-600" onClick={() => setStep("phone_login")}>
+              {t("Injira na numero indi", "Sign in with another phone")}
+            </button>
+          </div>
+        ),
+      };
+      break;
+
+    case "phone_login":
+      card = {
+        progress: { index: 0, total: 2 },
+        onBack: goBack,
+        icon: <Phone size={20} />,
+        title: t("Injira", "Sign in"),
+        hint: t("Andika numero wiyandikishijeho.", "Type the phone number you registered with."),
+        primary: {
+          label: t("Komeza", "Next"),
+          disabled: !phoneLocal || isLoading,
+          onClick: () => {
+            if (!e164) {
+              flagField("auth-login-phone", t("Numero ntiyemewe", "This phone number is not valid"));
+              return;
+            }
+            setSelectedAccount(accountForPhoneLogin(e164));
+            setPinError(null);
+            setPinVia("phone");
+            setStep("pin");
+          },
+        },
+        children: (
+          <div>
+            <label htmlFor="auth-login-phone" className="ac-label">{t("Numero ya telefone", "Phone number")}</label>
+            {phoneRow("auth-login-phone", "788 123 456")}
+          </div>
+        ),
+      };
+      break;
+
+    case "pin": {
+      const acct = selectedAccount!;
+      card = {
+        progress: pinVia === "direct" ? undefined : { index: 1, total: 2 },
+        onBack: pinVia === "direct" && rememberedAccounts.length <= 1 ? undefined : goBack,
+        icon: avatar(acct.shopName || acct.displayName),
+        title: acct.shopName || acct.displayName,
+        hint: (
+          <>
+            {acct.shopCode ? <span className="font-mono tracking-[0.12em]">{acct.shopCode}</span> : null}
+            {acct.isStaff ? (
+              <span className="ml-2 inline-flex items-center gap-1 rounded-full bg-blue-50 px-2 py-0.5 text-[11px] font-bold text-blue-700">
+                <Users size={11} /> {t("Umukozi", "Cashier")}
+              </span>
+            ) : null}
+          </>
+        ),
+        children: (
+          <div className="pt-1">
+            <PinDialPad
+              compact
+              onComplete={loginWithPin}
+              isLoading={isLoading || pinRetryAfter > 0}
+              displayName={acct.displayName}
+              pinLength={PIN_LENGTH}
+              resetToken={pinResetToken}
+              errorMessage={
+                pinRetryAfter > 0
+                  ? t(`Tegereza ${Math.ceil(pinRetryAfter / 60)} min (${pinRetryAfter}s)`, `Wait ${Math.ceil(pinRetryAfter / 60)} min (${pinRetryAfter}s)`)
+                  : pinError
+              }
+            />
+            <div className="mt-5 flex items-center justify-between border-t border-slate-100 pt-3.5 text-[12.5px] dark:border-slate-800">
+              <Link to="/forgot-password" className="font-semibold text-blue-600">
+                {t("Wibagiwe PIN?", "Forgot PIN?")}
+              </Link>
               <button
                 type="button"
-                className="absolute top-2 right-2 p-2 text-muted-foreground"
-                onClick={() => removeAccount(account.phone)}
+                className="font-medium text-slate-500"
+                onClick={() => {
+                  setSelectedAccount(null);
+                  setPinError(null);
+                  setStep(rememberedAccounts.length > 1 ? "picker" : "home");
+                }}
               >
-                <X size={16} />
+                {rememberedAccounts.length > 1 ? t("Hindura iduka", "Switch shop") : t("Iduka rindi", "Another shop")}
               </button>
             </div>
-          ))}
-          <button
-            type="button"
-            onClick={() => setStep("register")}
-            className="w-full glass-card p-4 flex items-center gap-4 border-dashed"
-          >
-            <div className="w-12 h-12 rounded-full bg-white/80 border border-[#1A6FFF]/20 flex items-center justify-center">
-              <Plus size={22} className="text-[#0B3FCC]/70" />
+          </div>
+        ),
+      };
+      break;
+    }
+
+    case "cashier_shop_code":
+      card = {
+        progress: { index: 0, total: 3 },
+        onBack: goBack,
+        icon: <Users size={20} />,
+        title: t("Injira nk'umukozi", "Join as a cashier"),
+        hint: t("Saba nyir'iduka Shop Code yaryo.", "Ask the shop owner for the shop code."),
+        primary: { label: t("Komeza", "Next"), onClick: () => void submitCashierShopCode(), busy: isLoading },
+        children: (
+          <div className="space-y-3.5">
+            <div>
+              <label htmlFor="auth-field-1" className="ac-label">Shop code</label>
+              <input
+                id="auth-field-1"
+                value={cashierShopCode}
+                onChange={(e) => setCashierShopCode(e.target.value.toUpperCase())}
+                placeholder="SEL-8421"
+                autoCapitalize="characters"
+                autoComplete="off"
+                className="sf-input text-center font-mono text-[18px] font-bold uppercase tracking-[0.2em]"
+              />
             </div>
-            <p className="font-medium">{t("Andikisha shop nshya", "Register new shop")}</p>
-          </button>
-          <button
-            type="button"
-            className="w-full text-sm text-slate-600 underline"
-            onClick={() => setStep("phone_login")}
-          >
-            {t("Injira na numero yindi", "Sign in with another phone")}
-          </button>
-        </div>
-      </div>
-    );
-  }
-
-  if (step === "email_otp") {
-    return (
-      <div className="min-h-screen sella-hero-bg flex flex-col items-center justify-center p-6">
-        <BrandMark variant="icon" size="lg" float />
-        <h1 className="text-[#0B3FCC] text-lg font-bold mt-3">
-          {otpChannel === "whatsapp"
-            ? t("Emeza numero yawe", "Confirm your phone")
-            : t("Emeza email yawe", "Confirm your email")}
-        </h1>
-        <p className="text-sm text-muted-foreground mt-2 text-center max-w-xs">
-          {!emailOtpSent
-            ? t("Andika code y'imibare 6", "Enter the 6-digit code")
-            : otpChannel === "whatsapp"
-              ? t(
-                  `Twakoherereje code kuri WhatsApp ya ${e164}`,
-                  `We sent a code to WhatsApp on ${e164}`
-                )
-              : t(
-                  `Twakoherereje code kuri ${normalizeEmail(email)}`,
-                  `We sent a code to ${normalizeEmail(email)}`
-                )}
-        </p>
-        <div className="w-full max-w-sm glass-card mt-5 space-y-3">
-          <Input
-            value={emailOtp}
-            onChange={(e) => setEmailOtp(e.target.value.replace(/\D/g, "").slice(0, 6))}
-            placeholder="••••••"
-            className="input-glow h-12 text-center text-xl tracking-widest font-mono"
-            inputMode="numeric"
-            autoComplete="one-time-code"
-            autoFocus
-          />
-          <Button
-            className="w-full btn-gold h-12"
-            disabled={isLoading || emailOtp.length < 6}
-            onClick={() => void completeCloudRegister()}
-          >
-            {isLoading ? "..." : t("Emeza & kora konti", "Confirm & create shop")}
-          </Button>
-          <Button
-            variant="outline"
-            className="w-full"
-            disabled={isLoading || emailOtpCooldown > 0}
-            onClick={() => {
-              setIsLoading(true);
-              void sendSignupCode(otpChannel)
-                .catch((e) => notify.fromError(e, t("Kohereza code byanze", "Could not send code")))
-                .finally(() => setIsLoading(false));
-            }}
-          >
-            {emailOtpCooldown > 0
-              ? t(`Tegereza ${emailOtpCooldown}s`, `Resend in ${emailOtpCooldown}s`)
-              : t("Ongera wohereze code", "Resend code")}
-          </Button>
-          {otpChannel === "whatsapp" && normalizeEmail(email) && (
-            <Button
-              variant="ghost"
-              className="w-full text-sm"
-              disabled={isLoading}
-              onClick={() => {
-                setIsLoading(true);
-                void sendSignupCode("email")
-                  .catch((e) => notify.fromError(e, t("Kohereza code byanze", "Could not send code")))
-                  .finally(() => setIsLoading(false));
-              }}
-            >
-              <Mail size={14} className="mr-1" />
-              {t("Yohereze kuri email aho", "Send it to my email instead")}
-            </Button>
-          )}
-          <p className="text-[11px] text-muted-foreground text-center">
-            {otpChannel === "whatsapp" ? (
-              <>
-                <MessageCircle size={12} className="inline mr-1 text-[#25D366]" />
-                {t(
-                  "Fungura WhatsApp urebe ubutumwa bwa Sella. Kode irangira mu minota 15.",
-                  "Open WhatsApp and look for the Sella message. Codes expire after 15 minutes."
-                )}
-              </>
-            ) : (
-              t(
-                "Reba no muri Spam/Junk. Kode irangira mu minota 15.",
-                "Check Spam/Junk too. Codes expire after 15 minutes."
-              )
-            )}
-          </p>
-        </div>
-        <button
-          type="button"
-          className="mt-6 text-slate-500 text-sm"
-          onClick={() => setStep("register")}
-        >
-          ← {t("Subira", "Back")}
-        </button>
-      </div>
-    );
-  }
-
-  if (step === "register") {
-    return (
-      <div className="min-h-screen sella-hero-bg flex flex-col items-center justify-center p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-[max(1.5rem,calc(var(--sella-safe-top-floor)+0.75rem),env(safe-area-inset-top))]">
-        <div className="absolute right-4 top-[max(1rem,calc(max(var(--sella-safe-top-floor),env(safe-area-inset-top,0px))+0.35rem))]">
-          <LanguagePicker compact />
-        </div>
-
-        <BrandMark variant="icon" size="lg" float />
-        <h1 className="text-[#0B3FCC] text-lg font-bold mt-3">
-          {t("Andikisha shop yawe", "Register your shop")}
-        </h1>
-
-        <div className="w-full max-w-sm glass-card mt-5 space-y-3">
-          <div>
-            <label htmlFor="auth-field-4" className="text-xs text-muted-foreground mb-1 block">
-              <Store size={12} className="inline mr-1" />
-              {t("Izina ry'ubucuruzi *", "Shop name *")}
-            </label>
-            <Input id="auth-field-4"
-              value={businessName}
-              onChange={(e) => {
-                setBusinessName(e.target.value);
-                setNameStatus("idle");
-              }}
-              onBlur={() => checkShopName(businessName)}
-              placeholder="e.g. Kigali Mini Market"
-              className="input-glow h-11"
-            />
-            {nameStatus === "checking" && (
-              <p className="text-[11px] text-muted-foreground mt-1">{t("Turareba...", "Checking...")}</p>
-            )}
-            {nameStatus === "ok" && (
-              <p className="text-[11px] text-emerald-600 mt-1">
-                {t("Izina rirabona — urashobora kukoresha", "Name available")}
-              </p>
-            )}
-            {nameStatus === "taken" && (
-              <p className="text-[11px] text-destructive mt-1">
-                {t("Iri zina ryarafashwe — hitamo irindi", "Name already taken — choose another")}
-              </p>
-            )}
-          </div>
-
-          <div>
-            <label htmlFor="auth-field-5" className="text-xs text-muted-foreground mb-1 block">
-              {t("Ubwoko bw'ubucuruzi", "Business type")}
-            </label>
-            <select id="auth-field-5"
-              value={businessCategory}
-              onChange={(e) => setBusinessCategory(e.target.value)}
-              className="input-glow h-11 w-full rounded-md border border-input bg-background px-3 text-sm"
-            >
-              {BUSINESS_CATEGORIES.map((category) => (
-                <option key={category.id} value={category.id}>
-                  {lang === "rw" ? category.rw : category.en}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div>
-            <label htmlFor="auth-field-6" className="text-xs text-muted-foreground mb-1 block">
-              {t("Izina ryawe *", "Your name *")}
-            </label>
-            <Input id="auth-field-6"
-              value={ownerName}
-              onChange={(e) => setOwnerName(e.target.value)}
-              placeholder={t("urugero: Uwase Marie", "e.g. Uwase Marie")}
-              autoComplete="name"
-              className="input-glow h-11"
-            />
-          </div>
-
-          <div>
-            <label htmlFor="auth-field-7" className="text-xs text-muted-foreground mb-1 block">
-              <Mail size={12} className="inline mr-1" />
-              {t("Email (si ngombwa)", "Email (optional)")}
-            </label>
-            <Input id="auth-field-7"
-              type="email"
-              inputMode="email"
-              autoCapitalize="none"
-              autoCorrect="off"
-              autoComplete="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="you@email.com"
-              className="input-glow h-11"
-            />
-            <p className="text-[11px] text-muted-foreground mt-1">
-              {t(
-                "Code izaza kuri WhatsApp. Email ni iyo kubika shop code gusa.",
-                "Your code comes by WhatsApp. Email is only a backup for your shop code."
-              )}
-            </p>
-          </div>
-
-          <div>
-            <label htmlFor="auth-field-8" className="text-xs text-muted-foreground mb-1 block">
-              <Phone size={12} className="inline mr-1" />
-              {t("Telefone *", "Phone *")}
-            </label>
-            <div className="flex gap-2">
-              <div className="h-11 px-3 rounded-md bg-muted flex items-center text-sm font-medium">+250</div>
-              <Input id="auth-field-8"
-                value={phoneLocal}
-                onChange={(e) => setPhoneLocal(e.target.value.replace(/[^\d]/g, "").slice(0, 10))}
-                placeholder="78xxxxxxx"
-                className="input-glow h-11"
+            <div>
+              <label htmlFor="auth-field-3" className="ac-label">{t("Izina ryawe", "Your name")}</label>
+              <input
+                id="auth-field-3"
+                value={cashierName}
+                onChange={(e) => setCashierName(e.target.value)}
+                placeholder={t("urugero: Aline", "e.g. Aline")}
+                autoComplete="name"
+                className="sf-input"
+              />
+            </div>
+            <div>
+              <label htmlFor="auth-field-2" className="ac-label">{t("Telefone yawe", "Your phone")}</label>
+              <input
+                id="auth-field-2"
+                type="tel"
                 inputMode="tel"
-                autoComplete="tel-national"
+                autoComplete="tel"
+                value={cashierPhone}
+                onChange={(e) => setCashierPhone(e.target.value)}
+                placeholder="0788 123 456"
+                className="sf-input"
               />
             </div>
           </div>
+        ),
+      };
+      break;
 
-          <div className="grid grid-cols-2 gap-2">
-            <div>
-              <label htmlFor="auth-field-9" className="text-xs text-muted-foreground mb-1 block">
-                <Lock size={12} className="inline mr-1" />
-                PIN (4)
-              </label>
-              <Input id="auth-field-9"
-                type="password"
-                inputMode="numeric"
-                value={pin}
-                onChange={(e) => setPin(e.target.value.replace(/\D/g, "").slice(0, 4))}
-                className="input-glow h-11"
-                placeholder="••••"
-              />
-            </div>
-            <div>
-              <label htmlFor="auth-field-10" className="text-xs text-muted-foreground mb-1 block">
-                {t("Emeza PIN", "Confirm PIN")}
-              </label>
-              <Input id="auth-field-10"
-                type="password"
-                inputMode="numeric"
-                value={confirmPin}
-                onChange={(e) => setConfirmPin(e.target.value.replace(/\D/g, "").slice(0, 4))}
-                className="input-glow h-11"
-                placeholder="••••"
-              />
-            </div>
+    case "cashier_set_pin":
+    case "cashier_confirm_pin": {
+      const first = viewStep === "cashier_set_pin";
+      card = {
+        progress: { index: first ? 1 : 2, total: 3 },
+        onBack: goBack,
+        icon: <Lock size={20} />,
+        title: first ? t("Shyiraho PIN yawe", "Set your PIN") : t("Emeza PIN yawe", "Confirm your PIN"),
+        hint: first
+          ? t(`Iduka: ${verifiedShop!.businessName}. Hitamo imibare 4.`, `Shop: ${verifiedShop!.businessName}. Choose 4 digits.`)
+          : t("Yongere uyandike kugira ngo tumenye ko ari yo.", "Type it once more to be sure."),
+        children: (
+          <div className="pt-1">
+            <PinDialPad
+              compact
+              onComplete={first ? onCashierSetPin : onCashierConfirmPin}
+              isLoading={isLoading}
+              displayName={cashierName}
+              pinLength={PIN_LENGTH}
+              resetToken={pinResetToken}
+              errorMessage={pinError}
+            />
           </div>
+        ),
+      };
+      break;
+    }
 
-          <Button
-            className="w-full btn-gold h-12"
-            disabled={isLoading || nameStatus === "taken"}
-            onClick={registerShop}
-          >
-            {isLoading ? "..." : t("Kora konti", "Create shop account")}
-          </Button>
-        </div>
-
-        <button type="button" className="mt-6 text-slate-500 text-sm" onClick={() => setStep("home")}>
-          ← {t("Subira", "Back")}
-        </button>
-        <p className="text-slate-400 text-[11px] mt-4">
-          <Link to="/terms" className="underline">
-            {t("Amabwiriza", "Terms")}
-          </Link>{" "}
-          ·{" "}
-          <Link to="/privacy" className="underline">
-            {t("Politiki y'ibanga", "Privacy")}
-          </Link>
-        </p>
-      </div>
-    );
+    default: {
+      const returning = rememberedAccounts.length > 0;
+      card = {
+        title: returning ? t("Murakaza neza", "Welcome back") : t("Injira cyangwa wiyandikishe", "Sign in or register"),
+        hint: t("Wiyandikisha rimwe; ubundi ufunguza PIN y'imibare 4.", "Register once, then open with a 4-digit PIN."),
+        children: (
+          <div className="space-y-2.5">
+            {returning ? null : <SocialSignInButtons mode="login" />}
+            <button
+              type="button"
+              className="ac-primary mt-0"
+              onClick={() => (returning ? goToRememberedPin(rememberedAccounts) : setStep("register"))}
+            >
+              {returning ? <KeyRound size={17} aria-hidden /> : <Plus size={18} aria-hidden />}
+              {returning ? t("Fungura na PIN", "Unlock with PIN") : t("Andikisha iduka ryawe", "Register your shop")}
+            </button>
+            {returning ? (
+              <AuthChoice tone="green" icon={<Plus size={19} />} title={t("Andikisha iduka rishya", "Register a new shop")} onClick={() => setStep("register")} />
+            ) : (
+              <AuthChoice
+                icon={<LogIn size={19} />}
+                title={t("Injira", "Sign in")}
+                hint={t("Mfite iduka kuri Sella", "I already have a shop on Sella")}
+                onClick={() => setStep("phone_login")}
+              />
+            )}
+            {returning ? (
+              <AuthChoice tone="blue" icon={<LogIn size={19} />} title={t("Injira na numero indi", "Sign in with another phone")} onClick={() => setStep("phone_login")} />
+            ) : null}
+            <AuthChoice
+              tone="violet"
+              icon={<Users size={19} />}
+              title={t("Ndi umukozi w'iduka", "I work at a shop")}
+              hint={t("Mfite Shop Code ya nyir'iduka", "I have the owner's shop code")}
+              onClick={() => {
+                setCashierShopCode("");
+                setCashierName("");
+                setCashierPhone("");
+                setVerifiedShop(null);
+                setPinError(null);
+                setStep("cashier_shop_code");
+              }}
+            />
+          </div>
+        ),
+      };
+    }
   }
+
+  const onHome = viewStep === "home";
+  const introOn = showIntro && onHome;
 
   return (
-    <div className="sella-auth-home relative min-h-screen sella-hero-bg flex flex-col items-center justify-center p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-[max(1.5rem,calc(var(--sella-safe-top-floor)+0.75rem),env(safe-area-inset-top))]">
+    <div className={`sella-auth-home ac-scene${introOn ? " si-full" : ""} relative flex min-h-screen flex-col items-center justify-center px-4 pb-[max(1.25rem,env(safe-area-inset-bottom),var(--sella-safe-bottom-floor))] pt-[max(1.25rem,calc(var(--sella-safe-top-floor)+0.75rem),env(safe-area-inset-top))] sella-hero-bg`}>
       <div className="absolute right-4 z-10 top-[max(1rem,calc(max(var(--sella-safe-top-floor),env(safe-area-inset-top,0px))+0.35rem))]">
         <LanguagePicker compact />
       </div>
       <aside className="sella-auth-brand">
-        <div>
-          <p className="text-sm font-semibold tracking-[0.18em] uppercase text-slate-500">Sella</p>
-          <h2 className="mt-4">{BRAND.taglineRw}</h2>
-          <p className="mt-4 max-w-sm text-sm leading-relaxed text-slate-600">
-            Igurisha, ideni, ububiko n'amafaranga — ku mudasobwa, uko umucuruzi akora.
-          </p>
-        </div>
-        <ul className="mt-10 space-y-3 text-sm font-semibold">
-          <li className="flex items-center gap-3">
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-white text-[#1A6FFF] shadow-sm">
-              <TrendingUp size={16} />
-            </span>
-            Raporo y'amafaranga yinjiye
-          </li>
-          <li className="flex items-center gap-3">
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-white text-[#1A6FFF] shadow-sm">
-              <List size={16} />
-            </span>
-            Ideni n'abakiriya mu isura imwe
-          </li>
-          <li className="flex items-center gap-3">
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-white text-[#1A6FFF] shadow-sm">
-              <Package size={16} />
-            </span>
-            Ububiko n'ibicuruzwa byose
-          </li>
-        </ul>
+        <BrandMark variant="logo" size="lg" className="self-start" />
+        <h2>{t(BRAND.taglineRw, BRAND.taglineProduct)}</h2>
         <p className="text-xs text-slate-500">{labels.madeForRwanda}</p>
       </aside>
-      <div className="sella-auth-home-main relative flex w-full flex-1 flex-col items-center justify-center p-6">
 
-      <BrandMark variant="logo" size="hero" float />
-      <p className="text-[#0B3FCC]/80 text-sm mt-3 mb-8 text-center max-w-xs">
-        {t(BRAND.taglineRw, BRAND.taglineProduct)}
-      </p>
+      <main className="sella-auth-home-main relative flex w-full flex-1 flex-col items-center justify-center pb-2 pt-12 sm:p-6">
+        {introOn ? (
+          <SellaIntro
+            lang={lang}
+            onStart={() => setShowIntro(false)}
+            onSignIn={() => {
+              setShowIntro(false);
+              setStep("phone_login");
+            }}
+          />
+        ) : (
+          <>
+            <div key={onHome ? "brand-big" : "brand-small"} className={`ac-brand flex flex-col items-center ${onHome ? "mb-5" : "mb-3.5"}`}>
+              {onHome ? (
+                <BrandMark variant="logo" size="hero" className="[&>*]:!w-[min(40vw,150px)] sm:[&>*]:!w-[172px]" />
+              ) : (
+                <BrandMark variant="icon" size="md" />
+              )}
+            </div>
 
-      <div className="w-full max-w-sm space-y-3">
-        {rememberedAccounts.length > 0 && (
-          <Button
-            className="w-full btn-gold h-12 text-base"
-            onClick={() => goToRememberedPin(rememberedAccounts)}
-          >
-            {t("Fungura na PIN", "Unlock with PIN")}
-          </Button>
+            <AuthStepCard {...card} stepKey={viewStep} rank={RANK[viewStep]} shake={shake} />
+          </>
         )}
-        <Button
-          className={`w-full h-12 text-base ${rememberedAccounts.length ? "bg-white/70 dark:bg-white/10 border border-[#1A6FFF]/25 dark:border-white/15 text-[#0B3FCC] dark:text-[#E8F2FF] hover:bg-white/90 dark:hover:bg-white/20 backdrop-blur" : "btn-gold"}`}
-          variant={rememberedAccounts.length ? "outline" : "default"}
-          onClick={() => setStep("register")}
-        >
-          {t("Andikisha shop nshya", "Register new shop")}
-        </Button>
-        <Button
-          variant="outline"
-          className="w-full h-12 bg-white/70 dark:bg-white/10 border border-[#1A6FFF]/25 dark:border-white/15 text-[#0B3FCC] dark:text-[#E8F2FF] hover:bg-white/90 dark:hover:bg-white/20 backdrop-blur"
-          onClick={() => setStep(rememberedAccounts.length ? "picker" : "phone_login")}
-        >
-          {t("Injira (telefone + PIN 4)", "Sign in (phone + 4-digit PIN)")}
-        </Button>
-        <Button
-          variant="outline"
-          className="w-full h-12 bg-primary/5 border border-primary/30 text-primary dark:text-primary-foreground hover:bg-primary/10 backdrop-blur font-semibold gap-2"
-          onClick={() => {
-            setCashierShopCode("");
-            setCashierName("");
-            setCashierPhone("");
-            setVerifiedShop(null);
-            setPinError(null);
-            setStep("cashier_shop_code");
-          }}
-        >
-          <Users size={16} />
-          {t("Injira nk'Umukozi (Shop Code + PIN)", "Join as Cashier (Shop Code + PIN)")}
-        </Button>
-      </div>
 
-      <p className="text-slate-500 text-[11px] mt-8 text-center max-w-sm">
-        {t(
-          "Ubundi ubwo: PIN ya imibare 4 gusa — shop yawe iribukwa.",
-          "Next visits: 4-digit PIN only — your shop is remembered."
-        )}
-      </p>
-      </div>
+        {onHome ? (
+          <p className="mt-5 text-center text-[11.5px] text-slate-400">
+            <Link to="/terms" className="hover:underline">{t("Amabwiriza", "Terms of Use")}</Link>
+            {"  ·  "}
+            <Link to="/privacy" className="hover:underline">{t("Politiki y'ibanga", "Privacy Policy")}</Link>
+          </p>
+        ) : null}
+      </main>
     </div>
   );
 };

@@ -1,5 +1,6 @@
 import { useRef, useEffect, type KeyboardEvent, type ClipboardEvent } from "react";
 import { cn } from "@/lib/utils";
+import { ui } from "@/lib/uiLang";
 
 interface OtpBoxesProps {
   value: string;
@@ -52,10 +53,15 @@ export function OtpBoxes({
   };
 
   return (
-    <div className="flex justify-center gap-2">
+    <div
+      className="flex justify-center gap-2"
+      role="group"
+      aria-label={ui(`Kode y'imibare ${length}`, `${length}-digit code`)}
+    >
       {Array.from({ length }).map((_, i) => (
         <input
           key={i}
+          aria-label={ui(`Umubare wa ${i + 1} kuri ${length}`, `Digit ${i + 1} of ${length}`)}
           ref={(el) => {
             refs.current[i] = el;
           }}

@@ -50,6 +50,8 @@ export interface CloudProfile {
   currency: string;
   role: string;
   is_superadmin: boolean;
+  /** Demo shop (sample data, can be reset). */
+  is_demo?: boolean | null;
 }
 
 interface AuthContextType {

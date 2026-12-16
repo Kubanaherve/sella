@@ -11,6 +11,8 @@ export type ReceiptPrefs = {
   autoSendSms: boolean;
   showAnimation: boolean;
   thankYouMessage: string;
+  /** Thermal roll width for the printed slip: 58 mm or 80 mm paper. */
+  paperWidth: 58 | 80;
 };
 
 const DEFAULTS: ReceiptPrefs = {
@@ -23,6 +25,7 @@ const DEFAULTS: ReceiptPrefs = {
   autoSendWhatsApp: true,
   autoSendSms: false,
   showAnimation: true,
+  paperWidth: 80,
   thankYouMessage: "Murakoze kuduhitamo! Thank you for shopping with us.",
 };
 

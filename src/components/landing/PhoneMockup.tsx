@@ -78,7 +78,7 @@ export function PhoneMockup({
 
       {/* Floating Glass Badges around the phone */}
       <div className="floating-glass-note note-top-left" aria-hidden="true">
-        <div className="w-8 h-8 rounded-xl bg-blue-500/15 border border-blue-500/30 flex items-center justify-center text-[#0B3FCC]">
+        <div className="w-8 h-8 rounded-xl bg-blue-500/15 border border-blue-500/30 flex items-center justify-center text-brand-deep">
           <WifiOff size={16} />
         </div>
         <div className="text-left">
@@ -148,7 +148,7 @@ export function PhoneMockup({
                 <div className="flex items-center gap-1.5">
                   <span className="text-[10px] font-mono">5G</span>
                   <div className="w-5 h-2.5 rounded-sm border border-white/60 p-0.5 flex items-center">
-                    <div className="h-full w-full bg-emerald-400 rounded-xs" />
+                    <div className="h-full w-full bg-emerald-400 rounded-sm" />
                   </div>
                 </div>
               </div>
@@ -217,7 +217,7 @@ export function PhoneMockup({
                   <div className="mt-3">
                     <button
                       type="button"
-                      className="w-full py-2.5 rounded-xl bg-[#0B3FCC] hover:bg-[#0932A3] font-bold text-xs shadow-md shadow-blue-600/30 flex items-center justify-center gap-1.5 transition-all text-white"
+                      className="w-full py-2.5 rounded-xl bg-brand-deep hover:bg-[#0932A3] font-bold text-xs shadow-md shadow-blue-600/30 flex items-center justify-center gap-1.5 transition-all text-white"
                     >
                       <CheckCircle2 size={13} />
                       <span>{t("WEB-074" as CatalogueId)}</span>
@@ -445,7 +445,7 @@ export function PhoneMockup({
                     onClick={() => selectScreen(id)}
                     className={`px-2 py-1 rounded-md text-[9px] font-bold transition-all ${
                       currentScreen === id
-                        ? "bg-[#0B3FCC] text-white shadow-xs"
+                        ? "bg-brand-deep text-white shadow-xs"
                         : "text-white/50 hover:text-white hover:bg-white/5"
                     }`}
                   >

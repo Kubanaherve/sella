@@ -1,3 +1,5 @@
+import { SocialSignInButtons } from "@/components/auth/SocialSignInButtons";
+import { markAcceptedAtSignup } from "@/lib/legalConsent";
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { Button } from "@/components/ui/button";
@@ -43,6 +45,7 @@ export default function SignupPage() {
   // Codes go to WhatsApp first; email is the fallback for owners without WhatsApp.
   const [channel, setChannel] = useState<"whatsapp" | "email">("whatsapp");
   const [businessName, setBusinessName] = useState("");
+  const [termsTicked, setTermsTicked] = useState(false);
   const [businessCategory, setBusinessCategory] = useState("general_merchandise");
   const [ownerName, setOwnerName] = useState("");
   const [phone, setPhone] = useState("");
@@ -87,6 +90,9 @@ export default function SignupPage() {
     if (pin.trim() !== confirmPin.trim()) {
       return rw ? "PIN zombi wanditse ntizihuye" : "PIN confirmation does not match";
     }
+    if (!termsTicked) {
+      return rw ? "Banza wemere Amabwiriza na Politiki y'ibanga" : "Please tick the box to agree to the Terms and Privacy Policy";
+    }
     return null;
   };
 
@@ -125,6 +131,7 @@ export default function SignupPage() {
 
     const cleanPhone = normalizePhoneE164(phone)!;
     const cleanEmail = normalizeEmail(email);
+    markAcceptedAtSignup();
 
     setLoading(true);
     try {
@@ -350,13 +357,13 @@ export default function SignupPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#FAFAFA] dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex flex-col justify-center py-12 sm:px-6 lg:px-8 selection:bg-[#0B3FCC] selection:text-white font-sans">
+    <div className="min-h-screen bg-[#FAFAFA] dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex flex-col justify-center py-12 sm:px-6 lg:px-8 selection:bg-brand-deep selection:text-white font-sans">
       <div className="sm:mx-auto sm:w-full sm:max-w-md text-center space-y-2 px-4">
         <Link to="/" className="flex w-fit mx-auto items-center gap-2 mb-3" aria-label="Sella">
           <BrandMark variant="icon" size="sm" framed={false} />
           <span className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">Sella</span>
         </Link>
-        <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-blue-200 dark:border-blue-800 bg-blue-50/70 dark:bg-blue-950/60 text-xs font-semibold text-[#0B3FCC] dark:text-blue-300 mb-1">
+        <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-blue-200 dark:border-blue-800 bg-blue-50/70 dark:bg-blue-950/60 text-xs font-semibold text-brand-deep dark:text-blue-300 mb-1">
           <ShieldCheck size={13} />
           <span>{rw ? "Igerageza ry'iminsi 7 ku buntu" : "7-Day Free Trial Included"}</span>
         </div>
@@ -447,7 +454,7 @@ export default function SignupPage() {
               <Button
                 type="submit"
                 disabled={loading}
-                className="w-full min-h-12 bg-[#0B3FCC] hover:bg-[#0932A6] text-white rounded-xl font-semibold text-sm flex items-center justify-center gap-2"
+                className="w-full min-h-12 bg-brand-deep hover:bg-[#0932A6] text-white rounded-xl font-semibold text-sm flex items-center justify-center gap-2"
               >
                 {loading ? (
                   <>
@@ -478,7 +485,7 @@ export default function SignupPage() {
                   type="button"
                   onClick={handleResendOtp}
                   disabled={cooldown > 0 || loading}
-                  className="font-semibold text-[#0B3FCC] dark:text-blue-400 hover:underline disabled:opacity-50 min-h-11"
+                  className="font-semibold text-brand-deep dark:text-blue-400 hover:underline disabled:opacity-50 min-h-11"
                 >
                   {cooldown > 0
                     ? rw
@@ -502,6 +509,8 @@ export default function SignupPage() {
               ) : null}
             </form>
           ) : (
+            <>
+            <SocialSignInButtons mode="signup" />
             <form onSubmit={handleDetailsSubmit} className="space-y-4">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="space-y-1.5">
@@ -529,7 +538,7 @@ export default function SignupPage() {
                     id="signup-field-2"
                     value={businessCategory}
                     onChange={(e) => setBusinessCategory(e.target.value)}
-                    className="w-full min-h-11 px-3 rounded-xl text-sm bg-slate-50/70 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#0B3FCC]"
+                    className="w-full min-h-11 px-3 rounded-xl text-sm bg-slate-50/70 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-brand-deep"
                   >
                     {BUSINESS_CATEGORIES.map((cat) => (
                       <option key={cat.id} value={cat.id}>
@@ -643,10 +652,27 @@ export default function SignupPage() {
                 </div>
               </div>
 
+              <label htmlFor="signup-terms" className="flex cursor-pointer items-start gap-3 rounded-xl border border-slate-200 p-3 dark:border-slate-700">
+                <input
+                  id="signup-terms"
+                  type="checkbox"
+                  checked={termsTicked}
+                  onChange={(e) => setTermsTicked(e.target.checked)}
+                  className="mt-0.5 h-5 w-5 shrink-0 accent-[hsl(var(--primary))]"
+                />
+                <span className="text-[12.5px] leading-snug text-slate-600 dark:text-slate-300">
+                  {rw ? "Nemera " : "I agree to the "}
+                  <Link to="/terms" className="font-medium text-primary underline">{rw ? "Amabwiriza" : "Terms of Use"}</Link>
+                  {rw ? " na " : " and "}
+                  <Link to="/privacy" className="font-medium text-primary underline">{rw ? "Politiki y'ibanga" : "Privacy Policy"}</Link>
+                  {rw ? " bya Sella." : " of Sella."}
+                </span>
+              </label>
+
               <Button
                 type="submit"
                 disabled={loading}
-                className="w-full min-h-12 bg-[#0B3FCC] hover:bg-[#0932A6] text-white rounded-xl font-semibold text-sm flex items-center justify-center gap-2 mt-2"
+                className="w-full min-h-12 bg-brand-deep hover:bg-[#0932A6] text-white rounded-xl font-semibold text-sm flex items-center justify-center gap-2 mt-2"
               >
                 {loading ? (
                   <>
@@ -673,6 +699,7 @@ export default function SignupPage() {
                 )}
               </Button>
             </form>
+            </>
           )}
 
           <div className="pt-2 text-center space-y-3 border-t border-slate-100 dark:border-slate-800">
@@ -687,7 +714,7 @@ export default function SignupPage() {
 
             <p className="text-xs text-slate-500 dark:text-slate-400">
               {rw ? "Usanzwe ufite konti?" : "Already have a shop?"}{" "}
-              <Link to="/login" className="text-[#0B3FCC] dark:text-blue-400 font-semibold hover:underline">
+              <Link to="/login" className="text-brand-deep dark:text-blue-400 font-semibold hover:underline">
                 {rw ? "Injira hano" : "Sign in"}
               </Link>
             </p>

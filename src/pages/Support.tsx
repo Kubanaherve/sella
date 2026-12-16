@@ -204,10 +204,10 @@ export default function SupportPage() {
             <form onSubmit={handleSubmit} className="max-w-2xl space-y-4">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="space-y-1.5">
-                  <label className="block text-xs font-semibold text-[#111827]">
+                  <label htmlFor="support-name" className="block text-xs font-semibold text-[#111827]">
                     {t("WEB-132" as CatalogueId)}
                   </label>
-                  <Input
+                  <Input id="support-name"
                     type="text"
                     placeholder={t("WEB-287" as CatalogueId)}
                     value={name}
@@ -219,10 +219,10 @@ export default function SupportPage() {
                 </div>
 
                 <div className="space-y-1.5">
-                  <label className="block text-xs font-semibold text-[#111827]">
+                  <label htmlFor="support-email" className="block text-xs font-semibold text-[#111827]">
                     {t("WEB-133" as CatalogueId)}
                   </label>
-                  <Input
+                  <Input id="support-email"
                     type="email"
                     placeholder="you@example.com"
                     value={email}
@@ -235,14 +235,14 @@ export default function SupportPage() {
               </div>
 
               <div className="space-y-1.5">
-                <label className="block text-xs font-semibold text-[#111827]">
+                <label htmlFor="support-subject" className="block text-xs font-semibold text-[#111827]">
                   {t("WEB-288" as CatalogueId)}
                 </label>
-                <select
+                <select id="support-subject"
                   value={subject}
                   onChange={(e) => setSubject(e.target.value)}
                   disabled={sending}
-                  className="w-full h-11 px-3 text-sm bg-white border border-[#E5E7EB] rounded-xl text-[#111827] focus:outline-hidden focus:ring-1 focus:ring-[#0F172A]"
+                  className="w-full h-11 px-3 text-sm bg-white border border-[#E5E7EB] rounded-xl text-[#111827] focus:outline-none focus:ring-1 focus:ring-[#0F172A]"
                 >
                   <option value="general">{t("WEB-289" as CatalogueId)}</option>
                   <option value="billing">{t("WEB-290" as CatalogueId)}</option>
@@ -253,16 +253,16 @@ export default function SupportPage() {
               </div>
 
               <div className="space-y-1.5">
-                <label className="block text-xs font-semibold text-[#111827]">
+                <label htmlFor="support-message" className="block text-xs font-semibold text-[#111827]">
                   {t("WEB-134" as CatalogueId)}
                 </label>
-                <textarea
+                <textarea id="support-message"
                   rows={5}
                   placeholder={t("WEB-294" as CatalogueId)}
                   value={message}
                   onChange={(e) => setMessage(e.target.value)}
                   disabled={sending}
-                  className="w-full p-3.5 text-sm bg-white border border-[#E5E7EB] rounded-xl text-[#111827] focus:outline-hidden focus:ring-1 focus:ring-[#0F172A]"
+                  className="w-full p-3.5 text-sm bg-white border border-[#E5E7EB] rounded-xl text-[#111827] focus:outline-none focus:ring-1 focus:ring-[#0F172A]"
                   required
                 />
               </div>

@@ -128,6 +128,7 @@ export default function AssistantPage() {
       >
         <div className="flex gap-2 items-end">
           <textarea
+            aria-label={labels.assistantPlaceholder}
             value={input}
             onChange={(e) => setInput(e.target.value)}
             rows={1}

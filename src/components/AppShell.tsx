@@ -1,4 +1,5 @@
 import { NavLink, Outlet, useLocation, useNavigationType } from "react-router-dom";
+import { ConsentGate } from "@/components/ConsentGate";
 import {
   Home,
   List,
@@ -15,6 +16,7 @@ import { PageTransition } from "@/components/PageTransition";
 import { labels } from "@/lib/kinyarwanda";
 import { useAppLanguage } from "@/i18n/useAppLanguage";
 import { useEffect } from "react";
+import type React from "react";
 import { startOutboxSyncListener } from "@/services/outboxSync";
 import { useDesktopLayout } from "@/hooks/useDesktopLayout";
 import { DesktopShell } from "@/components/desktop/DesktopShell";
@@ -38,6 +40,10 @@ function MobileAppShell() {
   ];
   const location = useLocation();
   const navigationType = useNavigationType();
+  // Which tab owns this screen (deeper screens like /clients keep "More" lit only via NavLink rules).
+  const activeIndex = tabs.findIndex(
+    (t) => location.pathname === t.to || location.pathname.startsWith(`${t.to}/`)
+  );
 
   useEffect(() => {
     startOutboxSyncListener();
@@ -52,6 +58,10 @@ function MobileAppShell() {
   const immersive =
     location.pathname.startsWith("/add-debt") ||
     location.pathname.startsWith("/new-sale") ||
+    location.pathname.startsWith("/sale-form") ||
+    location.pathname === "/pos" ||
+    location.pathname.startsWith("/pos/") ||
+    location.pathname === "/inventory/receive" ||
     location.pathname.startsWith("/subscribe");
 
   // No floating button: it covered the amount column in the dashboard lists.
@@ -59,6 +69,7 @@ function MobileAppShell() {
   return (
     <div className="sella-app-shell">
       <OfflineBanner />
+      <ConsentGate />
       <div
         className={cn(
           "sella-app-content",
@@ -70,12 +81,20 @@ function MobileAppShell() {
         </PageTransition>
       </div>
 
+      {!immersive && <div className="sella-tabbar-scrim" aria-hidden="true" />}
       {!immersive && (
         <nav
           className="sella-tabbar"
           aria-label="Main"
-          style={{ gridTemplateColumns: `repeat(${tabs.length}, minmax(0, 1fr))` }}
+          style={
+            {
+              gridTemplateColumns: `repeat(${tabs.length}, minmax(0, 1fr))`,
+              "--tab-count": tabs.length,
+              "--tab-index": Math.max(0, activeIndex),
+            } as React.CSSProperties
+          }
         >
+          {activeIndex >= 0 && <span className="sella-tab-indicator" aria-hidden="true" />}
           {tabs.map(({ to, label, icon: Icon }) => (
             <NavLink
               key={to}
@@ -85,7 +104,7 @@ function MobileAppShell() {
                 cn("sella-tab", isActive && "sella-tab-active")
               }
             >
-              <Icon size={21} strokeWidth={2.2} aria-hidden />
+              <Icon size={20} strokeWidth={1.9} aria-hidden />
               <span className="truncate max-w-full leading-tight">{label}</span>
             </NavLink>
           ))}

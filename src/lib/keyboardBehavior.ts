@@ -72,6 +72,8 @@ export function handleReturnKey(event: KeyboardEvent): void {
   if (event.key !== "Enter" || event.isComposing || event.shiftKey) return;
   const target = event.target;
   if (!(target instanceof HTMLInputElement) || !isEditable(target)) return;
+  // A combobox with a highlighted option handles Return itself (it picks the option).
+  if (target.getAttribute("aria-activedescendant")) return;
   // Step to the next field; on the last one let the form submit, or just close the keyboard.
   const next = nextField(target);
   if (next) {
@@ -121,12 +123,54 @@ export function installKeyboardBehavior(): void {
   document.addEventListener("focusin", (event) => {
     const el = event.target;
     if (!isEditable(el as Element)) return;
-    window.setTimeout(() => {
-      (el as HTMLElement).scrollIntoView({ block: "center", behavior: "smooth" });
-    }, 300);
+    window.setTimeout(() => revealFocused(el as HTMLElement), 300);
   });
 
+  trackVisualViewport();
   if (Capacitor.isNativePlatform()) void configureNativeKeyboard();
+}
+
+/**
+ * Keyboard height as CSS variables, for fixed UI (sheets, dialogs, sticky
+ * buttons) that the body resize does not move:
+ *   --sella-keyboard-inset  px covered by the keyboard at the bottom
+ *   --sella-vvh             height of the part of the screen still visible
+ * and `html.sella-keyboard-open` while it is up.
+ */
+let nativeInset = 0;
+let webInset = 0;
+
+export function applyKeyboardInset(): void {
+  const root = document.documentElement;
+  const inset = Math.max(nativeInset, webInset);
+  root.style.setProperty("--sella-keyboard-inset", `${Math.round(inset)}px`);
+  root.style.setProperty("--sella-vvh", `${Math.round(window.innerHeight - inset)}px`);
+  root.classList.toggle("sella-keyboard-open", inset > 80);
+}
+
+function revealFocused(el: HTMLElement | null = document.activeElement as HTMLElement | null): void {
+  if (!el || !isEditable(el) || !el.isConnected) return;
+  const rect = el.getBoundingClientRect();
+  const visibleBottom = window.innerHeight - Math.max(nativeInset, webInset);
+  // Only scroll when the field is actually hidden or touching the keyboard edge.
+  if (rect.top < 8 || rect.bottom > visibleBottom - 12) {
+    el.scrollIntoView({ block: "center", behavior: "smooth" });
+  }
+}
+
+function trackVisualViewport(): void {
+  const vv = window.visualViewport;
+  const update = () => {
+    webInset = vv ? Math.max(0, window.innerHeight - vv.height - vv.offsetTop) : 0;
+    applyKeyboardInset();
+  };
+  update();
+  vv?.addEventListener("resize", () => {
+    update();
+    revealFocused();
+  });
+  vv?.addEventListener("scroll", update);
+  window.addEventListener("resize", update);
 }
 
 async function configureNativeKeyboard(): Promise<void> {
@@ -135,6 +179,17 @@ async function configureNativeKeyboard(): Promise<void> {
     if (Capacitor.getPlatform() === "ios") {
       // Prev / Next / Done bar: the only way to close a number pad on iPhone.
       await Keyboard.setAccessoryBarVisible({ isVisible: true });
+      // WKWebView shrinks the body ("resize: body") but fixed layers keep the
+      // full screen height, so sheets and dialogs need the keyboard height.
+      await Keyboard.addListener("keyboardWillShow", (info) => {
+        nativeInset = info.keyboardHeight;
+        applyKeyboardInset();
+      });
+      await Keyboard.addListener("keyboardDidShow", () => revealFocused());
+      await Keyboard.addListener("keyboardWillHide", () => {
+        nativeInset = 0;
+        applyKeyboardInset();
+      });
     }
   } catch {
     /* plugin missing in this build: web behaviour above still applies */

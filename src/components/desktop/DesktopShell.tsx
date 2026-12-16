@@ -7,6 +7,7 @@ import { useOwnerPin } from "@/hooks/useOwnerPin";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/contexts/AuthContext";
 import { OfflineBanner } from "@/components/OfflineBanner";
+import { ConsentGate } from "@/components/ConsentGate";
 import { PageTransition } from "@/components/PageTransition";
 import { BrandMark } from "@/components/BrandMark";
 import { labels } from "@/lib/kinyarwanda";
@@ -301,6 +302,7 @@ export function DesktopShell() {
           </div>
         </header>
         <OfflineBanner />
+        <ConsentGate />
         <div id="sella-main" className="sella-desktop-canvas">
           <PageTransition>
             <Outlet />

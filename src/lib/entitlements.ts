@@ -1,5 +1,6 @@
 import { getAppLanguage } from "@/lib/appLanguage";
 import { formatDate as formatAppDate } from "@/lib/kinyarwanda";
+import { isNativeApp } from "@/lib/platform";
 import {
   PLAN_AMOUNT_RWF,
   PLAN_LIMITS,
@@ -133,8 +134,16 @@ export function hasProFeatures(sub: SubscriptionSnapshot | null, now = new Date(
 export function accessLabel(sub: SubscriptionSnapshot | null, now = new Date()): string {
   const rw = getAppLanguage() === "rw";
   if (!sub) return rw ? "Nta gahunda" : "No plan";
+  // The phone apps sell nothing, so their labels never ask for payment or show
+  // a price (Apple 3.1.1 / 3.1.3(f), Google Play Payments policy).
+  const storeSafe = isNativeApp();
   if (isInGracePeriod(sub, now)) {
     const days = graceDaysRemaining(sub, now);
+    if (storeSafe) {
+      return rw
+        ? `Igihe cyarangiye. Biracyafunguye iminsi ${days}.`
+        : `The plan ended. Still open for ${days} days.`;
+    }
     return rw
       ? `Igihe cyarangiye. Hasigaye iminsi ${days} yo kwishyura.`
       : `The plan ended. ${days} days left to pay.`;
@@ -151,6 +160,7 @@ export function accessLabel(sub: SubscriptionSnapshot | null, now = new Date()):
       ? `${planName(sub)} irakora kugeza ${when}`
       : `${planName(sub)} is active until ${when}`;
   }
+  if (storeSafe) return rw ? "Yarangiye" : "Ended";
   return rw
     ? `Yarangiye. Ongera wishyure kuva RWF ${getMonthlyPriceRwf("normal").toLocaleString("en-RW")}/ukwezi`
     : `Ended. Renew from RWF ${getMonthlyPriceRwf("normal").toLocaleString("en-RW")}/month`;

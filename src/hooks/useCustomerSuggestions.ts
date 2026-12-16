@@ -1,7 +1,13 @@
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { listClients } from "@/db/api";
+import { isWalkInClient } from "@/lib/kinyarwanda";
+import {
+  findExactCustomer,
+  normalizeCustomerName,
+  searchCustomers,
+} from "@/lib/customerSearch";
 
-interface CustomerSuggestion {
+export interface CustomerSuggestion {
   name: string;
   phone: string | null;
 }
@@ -11,44 +17,44 @@ export function useCustomerSuggestions() {
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
+    let cancelled = false;
     const fetchCustomers = async () => {
       try {
         const data = await listClients();
-        const uniqueCustomers = data.reduce((acc, customer) => {
+        // One entry per name (the store keys customers by name); keep a phone
+        // if any copy has one, so the suggestion can show it.
+        const byName = new Map<string, CustomerSuggestion>();
+        for (const customer of data) {
           const name = String(customer?.name || "").trim();
-          if (!name) return acc;
-          const existing = acc.find(
-            (c) => c.name.toLowerCase() === name.toLowerCase()
-          );
-          if (!existing) {
-            acc.push({ name, phone: customer.phone ?? null });
-          }
-          return acc;
-        }, [] as CustomerSuggestion[]);
-        setCustomers(uniqueCustomers);
+          if (!name || isWalkInClient(name)) continue;
+          const key = normalizeCustomerName(name);
+          const existing = byName.get(key);
+          if (!existing) byName.set(key, { name, phone: customer.phone ?? null });
+          else if (!existing.phone && customer.phone) existing.phone = customer.phone;
+        }
+        if (!cancelled) setCustomers(Array.from(byName.values()));
       } catch (error) {
         console.error("Customer suggestions error:", error);
       } finally {
-        setIsLoading(false);
+        if (!cancelled) setIsLoading(false);
       }
     };
 
-    fetchCustomers();
+    void fetchCustomers();
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
-  const getSuggestions = useMemo(() => {
-    return (query: string): CustomerSuggestion[] => {
-      if (!query.trim()) return [];
-      const lowerQuery = query.toLowerCase();
-      return customers
-        .filter((c) => c.name.toLowerCase().includes(lowerQuery))
-        .slice(0, 5);
-    };
-  }, [customers]);
+  const getSuggestions = useCallback(
+    (query: string, limit = 6) => searchCustomers(customers, query, limit),
+    [customers]
+  );
 
-  const getCustomerByName = (name: string): CustomerSuggestion | undefined => {
-    return customers.find((c) => c.name.toLowerCase() === name.toLowerCase());
-  };
+  const getCustomerByName = useCallback(
+    (name: string) => findExactCustomer(customers, name),
+    [customers]
+  );
 
   return { customers, getSuggestions, getCustomerByName, isLoading };
 }

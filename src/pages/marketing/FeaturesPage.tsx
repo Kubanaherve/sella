@@ -36,11 +36,11 @@ export default function FeaturesPage() {
         ))}
       </div>
       <p className="text-center pb-16 text-sm">
-        <Link to="/pricing" className="text-[#1A6FFF] font-semibold">
+        <Link to="/pricing" className="text-brand font-semibold">
           {t("WEB-170")}
         </Link>
         <span className="text-slate-400"> · </span>
-        <Link to="/download" className="text-[#1A6FFF] font-semibold">
+        <Link to="/download" className="text-brand font-semibold">
           {t("WEB-171")}
         </Link>
       </p>

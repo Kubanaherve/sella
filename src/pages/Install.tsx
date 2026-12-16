@@ -54,8 +54,10 @@ const InstallPage = () => {
       <div className="max-w-lg mx-auto pt-8">
         {/* Back Button */}
         <button
+          type="button"
           onClick={() => navigate(-1)}
-          className="w-10 h-10 rounded-xl bg-white/70 dark:bg-white/10 text-[#0B3FCC] dark:text-[#5AC8FA] border border-[#1A6FFF]/20 dark:border-white/15 backdrop-blur-md flex items-center justify-center mb-6 active:scale-95 transition-all"
+          aria-label="Subira inyuma"
+          className="w-11 h-11 rounded-xl bg-white/70 dark:bg-white/10 text-brand-deep dark:text-[#5AC8FA] border border-brand/20 dark:border-white/15 backdrop-blur-md flex items-center justify-center mb-6 active:scale-95 transition-all"
         >
           <ArrowLeft size={20} />
         </button>
@@ -71,8 +73,8 @@ const InstallPage = () => {
           {isInstalled ? (
             <div className="bg-green-50 text-green-600 p-4 rounded-xl mb-6">
               <Check size={32} className="mx-auto mb-2" />
-              <p className="font-medium">App yamaze ku-installwa!</p>
-              <p className="text-sm mt-1">Ushobora kuyifungura kuri home screen</p>
+              <p className="font-medium">Porogaramu yashyizwe kuri telefone!</p>
+              <p className="text-sm mt-1">Uyisanga ku ipaji ibanza ya telefone yawe</p>
             </div>
           ) : isIOS ? (
             <div className="space-y-4 text-left bg-muted/50 p-4 rounded-xl mb-6">

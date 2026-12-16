@@ -31,6 +31,7 @@ import { AccountHeader } from "@/components/account/AccountHeader";
 import { AppearanceCard } from "@/components/account/AppearanceCard";
 import { ReceiptBrandingEditor } from "@/components/receipt/ReceiptBrandingEditor";
 import { EbmSettingsEditor } from "@/components/receipt/EbmSettingsEditor";
+import { ChangePinCard } from "@/components/ChangePinCard";
 import { useAppLanguage } from "@/i18n/useAppLanguage";
 import {
   Dialog,
@@ -135,20 +136,20 @@ export default function SettingsPage() {
 
     setDeleting(true);
     try {
+      // Both modes re-check the owner PIN: cloud on the server (with its
+      // lockout), local in the data layer. Typing DELETE alone is not enough.
+      const ownerPin = await askOwnerPin(
+        ui("Andika PIN y'umuyobozi kugira ngo usibe konti", "Enter the owner PIN to delete this account")
+      );
+      if (!ownerPin) {
+        setDeleting(false);
+        return;
+      }
       if (mode === "cloud") {
-        await deleteAccountRemote();
+        await deleteAccountRemote(ownerPin, getAppLanguage() === "rw");
       } else {
         const { wipeAllBusinessData, logoutLocal } = await import("@/db/api");
         const { db } = await import("@/db/localDb");
-        // The local wipe is PIN-gated in the data layer; ask for it here
-        // instead of calling without one (which always failed).
-        const ownerPin = await askOwnerPin(
-          ui("Andika PIN y'umuyobozi kugira ngo usibe konti", "Enter the owner PIN to delete this account")
-        );
-        if (!ownerPin) {
-          setDeleting(false);
-          return;
-        }
         await wipeAllBusinessData(ownerPin);
         if (profile?.id) await db.profiles.delete(profile.id);
         await logoutLocal();
@@ -233,12 +234,14 @@ export default function SettingsPage() {
           <form onSubmit={handleSaveProfile} className="space-y-3">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div className="space-y-1.5">
-                <label className="block text-xs font-medium text-muted-foreground">
+                <label htmlFor="settings-business-name" className="block text-xs font-medium text-muted-foreground">
                   {ui("Izina ry'iduka", "Shop / Business Name")}
                 </label>
                 <div className="relative">
                   <Store className="absolute left-3.5 top-3 text-muted-foreground" size={16} />
                   <Input
+                    id="settings-business-name"
+                    placeholder={ui("Andika izina ry'iduka", "Enter shop name")}
                     type="text"
                     value={businessName}
                     onChange={(e) => {
@@ -253,12 +256,14 @@ export default function SettingsPage() {
               </div>
 
               <div className="space-y-1.5">
-                <label className="block text-xs font-medium text-muted-foreground">
+                <label htmlFor="settings-owner-name" className="block text-xs font-medium text-muted-foreground">
                   {ui("Amazina ya nyir'iduka", "Owner / Manager Name")}
                 </label>
                 <div className="relative">
                   <User className="absolute left-3.5 top-3 text-muted-foreground" size={16} />
                   <Input
+                    id="settings-owner-name"
+                    placeholder={ui("Andika amazina yawe yose", "Enter your full name")}
                     type="text"
                     value={ownerName}
                     onChange={(e) => {
@@ -275,12 +280,13 @@ export default function SettingsPage() {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div className="space-y-1.5">
-                <label className="block text-xs font-medium text-muted-foreground">
+                <label htmlFor="settings-phone" className="block text-xs font-medium text-muted-foreground">
                   {ui("Telefoni yanditse", "Registered Phone Number")}
                 </label>
                 <div className="relative">
                   <Phone className="absolute left-3.5 top-3 text-muted-foreground" size={16} />
                   <Input
+                    id="settings-phone"
                     type="text"
                     value={phone}
                     disabled
@@ -290,12 +296,13 @@ export default function SettingsPage() {
               </div>
 
               <div className="space-y-1.5">
-                <label className="block text-xs font-medium text-muted-foreground">
+                <label htmlFor="settings-email" className="block text-xs font-medium text-muted-foreground">
                   {ui("Imeyili yanditse", "Registered Email Address")}
                 </label>
                 <div className="relative">
                   <Mail className="absolute left-3.5 top-3 text-muted-foreground" size={16} />
                   <Input
+                    id="settings-email"
                     type="text"
                     value={email}
                     disabled
@@ -358,6 +365,8 @@ export default function SettingsPage() {
             </p>
           </Link>
         </div>
+
+        <ChangePinCard />
 
         <ReceiptBrandingEditor />
 

@@ -11,6 +11,7 @@ import {
   ArrowUpRight,
 } from "lucide-react";
 import { formatCurrency } from "@/lib/kinyarwanda";
+import { BRAND } from "@/lib/brand";
 
 interface DesktopMockupProps {
   className?: string;
@@ -52,7 +53,7 @@ export function DesktopMockup({ className = "" }: DesktopMockupProps) {
           {/* Left Mini Sidebar */}
           <aside className="desktop-sidebar">
             <div className="flex items-center gap-2 mb-4 px-1">
-              <div className="w-6 h-6 rounded-lg bg-[#1A6FFF] flex items-center justify-center text-white font-black text-xs shadow-sm">
+              <div className="w-6 h-6 rounded-lg bg-brand flex items-center justify-center text-white font-black text-xs shadow-sm">
                 S
               </div>
               <span className="text-xs font-bold tracking-tight">Karegeya</span>
@@ -88,7 +89,7 @@ export function DesktopMockup({ className = "" }: DesktopMockupProps) {
             {/* Greeting Header */}
             <div className="flex items-center justify-between pb-3 border-b border-slate-200/60 dark:border-white/10">
               <div>
-                <small className="text-[10px] text-[#1A6FFF] font-bold uppercase tracking-wider">
+                <small className="text-[10px] text-brand font-bold uppercase tracking-wider">
                   Kigali • Nyarugenge Market
                 </small>
                 <h3 className="text-sm font-bold text-slate-900 dark:text-white">
@@ -146,8 +147,8 @@ export function DesktopMockup({ className = "" }: DesktopMockupProps) {
                 >
                   <defs>
                     <linearGradient id="salesCurveGrad" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor="#1A6FFF" stopOpacity="0.35" />
-                      <stop offset="100%" stopColor="#1A6FFF" stopOpacity="0.0" />
+                      <stop offset="0%" stopColor={BRAND.colors.blue} stopOpacity="0.35" />
+                      <stop offset="100%" stopColor={BRAND.colors.blue} stopOpacity="0.0" />
                     </linearGradient>
                   </defs>
                   {/* Fill */}
@@ -159,12 +160,12 @@ export function DesktopMockup({ className = "" }: DesktopMockupProps) {
                   <path
                     d="M0 65 Q 40 70, 70 48 T 140 52 T 210 32 T 280 38 T 350 18 T 400 12"
                     fill="none"
-                    stroke="#1A6FFF"
+                    stroke={BRAND.colors.blue}
                     strokeWidth="2.5"
                     strokeLinecap="round"
                   />
                   {/* Highlight Peak Dot */}
-                  <circle cx="350" cy="18" r="4.5" fill="#1A6FFF" stroke="#ffffff" strokeWidth="2" />
+                  <circle cx="350" cy="18" r="4.5" fill={BRAND.colors.blue} stroke="#ffffff" strokeWidth="2" />
                 </svg>
               </div>
 
@@ -175,7 +176,7 @@ export function DesktopMockup({ className = "" }: DesktopMockupProps) {
                 <span>Wed</span>
                 <span>Thu</span>
                 <span>Fri</span>
-                <span className="font-bold text-[#1A6FFF]">Sat (Peak)</span>
+                <span className="font-bold text-brand">Sat (Peak)</span>
                 <span>Sun</span>
               </div>
             </div>

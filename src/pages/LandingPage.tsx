@@ -175,7 +175,7 @@ function Navbar({ copy, lang, native }: { copy: LandingCopy; lang: LandingLang; 
             <Magnetic>
               <Link
                 to="/signup"
-                className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[#1A6FFF] px-3.5 text-xs font-bold text-white shadow-[0_0_0_1px_rgba(59,130,246,0.6),0_8px_24px_-6px_rgba(26,111,255,0.85)] transition-colors hover:bg-[#3B82F6] sm:px-4"
+                className="inline-flex h-9 items-center gap-1.5 rounded-full bg-brand px-3.5 text-xs font-bold text-white shadow-[0_0_0_1px_rgba(59,130,246,0.6),0_8px_24px_-6px_rgba(26,111,255,0.85)] transition-colors hover:bg-[#3B82F6] sm:px-4"
               >
                 <span className="hidden sm:inline">{copy.nav.trial}</span>
                 <span className="sm:hidden">{copy.nav.trialShort}</span>
@@ -298,17 +298,17 @@ function Hero({ copy, native }: { copy: LandingCopy; native: boolean }) {
         className="pointer-events-none absolute inset-0 opacity-[0.07] [background-image:linear-gradient(rgba(255,255,255,0.6)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.6)_1px,transparent_1px)] [background-size:48px_48px] [mask-image:radial-gradient(ellipse_at_center,black_30%,transparent_75%)]"
       />
 
-      <div className="relative mx-auto grid max-w-6xl items-center gap-12 px-4 pb-10 pt-8 sm:px-6 sm:pb-16 sm:pt-12 md:pb-24 md:pt-20 lg:min-h-[calc(100svh-4rem)] lg:grid-cols-[1fr_1.05fr] lg:gap-8">
-        <motion.div className="min-w-0 space-y-6" style={reduce ? undefined : { y: copyY, opacity: copyOpacity }}>
-          <motion.div {...rise(0)} className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-3 py-1 text-xs font-medium text-slate-200">
-            <span className="relative flex h-2 w-2">
+      <div className="relative mx-auto grid max-w-6xl items-center gap-8 px-4 pb-8 pt-6 sm:gap-12 sm:px-6 sm:pb-16 sm:pt-12 md:pb-24 md:pt-20 lg:min-h-[calc(100svh-4rem)] lg:grid-cols-[1fr_1.05fr] lg:gap-8">
+        <motion.div className="min-w-0 space-y-5 sm:space-y-6" style={reduce ? undefined : { y: copyY, opacity: copyOpacity }}>
+          <motion.div {...rise(0)} className="inline-flex max-w-full items-center gap-2 rounded-full border border-white/15 bg-white/5 px-3 py-1 text-[11px] font-medium text-slate-200 sm:text-xs">
+            <span className="relative flex h-2 w-2 shrink-0">
               <span className="absolute inline-flex h-full w-full rounded-full bg-[#3B82F6] opacity-75 motion-safe:animate-ping" />
               <span className="relative inline-flex h-2 w-2 rounded-full bg-[#3B82F6]" />
             </span>
-            {copy.hero.eyebrow}
+            <span className="truncate">{copy.hero.eyebrow}</span>
           </motion.div>
 
-          <h1 className={`${DISPLAY} max-w-xl text-[2rem] font-extrabold leading-[1.08] min-[400px]:text-[2.15rem] tracking-[-0.03em] sm:text-5xl lg:text-[3.4rem]`}>
+          <h1 className={`${DISPLAY} max-w-xl text-[1.85rem] font-extrabold leading-[1.08] tracking-[-0.03em] text-balance min-[380px]:text-[2rem] min-[400px]:text-[2.15rem] sm:text-5xl lg:text-[3.4rem]`}>
             <RevealText text={copy.hero.titleA} immediate delay={0.1} />{" "}
             <RevealText
               text={copy.hero.titleB}
@@ -318,13 +318,13 @@ function Hero({ copy, native }: { copy: LandingCopy; native: boolean }) {
             />
           </h1>
 
-          <motion.p {...rise(0.55)} className="max-w-lg text-base leading-relaxed text-slate-300 sm:text-lg">
+          <motion.p {...rise(0.55)} className="max-w-lg text-[0.95rem] leading-relaxed text-slate-300 text-pretty sm:text-lg">
             {copy.hero.pitch}
           </motion.p>
 
-          <motion.div {...rise(0.7)} className="flex flex-col gap-3 sm:flex-row sm:items-center">
+          <motion.div {...rise(0.7)} className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:gap-3">
             {native ? (
-              <a href="#demo" className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-[#1A6FFF] px-6 text-sm font-bold text-white transition-colors hover:bg-[#3B82F6]">
+              <a href="#demo" className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-brand px-6 text-sm font-bold text-white transition-colors hover:bg-[#3B82F6]">
                 {copy.hero.seeDemo}
                 <ArrowRight size={16} />
               </a>
@@ -332,7 +332,7 @@ function Hero({ copy, native }: { copy: LandingCopy; native: boolean }) {
               <Magnetic className="w-full sm:w-auto">
                 <Link
                   to="/signup"
-                  className="group relative inline-flex min-h-12 w-full items-center justify-center gap-2 overflow-hidden rounded-xl bg-[#1A6FFF] px-6 text-sm font-bold text-white shadow-[0_0_0_1px_rgba(96,165,250,0.5),0_16px_40px_-12px_rgba(26,111,255,0.95)] transition-colors hover:bg-[#3B82F6] sm:w-auto"
+                  className="group relative inline-flex min-h-12 w-full items-center justify-center gap-2 overflow-hidden rounded-xl bg-brand px-6 text-sm font-bold text-white shadow-[0_0_0_1px_rgba(96,165,250,0.5),0_16px_40px_-12px_rgba(26,111,255,0.95)] transition-colors hover:bg-[#3B82F6] sm:w-auto"
                 >
                   <span aria-hidden className="absolute inset-y-0 left-[-40%] w-1/3 -skew-x-12 bg-white/25 opacity-0 transition-[transform,opacity] duration-700 ease-out group-hover:translate-x-[420%] group-hover:opacity-100" />
                   <span className="relative">{copy.hero.primary}</span>
@@ -472,7 +472,7 @@ function MetricsBand({ copy }: { copy: LandingCopy }) {
           </div>
 
           <p className="mt-3 flex flex-wrap items-baseline gap-x-2 gap-y-1">
-            <span className={`${DISPLAY} text-[2.6rem] font-extrabold leading-none tracking-tight sm:text-6xl`}>
+            <span className={`${DISPLAY} text-[2.15rem] font-extrabold leading-none tracking-tight min-[380px]:text-[2.6rem] sm:text-6xl`}>
               <CountUp value={WEEK_TOTAL} />
             </span>
             <span className="text-sm font-semibold text-slate-400">{m.collected}</span>
@@ -552,7 +552,7 @@ function MetricsBand({ copy }: { copy: LandingCopy }) {
               >
                 <span
                   aria-hidden
-                  className="pointer-events-none absolute -right-10 -top-10 h-28 w-28 rounded-full bg-[#1A6FFF]/10 blur-2xl transition-opacity duration-300 group-hover:opacity-100 lg:opacity-60"
+                  className="pointer-events-none absolute -right-10 -top-10 h-28 w-28 rounded-full bg-brand/10 blur-2xl transition-opacity duration-300 group-hover:opacity-100 lg:opacity-60"
                 />
                 <span className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#3B82F6]/25 bg-[linear-gradient(135deg,rgba(59,130,246,0.25),rgba(26,111,255,0.08))] text-[#93C5FD]">
                   <Icon size={18} />
@@ -583,7 +583,7 @@ function SectionHeading({ eyebrow, title, subtitle, id, dark = false }: { eyebro
         whileInView={{ opacity: 1, y: 0 }}
         viewport={{ once: true }}
         transition={{ duration: 0.6, ease: EASE_OUT }}
-        className={`text-xs font-bold uppercase tracking-wider ${dark ? "text-[#5AC8FA]" : "text-[#1A6FFF]"}`}
+        className={`text-xs font-bold uppercase tracking-wider ${dark ? "text-[#5AC8FA]" : "text-brand"}`}
       >
         {eyebrow}
       </motion.p>
@@ -634,22 +634,22 @@ function BentoCard({
       className={className}
     >
       <SpotlightCard className="h-full">
-        <article className="relative flex h-full flex-col overflow-hidden rounded-3xl border border-slate-200 bg-white p-6 shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition-[border-color,box-shadow] duration-500 group-hover:border-[#1A6FFF]/35 group-hover:shadow-[0_30px_60px_-30px_rgba(11,63,204,0.35)]">
+        <article className="relative flex h-full flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white p-4 shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition-[border-color,box-shadow] duration-500 group-hover:border-brand/35 group-hover:shadow-[0_30px_60px_-30px_rgba(11,63,204,0.35)] sm:rounded-3xl sm:p-6">
           {/* Lit top edge on hover */}
           <span aria-hidden className="pointer-events-none absolute inset-x-6 top-0 h-px bg-[linear-gradient(90deg,transparent,#1A6FFF,transparent)] opacity-0 transition-opacity duration-500 group-hover:opacity-100" />
           <div className="relative flex items-start justify-between gap-3">
-            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#1A6FFF]/10 text-[#1A6FFF] transition-[transform,background-color,color] duration-500 ease-out group-hover:-rotate-6 group-hover:scale-110 group-hover:bg-[#1A6FFF] group-hover:text-white group-active:scale-95">
+            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand/10 text-brand transition-[transform,background-color,color] duration-500 ease-out group-hover:-rotate-6 group-hover:scale-110 group-hover:bg-brand group-hover:text-white group-active:scale-95">
               {icon}
             </span>
             {pro && (
-              <span className="rounded-full border border-[#1A6FFF]/30 bg-[#1A6FFF]/5 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#1A6FFF]">
+              <span className="rounded-full border border-brand/30 bg-brand/5 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-brand">
                 {proLabel}
               </span>
             )}
           </div>
-          <h3 className="relative mt-5 text-base font-bold text-slate-900 sm:text-lg">{title}</h3>
-          <p className="relative mt-2 text-sm leading-relaxed text-slate-600">{body}</p>
-          {children && <div className="relative mt-6">{children}</div>}
+          <h3 className="relative mt-4 text-[0.95rem] font-bold text-slate-900 sm:mt-5 sm:text-lg">{title}</h3>
+          <p className="relative mt-2 text-sm leading-relaxed text-slate-600 text-pretty">{body}</p>
+          {children && <div className="relative mt-5 sm:mt-6">{children}</div>}
         </article>
       </SpotlightCard>
     </motion.div>
@@ -672,7 +672,7 @@ function FeatureBento({ copy }: { copy: LandingCopy }) {
                   {unit}
                 </span>
               ))}
-              <span className="rounded-lg bg-[#1A6FFF] px-2 py-1 font-mono text-[11px] font-bold text-white">+5</span>
+              <span className="rounded-lg bg-brand px-2 py-1 font-mono text-[11px] font-bold text-white">+5</span>
             </div>
           </BentoCard>
 
@@ -695,7 +695,7 @@ function FeatureBento({ copy }: { copy: LandingCopy }) {
           </BentoCard>
           <BentoCard index={4} title={close.title} body={close.body} icon={<Calculator size={20} />} pro proLabel={pro} className="md:col-span-2" />
 
-          <BentoCard index={5} title={ebm.title} body={ebm.body} icon={<Receipt size={20} />} pro proLabel={pro} className="md:col-span-6">
+          <BentoCard index={5} title={ebm.title} body={ebm.body} icon={<Receipt size={20} />} proLabel={pro} className="md:col-span-6">
             <div className="inline-flex flex-wrap gap-1 rounded-xl border border-slate-200 bg-slate-50 p-1 text-xs font-semibold" aria-hidden>
               {copy.features.ebmModes.map((mode, i) => (
                 <span
@@ -776,7 +776,7 @@ function Faq({ copy }: { copy: LandingCopy }) {
                     aria-expanded={expanded}
                     aria-controls={panelId}
                     onClick={() => setOpen(expanded ? null : i)}
-                    className="flex min-h-14 w-full items-center justify-between gap-4 px-5 py-4 text-left text-sm font-semibold text-slate-900 transition-colors hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#1A6FFF]/40 sm:px-6 sm:text-base"
+                    className="flex min-h-14 w-full items-center justify-between gap-4 px-5 py-4 text-left text-sm font-semibold text-slate-900 transition-colors hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand/40 sm:px-6 sm:text-base"
                   >
                     <span>{item.q}</span>
                     <motion.span
@@ -821,16 +821,19 @@ function ClosingCta({ copy }: { copy: LandingCopy }) {
         aria-hidden
         className="pointer-events-none absolute inset-0 bg-[radial-gradient(50%_80%_at_50%_0%,rgba(26,111,255,0.35),transparent_70%)]"
       />
-      <div className="relative mx-auto flex max-w-4xl flex-col items-center gap-5 px-4 py-11 text-center sm:px-6 sm:py-16 md:py-20">
-        <h2 className={`${DISPLAY} text-2xl font-bold tracking-tight sm:text-4xl`}>{copy.cta.title}</h2>
-        <p className="max-w-md text-sm text-slate-300 sm:text-base">{copy.cta.body}</p>
-        <Link
-          to="/signup"
-          className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-[#1A6FFF] px-6 text-sm font-bold text-white shadow-[0_0_0_1px_rgba(96,165,250,0.5),0_16px_40px_-12px_rgba(26,111,255,0.95)] transition-colors hover:bg-[#3B82F6]"
-        >
-          {copy.cta.button}
-          <ArrowRight size={16} />
-        </Link>
+      <div className="relative mx-auto flex max-w-4xl flex-col items-center gap-4 px-4 py-10 text-center sm:gap-5 sm:px-6 sm:py-16 md:py-20">
+        <h2 className={`${DISPLAY} text-[1.55rem] font-bold tracking-tight text-balance sm:text-4xl`}>{copy.cta.title}</h2>
+        <p className="max-w-md text-sm leading-relaxed text-slate-300 text-pretty sm:text-base">{copy.cta.body}</p>
+        <Magnetic className="w-full sm:w-auto">
+          <Link
+            to="/signup"
+            className="group relative inline-flex min-h-12 w-full items-center justify-center gap-2 overflow-hidden rounded-xl bg-brand px-6 text-sm font-bold text-white shadow-[0_0_0_1px_rgba(96,165,250,0.5),0_16px_40px_-12px_rgba(26,111,255,0.95)] transition-colors hover:bg-[#3B82F6] sm:w-auto"
+          >
+            <span aria-hidden className="absolute inset-y-0 left-[-40%] w-1/3 -skew-x-12 bg-white/25 opacity-0 transition-[transform,opacity] duration-700 ease-out group-hover:translate-x-[420%] group-hover:opacity-100" />
+            <span className="relative">{copy.cta.button}</span>
+            <ArrowRight size={16} className="relative transition-transform duration-300 group-hover:translate-x-1" />
+          </Link>
+        </Magnetic>
       </div>
     </section>
   );
@@ -839,7 +842,7 @@ function ClosingCta({ copy }: { copy: LandingCopy }) {
 function Footer({ copy }: { copy: LandingCopy }) {
   const reduce = useReducedMotion();
   const linkClass = "group inline-flex items-center gap-1.5 text-slate-400 transition-colors hover:text-white";
-  const dot = <span aria-hidden className="h-1 w-1 rounded-full bg-[#1A6FFF] opacity-0 transition-opacity duration-300 group-hover:opacity-100" />;
+  const dot = <span aria-hidden className="h-1 w-1 rounded-full bg-brand opacity-0 transition-opacity duration-300 group-hover:opacity-100" />;
   const ref = useRef<HTMLElement>(null);
   const { scrollYProgress } = useScroll({ target: ref, offset: ["start end", "end end"] });
   // The giant wordmark rises into place as the page ends.
@@ -849,19 +852,19 @@ function Footer({ copy }: { copy: LandingCopy }) {
   return (
     <footer ref={ref} className="relative overflow-hidden border-t border-white/10 bg-[#040816] text-sm text-slate-400">
       <div aria-hidden className="pointer-events-none absolute left-1/2 top-0 h-px w-2/3 -translate-x-1/2 bg-[linear-gradient(90deg,transparent,rgba(90,200,250,0.6),transparent)]" />
-      <div className="relative mx-auto grid max-w-6xl gap-10 px-4 pb-10 pt-16 sm:px-6 md:grid-cols-[1.4fr_1fr_1fr_1fr]">
+      <div className="relative mx-auto grid max-w-6xl gap-8 px-4 pb-8 pt-12 sm:gap-10 sm:px-6 sm:pb-10 sm:pt-16 md:grid-cols-[1.4fr_1fr_1fr_1fr]">
         <div className="space-y-4">
           <div className="flex items-center gap-2.5">
             <BrandMark variant="icon" size="sm" framed={false} />
             <span className={`${DISPLAY} text-lg font-bold text-white`}>Sella</span>
           </div>
-          <p className="max-w-xs leading-relaxed">{copy.footer.tagline}</p>
+          <p className="max-w-xs leading-relaxed text-pretty">{copy.footer.tagline}</p>
           <p className="text-xs font-semibold text-slate-300">{copy.footer.productBy}</p>
         </div>
 
         <nav aria-label={copy.footer.product} className="space-y-3">
           <p className="text-xs font-bold uppercase tracking-wider text-slate-200">{copy.footer.product}</p>
-          <ul className="space-y-2">
+          <ul className="grid grid-cols-2 gap-x-4 gap-y-2 sm:block sm:space-y-2 md:block">
             <li><a href="#features" className={linkClass}>{dot}{copy.nav.features}</a></li>
             <li><a href="#demo" className={linkClass}>{dot}{copy.nav.demo}</a></li>
             <li><a href="#pricing" className={linkClass}>{dot}{copy.nav.pricing}</a></li>
@@ -871,7 +874,7 @@ function Footer({ copy }: { copy: LandingCopy }) {
 
         <nav aria-label={copy.footer.legal} className="space-y-3">
           <p className="text-xs font-bold uppercase tracking-wider text-slate-200">{copy.footer.legal}</p>
-          <ul className="space-y-2">
+          <ul className="grid grid-cols-2 gap-x-4 gap-y-2 sm:block sm:space-y-2 md:block">
             <li><Link to="/privacy" className={linkClass}>{dot}{copy.footer.privacy}</Link></li>
             <li><Link to="/terms" className={linkClass}>{dot}{copy.footer.terms}</Link></li>
             <li><Link to="/delete-account" className={linkClass}>{dot}{copy.footer.deleteAccount}</Link></li>
@@ -884,15 +887,15 @@ function Footer({ copy }: { copy: LandingCopy }) {
           <address className="space-y-2 not-italic">
             <p className="flex items-start gap-2 text-slate-300">
               <Building2 size={15} className="mt-0.5 shrink-0 text-[#60A5FA]" />
-              KUBANA FRIEND TECHNOLOGIES
+              <span className="min-w-0 break-words">{COMPANY.registeredName}</span>
             </p>
             <p className="flex items-start gap-2">
               <MapPin size={15} className="mt-0.5 shrink-0 text-[#60A5FA]" />
-              {COMPANY.address}
+              <span className="min-w-0 break-words text-pretty">{COMPANY.address}</span>
             </p>
             <p className="flex items-start gap-2">
               <Mail size={15} className="mt-0.5 shrink-0 text-[#60A5FA]" />
-              <a href={`mailto:${COMPANY.businessEmail}`} className="break-all text-slate-400 transition-colors hover:text-white">
+              <a href={`mailto:${COMPANY.businessEmail}`} className="min-w-0 break-all text-slate-400 transition-colors hover:text-white">
                 {COMPANY.businessEmail}
               </a>
             </p>
@@ -901,10 +904,10 @@ function Footer({ copy }: { copy: LandingCopy }) {
       </div>
 
       {/* Closing composition: the wordmark settles as the last thing on the page */}
-      <div aria-hidden className="relative mx-auto max-w-6xl select-none px-4 sm:px-6">
+      <div aria-hidden className="relative mx-auto max-w-6xl select-none overflow-hidden px-4 sm:px-6">
         <motion.p
           style={reduce ? undefined : { y: markY, opacity: markOpacity }}
-          className={`${DISPLAY} bg-[linear-gradient(180deg,rgba(255,255,255,0.16)_0%,rgba(26,111,255,0.12)_60%,transparent_100%)] bg-clip-text text-center text-[26vw] font-extrabold leading-[0.8] tracking-[-0.06em] text-transparent md:text-[15rem]`}
+          className={`${DISPLAY} bg-[linear-gradient(180deg,rgba(255,255,255,0.16)_0%,rgba(26,111,255,0.12)_60%,transparent_100%)] bg-clip-text text-center text-[22vw] font-extrabold leading-[0.8] tracking-[-0.06em] text-transparent sm:text-[26vw] md:text-[15rem]`}
         >
           Sella
         </motion.p>
@@ -954,12 +957,12 @@ export default function LandingPage() {
   }, []);
 
   return (
-    <div lang={lang} dir="ltr" className="min-h-screen overflow-x-clip bg-[#040816] font-sans text-slate-900 antialiased selection:bg-[#1A6FFF] selection:text-white">
+    <div lang={lang} dir="ltr" className="min-h-screen overflow-x-clip bg-[#040816] font-sans text-slate-900 antialiased selection:bg-brand selection:text-white">
       <Seo title={copy.seoTitle} description={copy.seoDescription} path="/" />
 
       <a
         href="#main-content"
-        className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-[60] focus:rounded-lg focus:bg-[#1A6FFF] focus:px-4 focus:py-2 focus:font-semibold focus:text-white"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-[60] focus:rounded-lg focus:bg-brand focus:px-4 focus:py-2 focus:font-semibold focus:text-white"
       >
         {copy.skip}
       </a>

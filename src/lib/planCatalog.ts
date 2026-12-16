@@ -26,11 +26,11 @@ export type PlanFeatureId =
   | "stock_tracking"
   | "standard_receipts"
   | "bilingual_ui"
+  | "rra_ebm"
   | "branded_receipts"
   | "multi_cashier_pin"
   | "kitchen_recipes"
   | "net_profit_closing"
-  | "rra_ebm_helper"
   | "multi_shop"
   | "bulk_import"
   | "shop_assistant"
@@ -70,6 +70,11 @@ export const NORMAL_FEATURES: readonly PlanFeature[] = [
     rw: "Resi za Sella za digital na PDF",
   },
   {
+    id: "rra_ebm",
+    en: "RRA EBM on every sale: VSDC-signed receipt with SDC info and the RRA QR code",
+    rw: "RRA EBM kuri buri gurisha: resi isinywe na VSDC, ifite amakuru ya SDC na QR ya RRA",
+  },
+  {
     id: "bilingual_ui",
     en: "Full English and Kinyarwanda interface",
     rw: "Porogaramu yose mu Cyongereza no mu Kinyarwanda",
@@ -97,11 +102,6 @@ export const PRO_FEATURES: readonly PlanFeature[] = [
     en: "True net profit and a 10-second closing-shift audit",
     rw: "Inyungu nyayo n'igenzura ryo gufunga umunsi mu masegonda 10",
   },
-  {
-    id: "rra_ebm_helper",
-    en: "Optional RRA EBM 2.1 quick-copy helper (never fakes an RRA signature)",
-    rw: "Ubufasha bwo gukopora ibya RRA EBM 2.1 (ntibwigera bwiganya umukono wa RRA)",
-  },
 ];
 
 /** Pro extras that already ship with the plan. */
@@ -114,7 +114,7 @@ export const PRO_EXTRAS: readonly PlanFeature[] = [
   {
     id: "bulk_import",
     en: "Excel and CSV import for products and customers",
-    rw: "Kwinjiza ibicuruzwa n'abakiliya muri Excel cyangwa CSV",
+    rw: "Kwinjiza ibicuruzwa n'abakiriya muri Excel cyangwa CSV",
   },
   {
     id: "shop_assistant",
