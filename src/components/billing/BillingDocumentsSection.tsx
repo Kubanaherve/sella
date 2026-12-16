@@ -96,7 +96,7 @@ export function BillingDocumentsSection({ id, loadHistory = listBillingHistory }
           </h2>
           <p className="text-xs text-muted-foreground">
             {ui(
-              "Ubwishyu bwose bw'iri duka. Manura inyandiko igihe cyose uzikeneye.",
+              "Ubwishyu bwose bw'iri duka. Kuramo inyandiko igihe cyose uzikeneye.",
               "Every payment for this shop. Download documents whenever you need them."
             )}
           </p>

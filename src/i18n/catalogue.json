@@ -1009,7 +1009,7 @@
   },
   "DEBT-009": {
     "en": "Download Debtor Statement",
-    "rw": "Manura urupapuro rw’ideni ry’umukiriya",
+    "rw": "Kuramo urupapuro rw’ideni ry’umukiriya",
     "fr": "Télécharger le relevé du débiteur",
     "sw": "Pakua taarifa ya deni la mteja",
     "rn": "Manura urupapuro rw’ideni ry’umukiriya",
@@ -1017,7 +1017,7 @@
   },
   "DEBT-010": {
     "en": "Download All Debts Summary (PDF)",
-    "rw": "Manura incamake y’amadeni yose (PDF)",
+    "rw": "Kuramo incamake y’amadeni yose (PDF)",
     "fr": "Télécharger le récapitulatif des dettes (PDF)",
     "sw": "Pakua muhtasari wa madeni yote (PDF)",
     "rn": "Manura incamake y’amadeni yose (PDF)",
@@ -1828,7 +1828,7 @@
     "sw": "Bei"
   },
   "WEB-003": {
-    "rw": "Manura",
+    "rw": "Kuramo",
     "en": "Downloads",
     "fr": "Téléchargements",
     "sw": "Pakua"
